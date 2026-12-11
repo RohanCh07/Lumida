@@ -233,6 +233,7 @@ class LoginOut(BaseModel):
 class PasswordChange(BaseModel):
     current_password: str = Password
     new_password: str = Password
+    keep_api_keys: bool = False  # by default your API keys stop working too
 
 
 class NewUser(BaseModel):
@@ -253,6 +254,8 @@ class PasswordReset(BaseModel):
 
 class NewApiKey(BaseModel):
     label: str = Field(min_length=1, max_length=200, description='e.g. "jira sync"')
+    password: str = Field(max_length=1000, description="your password, again")
+    days: int = Field(default=90, ge=1, le=365, description="how long the key works")
 
 
 class ApiKeyOut(BaseModel):
@@ -260,6 +263,7 @@ class ApiKeyOut(BaseModel):
     label: str | None
     created_at: datetime
     last_used_at: datetime | None
+    expires_at: datetime | None = None
 
 
 class NewApiKeyOut(ApiKeyOut):

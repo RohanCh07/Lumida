@@ -10,6 +10,7 @@ from sqlalchemy import create_engine
 from lumida.accounts.passwords import WeakPasswordError, hash_password, verify_password
 from lumida.accounts.store import AccountError, Principal, normalize_email
 from lumida.api.app import create_app
+from lumida.api.limits import LoginLimits, SlidingWindowLimiter
 from lumida.graph.models import Role
 
 
@@ -115,3 +116,19 @@ def test_roles_and_emails() -> None:
     assert normalize_email("  Maria@Shop.COM ") == "maria@shop.com"
     with pytest.raises(AccountError):
         normalize_email("maria")
+
+
+def test_the_login_limiter_counts_per_key_and_forgets() -> None:
+    now = [1000.0]
+    limiter = SlidingWindowLimiter(3, 60.0, clock=lambda: now[0])
+    assert [limiter.hit("a") for _ in range(3)] == [0.0, 0.0, 0.0]
+    assert limiter.hit("a") == 60.0  # the oldest attempt leaves the window in 60 s
+    assert limiter.hit("b") == 0.0  # another address is unaffected
+    now[0] += 61
+    assert limiter.hit("a") == 0.0
+    assert SlidingWindowLimiter(0, 60.0).hit("x") == 0.0  # 0 = no limit
+
+    limits = LoginLimits(per_address_per_minute=100, per_email_per_hour=2)
+    assert limits.check("1.2.3.4", "Admin@Shop.Example") == 0
+    assert limits.check("5.6.7.8", "admin@shop.example ") == 0
+    assert limits.check("9.9.9.9", "ADMIN@shop.example") > 0  # same email, other machine

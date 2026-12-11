@@ -2,14 +2,24 @@
 roles, personal API keys, people management, tenant isolation and the audit log."""
 
 import io
+import threading
 from collections.abc import Callable, Iterator
+from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
-from lumida.accounts.store import AccountError, AuthPolicy, create_user, find_user, set_disabled
+from lumida.accounts.store import (
+    AccountError,
+    AuthPolicy,
+    LoginFailedError,
+    create_user,
+    find_user,
+    login,
+    set_disabled,
+)
 from lumida.api.app import create_app
 from lumida.config import get_settings
 from lumida.db import create_db_engine
@@ -137,9 +147,17 @@ def test_roles(client: TestClient) -> None:
 
 def test_api_keys(client: TestClient) -> None:
     me = _login(client, REVIEWER)
-    made = client.post("/api/v1/auth/keys", headers=me, json={"label": "jira sync"})
+    wrong = {"label": "jira sync", "password": "not my password"}
+    assert client.post("/api/v1/auth/keys", headers=me, json=wrong).status_code == 409
+    assert client.post("/api/v1/auth/keys", headers=me, json={"label": "x"}).status_code == 422
+    forever = {"label": "x", "password": PASSWORD, "days": 3650}
+    assert client.post("/api/v1/auth/keys", headers=me, json=forever).status_code == 422
+    made = client.post("/api/v1/auth/keys", headers=me,
+                       json={"label": "jira sync", "password": PASSWORD})  # fmt: skip
     assert made.status_code == 201
     key = made.json()
+    lasts = datetime.fromisoformat(key["expires_at"]) - datetime.fromisoformat(key["created_at"])
+    assert timedelta(days=89) < lasts <= timedelta(days=90, minutes=1)  # 90 days by default
     script = {"Authorization": f"Bearer {key['key']}"}
     assert client.get("/api/v1/auth/me", headers=script).json()["email"] == REVIEWER
     listed = client.get("/api/v1/auth/keys", headers=me).json()
@@ -152,20 +170,26 @@ def test_api_keys(client: TestClient) -> None:
 def test_changing_your_password(client: TestClient) -> None:
     email = VIEWER
     me = _login(client, email)
-    key = client.post("/api/v1/auth/keys", headers=me, json={"label": "k"}).json()["key"]
+    new_key = {"label": "k", "password": PASSWORD}
+    key = client.post("/api/v1/auth/keys", headers=me, json=new_key).json()["key"]
+    kept = client.post("/api/v1/auth/keys", headers=me, json=new_key).json()["key"]
     wrong = {"current_password": "nope", "new_password": "another long password"}
     assert client.post("/api/v1/auth/password", headers=me, json=wrong).status_code == 409
     short = {"current_password": PASSWORD, "new_password": "short"}
     assert client.post("/api/v1/auth/password", headers=me, json=short).status_code == 422
-    change = {"current_password": PASSWORD, "new_password": "another long password"}
+    change = {"current_password": PASSWORD, "new_password": "another long password",
+              "keep_api_keys": True}  # fmt: skip
     assert client.post("/api/v1/auth/password", headers=me, json=change).status_code == 204
     assert client.get("/api/v1/auth/me", headers=me).status_code == 401  # sessions ended
     keyed = {"Authorization": f"Bearer {key}"}
-    assert client.get("/api/v1/auth/me", headers=keyed).status_code == 200  # keys keep working
-    _login(client, email, "another long password")
+    assert client.get("/api/v1/auth/me", headers=keyed).status_code == 200  # kept, as asked
     back = {"current_password": "another long password", "new_password": PASSWORD}
     assert client.post("/api/v1/auth/password", headers=_login(client, email,
                        "another long password"), json=back).status_code == 204  # fmt: skip
+    # By default a password change ends the API keys too (a stolen key stops working).
+    assert client.get("/api/v1/auth/me", headers=keyed).status_code == 401
+    assert client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {kept}"}
+                      ).status_code == 401  # fmt: skip
 
 
 def test_admins_manage_people(client: TestClient, store: tuple[str, Engine]) -> None:
@@ -298,3 +322,44 @@ def test_the_web_app_is_served_with_a_strict_policy(client: TestClient) -> None:
         assert served.headers["cache-control"] == "no-cache", asset  # never a stale script
     assert client.get("/api/docs").status_code == 200  # the API docs keep their own policy
     assert "content-security-policy" not in client.get("/api/docs").headers
+
+
+def test_parallel_wrong_passwords_still_lock(store: tuple[str, Engine]) -> None:
+    """Guesses sent at the same time must each count (the counter is updated under a row
+    lock), so concurrency can't get around the lockout."""
+    _, engine = store
+    target = "parallel@shop.example"
+    with Session(engine) as session:
+        create_user(session, tenant_id=default_tenant(session).id, email=target, name="",
+                    role=Role.VIEWER, password=PASSWORD, by="test")  # fmt: skip
+        session.commit()
+    policy = AuthPolicy(max_failures=5)
+
+    def guess() -> None:
+        with Session(engine) as session:
+            with pytest.raises(LoginFailedError):
+                login(session, target, "a wrong guess", policy)
+            session.commit()
+
+    threads = [threading.Thread(target=guess) for _ in range(12)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    with Session(engine) as session:
+        user = find_user(session, target)
+        # Five counted (none lost to the race), then locked; the other seven were refused
+        # as locked without counting. Without the row lock this ends at 1 or 2, unlocked.
+        assert user.failed_logins == 5
+        assert user.locked_until is not None
+
+
+def test_login_attempts_are_rate_limited(store: tuple[str, Engine]) -> None:
+    app = create_app(store[1], AuthPolicy(attempts_per_minute=3, attempts_per_hour=100))
+    with TestClient(app) as client:
+        wrong = {"email": "nobody@shop.example", "password": "guess"}
+        codes = [client.post("/api/v1/auth/login", json=wrong).status_code for _ in range(4)]
+        assert codes == [401, 401, 401, 429]
+        limited = client.post("/api/v1/auth/login", json={"email": ADMIN, "password": PASSWORD})
+        assert limited.status_code == 429  # the right password too: not even checked
+        assert int(limited.headers["Retry-After"]) >= 1

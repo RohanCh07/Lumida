@@ -21,9 +21,10 @@ from pydantic import ValidationError
 from sqlalchemy import Engine
 
 from lumida import __version__
-from lumida.accounts.passwords import WeakPasswordError
+from lumida.accounts.passwords import PasswordCheckBusyError, WeakPasswordError
 from lumida.accounts.store import AccountError, AccountNotFoundError, AuthPolicy
 from lumida.api import account_routes, onboarding_routes, routes, setup_routes
+from lumida.api.limits import LoginLimits
 from lumida.api.views import NotFoundError
 from lumida.context.questions import AnswerError
 from lumida.context.store import ContextError
@@ -71,6 +72,9 @@ def create_app(
     )
     app.state.engine = engine
     app.state.policy = policy or AuthPolicy()
+    app.state.login_limits = LoginLimits(
+        app.state.policy.attempts_per_minute, app.state.policy.attempts_per_hour
+    )
     app.state.ai_enabled = ai_enabled  # whether to offer "propose rules" / "explain"
     # First admin from the browser, while nobody can log in yet (0.4.1).
     app.state.setup = setup or SetupState(code=None, engine=engine)
@@ -85,6 +89,10 @@ def create_app(
     for errors, code in ((NOT_FOUND, 404), (CONFLICT, 409), (INVALID, 422)):
         for error in errors:
             app.add_exception_handler(error, _reply(code))
+
+    @app.exception_handler(PasswordCheckBusyError)
+    def busy(_request: Request, exc: PasswordCheckBusyError) -> JSONResponse:
+        return JSONResponse({"detail": str(exc)}, status_code=429, headers={"Retry-After": "5"})
 
     @app.exception_handler(ValidationError)
     def invalid(_request: Request, exc: ValidationError) -> JSONResponse:

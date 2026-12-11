@@ -104,6 +104,8 @@ class Settings(BaseSettings):
     session_hours: float = 12.0  # how long a login lasts
     login_max_failures: int = 5  # wrong passwords in a row before the account is locked
     login_lockout_minutes: float = 15.0
+    login_attempts_per_minute: int = 10  # per client address; 0 = no limit
+    login_attempts_per_hour: int = 20  # per email; 0 = no limit
 
     @property
     def ai_enabled(self) -> bool:

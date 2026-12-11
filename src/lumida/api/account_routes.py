@@ -52,7 +52,8 @@ def user_out(u: User) -> UserOut:
 
 
 def _key_out(k: AuthToken) -> ApiKeyOut:
-    return ApiKeyOut(id=k.id, label=k.label, created_at=k.created_at, last_used_at=k.last_used_at)
+    return ApiKeyOut(id=k.id, label=k.label, created_at=k.created_at,
+                     last_used_at=k.last_used_at, expires_at=k.expires_at)  # fmt: skip
 
 
 # --- logging in ----------------------------------------------------------------------------
@@ -61,7 +62,13 @@ def _key_out(k: AuthToken) -> ApiKeyOut:
 @router.post("/auth/login")
 def log_in(body: Login, session: DB, request: Request, response: Response) -> LoginOut:
     """The one endpoint that needs no token. Scripts get the token in the answer; the web
-    app asks for it in an HttpOnly cookie (``cookie: true``) that page scripts can't read."""
+    app asks for it in an HttpOnly cookie (``cookie: true``) that page scripts can't read.
+    Attempts are limited per client address and per email (429 with ``Retry-After``)."""
+    address = request.client.host if request.client else "unknown"
+    wait = request.app.state.login_limits.check(address, body.email)
+    if wait:
+        raise HTTPException(429, f"too many login attempts; try again in {wait} seconds",
+                            headers={"Retry-After": str(wait)})  # fmt: skip
     try:
         token, row, user = login(session, body.email, body.password, request.app.state.policy)
     except LoginFailedError:
@@ -88,9 +95,15 @@ def whoami(session: DB, me: Viewer) -> UserOut:
 
 
 @router.post("/auth/password", status_code=204)
-def change_password(body: PasswordChange, session: DB, me: Viewer) -> None:
-    """Change your own password. All your sessions end (log in again); API keys keep working."""
-    change_own_password(session, me, body.current_password, body.new_password)
+def change_password(body: PasswordChange, request: Request, session: DB, me: Viewer) -> None:
+    """Change your own password. All your sessions end (log in again), and your API keys
+    too unless ``keep_api_keys``. A wrong current password counts towards the lockout."""
+    try:
+        change_own_password(session, me, body.current_password, body.new_password,
+                            request.app.state.policy, keep_api_keys=body.keep_api_keys)  # fmt: skip
+    except AccountError:
+        session.commit()  # the failed attempt counts
+        raise
     session.commit()
 
 
@@ -100,9 +113,17 @@ def keys(session: DB, me: Viewer) -> list[ApiKeyOut]:
 
 
 @router.post("/auth/keys", status_code=201)
-def new_key(body: NewApiKey, session: DB, me: Viewer) -> NewApiKeyOut:
-    """A personal key for scripts: it acts as you, with your role, until revoked."""
-    raw, row = create_api_key(session, me, body.label)
+def new_key(body: NewApiKey, request: Request, session: DB, me: Viewer) -> NewApiKeyOut:
+    """A personal key for scripts: it acts as you, with your role, for ``days`` (default
+    90) or until revoked. Needs your password again."""
+    try:
+        raw, row = create_api_key(
+            session, me, body.label, days=body.days, password=body.password,
+            policy=request.app.state.policy,
+        )  # fmt: skip
+    except AccountError:
+        session.commit()  # a wrong password counts towards the lockout
+        raise
     session.commit()
     return NewApiKeyOut(key=raw, **_key_out(row).model_dump())
 

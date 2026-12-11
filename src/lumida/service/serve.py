@@ -178,6 +178,8 @@ def auth_policy(settings: Settings) -> "AuthPolicy":
         session_hours=settings.session_hours,
         max_failures=settings.login_max_failures,
         lockout_minutes=settings.login_lockout_minutes,
+        attempts_per_minute=settings.login_attempts_per_minute,
+        attempts_per_hour=settings.login_attempts_per_hour,
     )
 
 
