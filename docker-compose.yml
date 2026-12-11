@@ -1,7 +1,7 @@
 # Local metadata store. Values come from .env (copy .env.example first).
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
     container_name: aide-postgres
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-aide}
@@ -20,7 +20,7 @@ services:
   # The messy test lab: plays "the customer's database". pg_stat_statements is
   # preloaded so the lab's application queries leave query-log evidence (Stage 1.4).
   lab-postgres:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
     container_name: aide-lab-postgres
     command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements"]
     environment:

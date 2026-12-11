@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "17 5 * * 1"  # Mondays: new advisories against unchanged code show up here
+
+# Read-only by default; no job here needs to write anything.
+permissions:
+  contents: read
 
 jobs:
   checks:
@@ -33,6 +39,28 @@ jobs:
       # GitHub sets CI=true, so integration tests FAIL (not skip) if Docker is missing.
       - name: Tests
         run: pytest
+
+  audit:
+    # Known vulnerabilities in the exact versions the image installs (deploy/requirements.lock).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pip-audit
+        run: python -m pip install "pip-audit>=2.7"
+      - name: Audit the image's dependencies
+        run: pip-audit --strict -r deploy/requirements.lock
+      - name: The lock still satisfies pyproject.toml
+        run: |
+          python -m pip install pip-tools
+          cp deploy/requirements.lock /tmp/check.lock  # keeps today's pins where they still fit
+          pip-compile --quiet --strip-extras --extra mysql --extra oracle --extra snowflake \
+            --extra sqlserver --no-emit-index-url -o /tmp/check.lock pyproject.toml
+          if ! diff <(grep -v '^#' deploy/requirements.lock) <(grep -v '^#' /tmp/check.lock); then
+            echo "deploy/requirements.lock is out of date with pyproject.toml: run make lock"; exit 1
+          fi
 
   docker-image:
     # The self-hosted image must always build (Stage 4.1). Published only by release.yml.

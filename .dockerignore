@@ -21,4 +21,5 @@ docs
 website
 generated_docs
 deploy
+!deploy/requirements.lock
 scripts

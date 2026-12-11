@@ -22,6 +22,7 @@ After the first release: GitHub profile → *Packages → lumida → Package set
 Apache 2.0 (`LICENSE`, and `license = "Apache-2.0"` in `pyproject.toml`). Contributions come under the same licence.
 
 ## Each release
+0. Refresh the image's pinned dependencies and check them: `make lock`, then `make audit` (needs `pip install pip-tools`). Commit `deploy/requirements.lock` if it changed. The image installs exactly these versions, so this is how a release picks up security fixes; Dependabot's weekly pull requests do the same between releases.
 1. Set the version in `src/lumida/__init__.py` (e.g. `0.4.1`), commit and push. The workflow refuses a tag that doesn't match it.
 2. Tag and push:
    ```bash
