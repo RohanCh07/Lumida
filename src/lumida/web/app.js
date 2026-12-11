@@ -134,7 +134,7 @@ function show(...content) {
   main.focus({ preventScroll: true });
 }
 
-// A page title block: small mono kicker, the title, a line under it, actions on the right.
+// A page title block: a small kicker, the title, a line under it, actions on the right.
 function heading(title, { kicker, lead, actions = [] } = {}) {
   return h("div", { class: "head" },
     h("div", { class: "head__text" },

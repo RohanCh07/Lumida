@@ -6,6 +6,15 @@ before you upgrade an install that's already running.
 ## Unreleased
 
 ### Added
+- **A redesigned website and web app.** The website has a new hero (a lighthouse sweeping
+  its beam over a sea of data until one cell flares: the problem it found), larger
+  statement sections, and product pictures as floating windows. The web app uses the same
+  design tokens (`tokens.css`, shared by both): larger titles, rounder panels and buttons,
+  sentence-case labels, an amber marker on the current page. Every page and feature works
+  as before.
+- Fonts (Geist, JetBrains Mono) are served by Lumida and the website themselves, so
+  neither loads anything from Google Fonts; the website's content security policy now
+  allows styles and fonts from its own address only.
 - **A new logo:** a lighthouse whose beam is made of data, one cell burning white for
   the problem Lumida found. In the web app, the browser tab, the website and the README;
   the full set (one-colour, wordmark, PNGs) is in `website/assets/brand/`.

@@ -94,6 +94,7 @@ where = ["src"]
 lumida = [
     "py.typed", "migrations/*.py", "migrations/*.mako", "migrations/versions/*.py",
     "web/*.html", "web/*.css", "web/*.js", "web/*.svg",  # the web app (Stage 4.4)
+    "web/fonts/*.woff2", "web/fonts/*.txt",  # its fonts (SIL Open Font License), served by Lumida itself
 ]
 
 # ---------------------------------------------------------------------------
