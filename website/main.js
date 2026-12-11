@@ -223,57 +223,98 @@
     document.addEventListener("visibilitychange", resume);
   }
 
-  // Hero console: the evidence appears line by line, like a run printing it --------------
-  const code = document.querySelector("#console-code code");
-  if (code) {
-    const rows = code.innerHTML.split("\n").map((row) => `<span class="line">${row || " "}</span>`);
-    code.innerHTML = rows.join("");
-    const lines = [...code.querySelectorAll(".line")];
-    if (reduceMotion) {
-      lines.forEach((line) => line.classList.add("is-shown"));
-    } else {
-      lines.forEach((line, i) => setTimeout(() => line.classList.add("is-shown"), 500 + i * 320));
-    }
-  }
-
-  // Findings inbox: expand rows, confirm or dismiss -------------------------------------
-  const inbox = document.getElementById("inbox");
-  inbox.addEventListener("click", (event) => {
-    const row = event.target.closest(".finding__row");
-    if (row) {
-      const body = row.nextElementSibling;
-      const open = row.getAttribute("aria-expanded") === "true";
-      row.setAttribute("aria-expanded", String(!open));
-      body.hidden = open;
-      return;
-    }
+  // The finding under the hero: confirm it, or mark it normal ------------------------------
+  const shot = document.getElementById("finding-shot");
+  const shotAsk = document.getElementById("fs-ask");
+  shot.addEventListener("click", (event) => {
     const action = event.target.closest("[data-act]");
-    if (action) {
-      const finding = action.closest(".finding");
-      finding.classList.add("is-done");
-      action.closest(".finding__actions").textContent =
-        action.dataset.act === "confirm"
-          ? "Confirmed. It stays open until it's fixed."
-          : "Marked as normal. It won't be raised again.";
-    }
+    if (!action) return;
+    shot.classList.add("is-done");
+    shotAsk.textContent = action.dataset.act === "confirm"
+      ? "Confirmed. It stays open until it's fixed, and the digest won't repeat it."
+      : "Marked as normal. Lumida won't raise it again.";
   });
 
-  // "It asks. You answer." --------------------------------------------------------------
+  // Scroll-driven pieces share one frame loop -----------------------------------------------
+  const onFrame = [];
+  let framePending = false;
+  const runFrame = () => { framePending = false; onFrame.forEach((fn) => fn()); };
+  const queueFrame = () => { if (!framePending) { framePending = true; requestAnimationFrame(runFrame); } };
+  window.addEventListener("scroll", queueFrame, { passive: true });
+  window.addEventListener("resize", queueFrame, { passive: true });
+
+  // The statement lights up word by word as it passes the middle of the screen
+  const lit = document.getElementById("lit");
+  if (lit && !reduceMotion) {
+    const words = lit.textContent.trim().split(/\s+/);
+    lit.replaceChildren(...words.flatMap((word, i) => {
+      const span = document.createElement("span");
+      span.className = "w";
+      span.textContent = word;
+      return i ? [document.createTextNode(" "), span] : [span];
+    }));
+    const spans = [...lit.querySelectorAll(".w")];
+    document.documentElement.classList.add("js-lit");
+    onFrame.push(() => {
+      const box = lit.getBoundingClientRect();
+      const view = window.innerHeight;
+      // 0 when the text's top reaches 85% of the screen, 1 when its bottom reaches 45%
+      const progress = (view * 0.85 - box.top) / (box.height + view * 0.4);
+      const count = Math.round(Math.min(1, Math.max(0, progress)) * spans.length);
+      spans.forEach((span, i) => span.classList.toggle("on", i < count));
+    });
+  }
+
+  // How it works: the chapter in the middle of the screen is lit, and a light runs down the
+  // rail beside them
+  const chapters = document.getElementById("chapters");
+  const railLight = document.getElementById("rail-light");
+  if (chapters) {
+    const items = [...chapters.querySelectorAll(".chapter")];
+    document.documentElement.classList.add("js-chapters");
+    onFrame.push(() => {
+      const view = window.innerHeight;
+      const middle = view * 0.5;
+      let active = items[0];
+      for (const item of items) if (item.getBoundingClientRect().top < middle) active = item;
+      items.forEach((item) => item.classList.toggle("is-active", item === active));
+      if (railLight && !reduceMotion) {
+        const box = chapters.getBoundingClientRect();
+        const y = Math.max(0, Math.min(box.height - 11, middle - box.top));
+        railLight.style.transform = `translateY(${y.toFixed(1)}px)`;
+      }
+    });
+  }
+
+  // "It asks you, briefly." ------------------------------------------------------------------
   const ask = document.getElementById("ask");
   const result = ask.querySelector(".ask__result");
   const outcomes = {
-    yes: "→ rule added: shop.addresses.postal_code is always filled. Checked from tonight.",
-    no: "→ noted: empty postal codes are fine here. Nothing will alert on them.",
-    skip: "→ skipped. Lumida will ask again in 30 days.",
+    yes: "Rule added: postal_code is always filled. Checked from tonight.",
+    no: "Noted: an empty postal code is fine here. Nothing will alert on it.",
+    skip: "Skipped. Lumida will ask again in 30 days.",
   };
   ask.addEventListener("click", (event) => {
     const button = event.target.closest("[data-answer]");
-    if (button) result.textContent = outcomes[button.dataset.answer];
+    if (!button) return;
+    ask.querySelectorAll("[data-answer]").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+    result.textContent = outcomes[button.dataset.answer];
   });
 
-  // Terminal: type the run out once it scrolls into view --------------------------------
+  // Install: two ways, one terminal that types the run out ------------------------------------
   const terminal = document.getElementById("terminal");
-  const termLines = terminal.textContent.split("\n");
+  const scripts = {
+    docker: terminal.textContent.split("\n"),
+    pip: [
+      "$ pip install lumida",
+      "$ lumida serve",
+      "  web app     http://127.0.0.1:8000",
+      "  setup       finish in the browser, with the one-time code shown here",
+      "  nightly     every database at the time you choose",
+    ],
+  };
+  let termLines = scripts.docker;
+  let typing = 0;
   const renderTerminal = (count, caret) => {
     const html = termLines
       .slice(0, count)
@@ -285,26 +326,55 @@
       .join("\n");
     terminal.innerHTML = `<code>${html}${caret ? '<span class="caret"></span>' : ""}</code>`;
   };
+  const typeOut = () => {
+    clearTimeout(typing);
+    if (reduceMotion) { renderTerminal(termLines.length, false); return; }
+    let shown = 0;
+    const next = () => {
+      shown += 1;
+      renderTerminal(shown, shown < termLines.length);
+      if (shown < termLines.length) {
+        const isCommand = termLines[shown] && termLines[shown].startsWith("$");
+        typing = setTimeout(next, isCommand ? 900 : 260);
+      }
+    };
+    renderTerminal(0, true);
+    typing = setTimeout(next, 300);
+  };
   if (reduceMotion || !canObserve) {
     renderTerminal(termLines.length, false);
   } else {
     renderTerminal(0, true);
-    const typeOut = new IntersectionObserver((entries) => {
+    const watch = new IntersectionObserver((entries) => {
       if (!entries.some((e) => e.isIntersecting)) return;
-      typeOut.disconnect();
-      let shown = 0;
-      const next = () => {
-        shown += 1;
-        renderTerminal(shown, shown < termLines.length);
-        if (shown < termLines.length) {
-          const isCommand = termLines[shown] && termLines[shown].startsWith("$");
-          setTimeout(next, isCommand ? 900 : 300);
-        }
-      };
-      next();
+      watch.disconnect();
+      typeOut();
     }, { threshold: 0.5 });
-    typeOut.observe(terminal);
+    watch.observe(terminal);
   }
+  const tabs = [...document.querySelectorAll(".term__tabs [role=tab]")];
+  const selectTab = (tab) => {
+    tabs.forEach((t) => {
+      const on = t === tab;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+    });
+    terminal.setAttribute("aria-labelledby", tab.id);
+    termLines = scripts[tab.dataset.tab];
+    typeOut();
+  };
+  tabs.forEach((tab, i) => {
+    tab.tabIndex = i === 0 ? 0 : -1;
+    tab.addEventListener("click", () => selectTab(tab));
+    tab.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      const next = tabs[(i + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+      next.focus();
+      selectTab(next);
+    });
+  });
+
+  queueFrame();
 
   // Reveal sections as they scroll in ---------------------------------------------------
   // Anything that has come into view, or was scrolled past quickly, is shown.

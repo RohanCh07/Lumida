@@ -6,12 +6,14 @@ before you upgrade an install that's already running.
 ## Unreleased
 
 ### Added
-- **A redesigned website and web app.** The website has a new hero (a lighthouse sweeping
-  its beam over a sea of data until one cell flares: the problem it found), larger
-  statement sections, and product pictures as floating windows. The web app uses the same
-  design tokens (`tokens.css`, shared by both): larger titles, rounder panels and buttons,
-  sentence-case labels, an amber marker on the current page. Every page and feature works
-  as before.
+- **A redesigned website and web app.** The website opens on a lighthouse sweeping its
+  beam over a sea of data until one cell flares (the problem it found), then shows that
+  finding as the web app does, a statement that lights up as you read it, *How it works* in
+  four chapters with a light running beside them, a picture of where your data goes, and
+  the lab results in one sentence. The web app uses the same design tokens (`tokens.css`,
+  shared by both): larger titles and figures, rounder panels and buttons, severity shown as
+  a point of light, sentence-case labels, an amber marker on the current page. Every page
+  and feature works as before.
 - Fonts (Geist, JetBrains Mono) are served by Lumida and the website themselves, so
   neither loads anything from Google Fonts; the website's content security policy now
   allows styles and fonts from its own address only.
