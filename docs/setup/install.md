@@ -24,13 +24,14 @@ Edit `.env`:
 - `POSTGRES_PASSWORD`: a long random string, letters and digits only.
 - **One URL per database you want to watch**, under any name, e.g.
   ```
-  SHOP_DB_URL=postgresql+psycopg://lumida_readonly:<password>@db-host:5432/shop
+  SHOP_DB_URL=postgresql+psycopg://lumida_readonly:<password>@db-host:5432/shop?sslmode=verify-full
   ```
+  `sslmode=verify-full` encrypts the connection and checks the server's certificate (`sslmode=require` if its certificate isn't from a CA this machine trusts). Other databases: [`databases.md`](databases.md).
 - Optional: **where alerts go**, a webhook URL from Slack, Microsoft Teams (Workflows), Discord, Google Chat or any https endpoint. `LUMIDA_ALERT_WEBHOOK_URL=...` is the default for every database; for a channel per database, add more under names of your own (`SLACK_DATA_ALERTS=https://hooks.slack.com/...`).
 - Optional: **AI features with your own provider and key** (section 11).
 - Optional: `LUMIDA_VERSION=0.4.0` to pin a version instead of `latest`.
 
-`.env` holds secrets. Keep it on the server, out of version control.
+`.env` holds secrets. Keep it on the server, out of version control, readable by you only (`chmod 600 .env`; Lumida writes it that way itself and warns at start if others can read it).
 
 ## 3. Start
 ```bash

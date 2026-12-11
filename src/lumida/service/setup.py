@@ -12,7 +12,9 @@ Nothing leaves the machine: no account, no registration, no telemetry.
 
 import argparse
 import getpass
+import os
 import sys
+import tempfile
 from pathlib import Path
 
 from sqlalchemy import select, text
@@ -106,7 +108,13 @@ def _prepare_store(url: str) -> str:
 
 
 def write_env(path: Path, values: dict[str, str]) -> None:
-    """Set ``values`` in a .env file, keeping every other line (comments included)."""
+    """Set ``values`` in a .env file, keeping every other line (comments included).
+
+    The file holds database passwords, so it's written readable by its owner only (0600),
+    in one step (a new file moved into place), so a crash never leaves half a file."""
+    for name, value in values.items():
+        if "\n" in value or "\r" in value or "\n" in name or "=" in name:
+            raise ValueError(f"{name}: a .env value can't contain a line break")
     lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
     remaining = dict(values)
     out = []
@@ -117,4 +125,19 @@ def write_env(path: Path, values: dict[str, str]) -> None:
         else:
             out.append(line)
     out += [f"{name}={value}" for name, value in remaining.items()]
-    path.write_text("\n".join(out) + "\n", encoding="utf-8")
+    fd, temp = tempfile.mkstemp(prefix=".env.", dir=path.parent or Path("."))  # mode 0600
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write("\n".join(out) + "\n")
+        os.replace(temp, path)
+    except BaseException:
+        Path(temp).unlink(missing_ok=True)
+        raise
+    path.chmod(0o600)
+
+
+def readable_by_others(path: Path) -> bool:
+    """Whether a .env file can be read by other users of this machine (POSIX only)."""
+    if os.name != "posix" or not path.exists():
+        return False
+    return bool(path.stat().st_mode & 0o077)

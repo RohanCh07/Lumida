@@ -1,6 +1,8 @@
 """Stage 4.5 without a database: which settings are offered as connections (names only,
 never Lumida's own store), connection URLs never reach a job's error, setup scripts."""
 
+import os
+import stat
 from pathlib import Path
 
 import pytest
@@ -76,3 +78,51 @@ def test_setup_writes_env_keeping_other_lines(tmp_path: Path) -> None:
     fresh = tmp_path / "new.env"
     write_env(fresh, {"LUMIDA_DATABASE_URL": "x"})
     assert fresh.read_text(encoding="utf-8") == "LUMIDA_DATABASE_URL=x\n"
+
+
+@pytest.mark.skipif(os.name != "posix", reason="file modes are POSIX")
+def test_env_is_private_and_takes_no_line_breaks(tmp_path: Path) -> None:
+    from lumida.service.setup import readable_by_others, write_env
+
+    env = tmp_path / ".env"
+    env.write_text("SHOP_DB_URL=postgresql://x\n", encoding="utf-8")
+    env.chmod(0o644)
+    assert readable_by_others(env)
+    write_env(env, {"LUMIDA_DATABASE_URL": "postgresql://lumida:secret@db/lumida"})
+    assert stat.S_IMODE(env.stat().st_mode) == 0o600  # passwords: owner only
+    assert not readable_by_others(env)
+    with pytest.raises(ValueError, match="line break"):
+        write_env(env, {"LUMIDA_DATABASE_URL": "x\nLUMIDA_OFFLINE=false"})
+    assert "LUMIDA_OFFLINE" not in env.read_text(encoding="utf-8")
+    assert list(tmp_path.iterdir()) == [env]  # no temporary file left behind
+
+
+def test_the_setup_form_takes_plain_names_only() -> None:
+    from pydantic import ValidationError
+
+    from lumida.api.setup_routes import ExistingPostgres
+
+    ExistingPostgres(host="db.internal", user="lumida@server", database="lumida")
+    ExistingPostgres(host="[::1]")
+    for bad in ({"host": "db\nLUMIDA_OFFLINE=false"}, {"user": "a b"}, {"database": "x/y"}):
+        with pytest.raises(ValidationError):
+            ExistingPostgres(**bad)
+
+
+def test_the_docker_check_is_reused_for_a_while(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The setup page asks on every refresh, before anyone logs in: one `docker info` per
+    30 seconds, not one per request."""
+    from lumida.service import first_run
+
+    calls: list[int] = []
+
+    def docker_info() -> bool:
+        calls.append(1)
+        return True
+
+    monkeypatch.setattr(first_run, "_docker_info", docker_info)
+    monkeypatch.setattr(first_run, "_DOCKER_SEEN", [])
+    assert all(first_run.docker_available() for _ in range(5))
+    assert len(calls) == 1
+    assert first_run.docker_available(fresh=True)  # before actually starting a container
+    assert len(calls) == 2

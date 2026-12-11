@@ -22,18 +22,22 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA <schema> GRANT SELECT ON TABLES TO lumida_rea
 -- Optional: query statistics, which help find undocumented links between tables.
 GRANT pg_read_all_stats TO lumida_readonly;
 
--- .env on the Lumida server:
--- SHOP_DB_URL=postgresql+psycopg://lumida_readonly:<password>@<host>:5432/<database>
+-- .env on the Lumida server. sslmode=verify-full encrypts the connection and checks the
+-- server's certificate (use sslmode=require if its certificate isn't from a CA this
+-- machine trusts; without sslmode the connection may silently fall back to plain text):
+-- SHOP_DB_URL=postgresql+psycopg://lumida_readonly:<password>@<host>:5432/<database>?sslmode=verify-full
 """
 
 MYSQL = """\
-CREATE USER 'lumida'@'%' IDENTIFIED BY '<strong password>';
-GRANT SELECT, SHOW VIEW ON <database>.* TO 'lumida'@'%';
+-- <lumida host>: the address the Lumida server connects from ('%' allows any).
+CREATE USER 'lumida'@'<lumida host>' IDENTIFIED BY '<strong password>' REQUIRE SSL;
+GRANT SELECT, SHOW VIEW ON <database>.* TO 'lumida'@'<lumida host>';
 -- Optional: query statistics, which help find undocumented links between tables.
-GRANT SELECT ON performance_schema.events_statements_summary_by_digest TO 'lumida'@'%';
+GRANT SELECT ON performance_schema.events_statements_summary_by_digest TO 'lumida'@'<lumida host>';
 
--- .env on the Lumida server:
--- SHOP_DB_URL=mysql+pymysql://lumida:<password>@<host>:3306/<database>
+-- .env on the Lumida server (ssl_ca: the server's CA certificate, so the connection is
+-- encrypted and the server checked):
+-- SHOP_DB_URL=mysql+pymysql://lumida:<password>@<host>:3306/<database>?ssl_ca=/keys/mysql-ca.pem&ssl_check_hostname=true
 """
 
 SQLSERVER = """\
@@ -50,10 +54,12 @@ GRANT VIEW DATABASE STATE TO lumida;  -- optional: query statistics
 ORACLE = """\
 CREATE USER lumida IDENTIFIED BY "<strong password>";
 GRANT CREATE SESSION TO lumida;
-GRANT SELECT ANY TABLE TO lumida;  -- or SELECT on each table of the application's schema
+-- READ (Oracle 12c+) reads but, unlike SELECT, can't lock rows or tables. Or grant
+-- READ on each table of the application's schema instead.
+GRANT READ ANY TABLE TO lumida;
 GRANT SELECT ON v_$sql TO lumida;  -- optional: query statistics
 
--- .env on the Lumida server:
+-- .env on the Lumida server (tcps and port 2484 if the listener offers TLS):
 -- SHOP_DB_URL=oracle+oracledb://lumida:<password>@<host>:1521/?service_name=<service>
 """
 

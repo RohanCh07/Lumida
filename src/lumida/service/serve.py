@@ -74,6 +74,11 @@ def serve(
     if migrate:
         revision = upgrade_to_head(url)
         log.info("metadata store at migration %s", revision)
+    from lumida.service.setup import ENV_FILE, readable_by_others
+
+    if readable_by_others(ENV_FILE):
+        log.warning("%s holds passwords but other users can read it: chmod 600 %s",
+                    ENV_FILE, ENV_FILE)  # fmt: skip
     state = ServiceState(started_at=utcnow())
     tick = settings.scheduler_tick_seconds
     server = None

@@ -13,11 +13,13 @@ never in URLs, so they can't leak into logs. Offline mode (``LUMIDA_OFFLINE``) t
 off entirely. Tests use a fake client: no real LLM calls in tests.
 """
 
+import ipaddress
 import json
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from typing import Any, Protocol
+from urllib.parse import urlsplit
 
 from lumida.config import Settings
 
@@ -42,6 +44,34 @@ class LLMReply:
     model: str
     input_tokens: int | None = None
     output_tokens: int | None = None
+
+
+class _NoRedirects(urllib.request.HTTPRedirectHandler):
+    """urllib would follow a redirect and send the API key along to the new host."""
+
+    def redirect_request(self, *args: Any, **kwargs: Any) -> urllib.request.Request | None:
+        return None  # the 3xx then surfaces as an HTTPError
+
+
+_OPENER = urllib.request.build_opener(_NoRedirects)
+
+
+def _post(request: urllib.request.Request, timeout: float) -> Any:
+    with _OPENER.open(request, timeout=timeout) as response:
+        return json.loads(response.read())
+
+
+def is_local_address(host: str) -> bool:
+    """This machine, a private network or a name without dots (a Docker service), where an
+    unencrypted http:// AI service (Ollama, vLLM) is reasonable."""
+    host = host.strip("[]").lower()
+    if host in ("localhost", "host.docker.internal") or "." not in host.strip(":"):
+        return True
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return host.endswith((".local", ".internal", ".lan"))
+    return address.is_private or address.is_loopback
 
 
 class LLMClient(Protocol):
@@ -77,8 +107,7 @@ class GeminiClient:
             method="POST",
         )
         try:
-            with urllib.request.urlopen(request, timeout=self._timeout) as response:  # noqa: S310
-                payload = json.loads(response.read())
+            payload = _post(request, self._timeout)
         except urllib.error.HTTPError as exc:
             raise LLMError(f"Gemini returned HTTP {exc.code}: {_error_message(exc)}") from exc
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
@@ -122,6 +151,11 @@ class OpenAICompatibleClient:
     def __init__(self, base_url: str, model: str, api_key: str | None, timeout: float = 120.0):
         if not base_url.startswith(("https://", "http://")):
             raise LLMNotConfiguredError("LUMIDA_LLM_BASE_URL must start with https:// or http://")
+        host = urlsplit(base_url).hostname or ""
+        if api_key and base_url.startswith("http://") and not is_local_address(host):
+            raise LLMNotConfiguredError(
+                f"LUMIDA_LLM_BASE_URL sends the API key unencrypted to {host}: use https://"
+            )
         self._url = base_url.rstrip("/") + "/chat/completions"
         self._key = api_key
         self.model = model
@@ -144,8 +178,7 @@ class OpenAICompatibleClient:
             self._url, data=json.dumps(body).encode(), headers=headers, method="POST"
         )
         try:
-            with urllib.request.urlopen(request, timeout=self._timeout) as response:  # noqa: S310
-                payload = json.loads(response.read())
+            payload = _post(request, self._timeout)
         except urllib.error.HTTPError as exc:
             raise LLMError(
                 f"the AI service returned HTTP {exc.code}: {_error_message(exc)}"

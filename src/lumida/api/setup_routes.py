@@ -33,10 +33,14 @@ class Status(BaseModel):
 
 
 class ExistingPostgres(BaseModel):
-    host: str = Field(default="localhost", min_length=1, max_length=255)
+    # Plain names only: these end up in a URL in .env.
+    host: str = Field(default="localhost", min_length=1, max_length=255,
+                      pattern=r"^[A-Za-z0-9.\-:\[\]]+$")  # fmt: skip
     port: int = Field(default=5432, ge=1, le=65535)
-    database: str = Field(default="lumida", min_length=1, max_length=63)
-    user: str = Field(default="postgres", min_length=1, max_length=63)
+    database: str = Field(default="lumida", min_length=1, max_length=63,
+                          pattern=r"^[A-Za-z0-9_.\-$]+$")  # fmt: skip
+    user: str = Field(default="postgres", min_length=1, max_length=63,
+                      pattern=r"^[A-Za-z0-9_.\-@]+$")  # fmt: skip
     password: str = Field(default="", max_length=1024)
 
 
