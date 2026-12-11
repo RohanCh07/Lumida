@@ -2,16 +2,19 @@
 <html lang="en" class="no-js">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Lumida — Light on your data</title>
-  <meta name="description" content="Lumida connects read-only to your databases, learns what normal looks like, and tells you every morning what's wrong, what it breaks, and why, with evidence. Self-hosted.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lumida: light on your data</title>
+  <meta name="description" content="Lumida connects read-only to your databases, learns what normal looks like, and tells you every morning what's wrong, what it breaks, and why, with the evidence. Open source and self-hosted.">
   <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#09090b">
+  <meta property="og:title" content="Lumida: light on your data">
+  <meta property="og:description" content="Find what's wrong inside your databases, with the evidence. Read-only, self-hosted, open source.">
+  <meta property="og:image" content="assets/brand/lumida-logo-on-dark-1600w.png">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="favicon.ico" sizes="32x32">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -19,18 +22,18 @@
 
   <header class="nav" id="top">
     <div class="wrap nav__inner">
-      <a class="brand" href="#top" aria-label="Lumida home">
-        <img src="assets/mark.svg" alt="" width="30" height="30">
-        <span class="wordmark">lumida</span>
+      <a class="nav__brand" href="#top" aria-label="Lumida home">
+        <img src="assets/logo.svg" alt="" width="101" height="32">
       </a>
-      <button class="nav__toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Menu">
+      <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Menu">
         <span></span><span></span>
       </button>
       <nav id="nav-links" class="nav__links" aria-label="Main">
         <a href="#how">How it works</a>
-        <a href="#finds">What it finds</a>
+        <a href="#findings">Findings</a>
+        <a href="#app">Web app</a>
         <a href="#security">Security</a>
-        <a href="#run">Install</a>
+        <a href="#install">Install</a>
         <a href="https://github.com/Rohan708/Lumida" rel="noopener">GitHub</a>
         <a class="btn btn--light btn--small" href="#early-access">Get early access</a>
       </nav>
@@ -38,172 +41,177 @@
   </header>
 
   <main id="main">
-    <!-- Hero -------------------------------------------------------------------------------- -->
-    <section class="hero">
-      <div class="glow" aria-hidden="true"></div>
-      <div class="wrap hero__inner">
-        <p class="pill"><span class="pill__dot"></span>Open source · early preview · looking for design partners</p>
-        <h1>Light on your data.</h1>
-        <p class="lede">Connect Lumida read-only to your databases. It finds the relationships nobody documented, learns what normal looks like, and tells you every morning what's wrong, what it breaks, and why, with the evidence.</p>
+    <!-- Hero: a beam sweeps a sea of data cells; one cell is wrong, and the light finds it. -->
+    <section class="hero" aria-labelledby="hero-title">
+      <canvas class="hero__sea" id="sea" aria-hidden="true"></canvas>
+      <div class="hero__copy wrap" id="hero-copy">
+        <a class="status" href="#early-access"><span class="status__dot" aria-hidden="true"></span>Early preview. Looking for design partners.</a>
+        <h1 id="hero-title">Light on your&nbsp;data.</h1>
+        <p class="hero__lede">Connect Lumida read-only to your databases. It finds the links nobody documented, learns what normal looks like, and tells you every morning what's wrong, what it breaks, and why.</p>
         <div class="hero__actions">
-          <a class="btn btn--light" href="#early-access">Get early access <span aria-hidden="true">↗</span></a>
+          <a class="btn btn--light" href="#early-access">Get early access</a>
           <a class="btn btn--ghost" href="#how">See how it works</a>
         </div>
-        <p class="hero__note"><span class="check" aria-hidden="true"></span>Read-only · runs on your machines · open source (Apache 2.0) · nothing is sent to us</p>
+      </div>
+      <p class="hero__found" id="found" aria-hidden="true"><span class="hero__found-dot"></span><span><b>32 emails</b> differ only by letter case</span></p>
+    </section>
 
+    <!-- The product, the moment after the light lands --------------------------------------- -->
+    <section class="showcase" aria-label="Example: what a nightly run finds">
+      <div class="wrap">
         <figure class="console reveal" aria-label="Example: a nightly run on Lumida's test database finds near-duplicate customers">
-          <div class="console__bar">
+          <div class="window__bar">
             <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="console__path">lumida run shop</span>
-            <span class="console__live"><span class="pill__dot"></span>nightly run · 03:00</span>
+            <span class="window__title">lumida run shop</span>
+            <span class="window__live"><span class="status__dot" aria-hidden="true"></span>Nightly run, 03:00</span>
           </div>
           <div class="console__grid">
             <div class="console__main">
               <div class="console__head">
-                <span><span class="label">Table</span> <code>shop.customers.email</code></span>
-                <span class="label label--warm">Severity: high</span>
+                <p class="console__table"><code>shop.customers.email</code></p>
+                <span class="sev sev--high">High</span>
               </div>
-              <pre class="console__code" id="console-code"><code><span class="c">// unique in each of the last 14 nightly scans</span>
-values                1,100
-distinct              1,100
-distinct ignoring case  1,068   <span class="mark">← 32 differ only by letter case</span>
-<span class="c">// e.g. ana@shop.example and Ana@shop.example: the same customer, twice</span>
-check: duplicate_values   evidence: counted inside the database</code></pre>
-              <div class="console__foot"><span>Seen tonight · 14 scans of history</span><span>Example from Lumida's test lab</span></div>
+              <h2 class="console__title">32 emails differ from another only by letter case.</h2>
+              <pre class="console__code" id="console-code"><code><span class="c">-- unique in each of the last 14 nightly scans</span>
+values                  1,100
+distinct                1,100
+distinct ignoring case  1,068   <span class="mark">32 differ only by case</span>
+<span class="c">-- ana@shop.example and Ana@shop.example: one customer, twice</span>
+check duplicate_values, counted inside the database</code></pre>
             </div>
             <div class="console__side">
               <div class="mini">
-                <p class="label">Health</p>
-                <p class="mini__n">73<small> / 100</small></p>
-                <p class="mini__t">−23 since the night before. Worst table: <code>shop.orders</code>.</p>
+                <p class="mini__label">Health of shop</p>
+                <p class="mini__n">73<small>/100</small></p>
+                <p class="mini__t">Down 23 since the night before. Worst table: <code>shop.orders</code>.</p>
               </div>
               <div class="mini mini--warm">
-                <p class="label">Needs a decision</p>
+                <p class="mini__label">Needs a decision</p>
                 <p class="mini__t">Confirm it's a real problem, or mark it normal. Lumida remembers either way.</p>
                 <div class="mini__actions"><span class="tag tag--light">Confirm</span><span class="tag">Not a problem</span></div>
               </div>
             </div>
           </div>
         </figure>
-      </div>
-    </section>
-
-    <!-- Works with -------------------------------------------------------------------------- -->
-    <section class="works" aria-label="Supported databases">
-      <div class="wrap">
-        <p class="label label--center">Read-only connectors for modern and legacy databases</p>
-        <ul class="works__list">
+        <p class="showcase__cap">An example from Lumida's test lab. Every finding quotes the numbers it was counted from.</p>
+        <ul class="works" aria-label="Supported databases">
           <li>PostgreSQL</li><li>MySQL</li><li>SQL Server</li><li>Oracle</li><li>Snowflake</li>
         </ul>
       </div>
     </section>
 
-    <!-- Problem ----------------------------------------------------------------------------- -->
-    <section class="section">
+    <!-- The problem ------------------------------------------------------------------------- -->
+    <section class="section problem" aria-labelledby="problem-title">
       <div class="wrap">
-        <div class="section__head">
-          <div>
-            <p class="eyebrow">The problem</p>
-            <h2 class="reveal">Databases break in silence.</h2>
-          </div>
-          <p class="section__aside">Uptime monitors check that the database answers. Nobody checks whether what's inside still makes sense.</p>
-        </div>
-        <div class="cards cards--3">
-          <article class="card reveal">
-            <span class="icon icon--link" aria-hidden="true"></span>
+        <h2 class="statement" id="problem-title">Databases break in silence. <span>Uptime monitors check that the database answers. Nobody checks whether what's inside still makes sense.</span></h2>
+        <div class="trio">
+          <article>
             <h3>Hidden links</h3>
-            <p>Tables point at each other through columns like <code>cust_no</code> or <code>ITEM_CD</code>, but no foreign key says so. So nothing checks it.</p>
-            <p class="card__tag"><span>Undocumented structure</span><span>01</span></p>
+            <p>Tables point at each other through columns like <code>cust_no</code> or <code>ITEM_CD</code>, but no foreign key says so. So nothing checks them.</p>
           </article>
-          <article class="card reveal">
-            <span class="icon icon--crack" aria-hidden="true"></span>
+          <article>
             <h3>Silent breakage</h3>
-            <p>A nightly load runs halfway, a form stops saving postal codes, a migration drops a key. The dashboards keep showing numbers, just wrong ones.</p>
-            <p class="card__tag"><span>Wrong, not down</span><span>02</span></p>
+            <p>A nightly load runs halfway, a form stops saving postal codes, a migration drops a key. The dashboards keep showing numbers. Wrong ones.</p>
           </article>
-          <article class="card reveal">
-            <span class="icon icon--wave" aria-hidden="true"></span>
+          <article>
             <h3>Nobody knows normal</h3>
-            <p>No documentation, no tests, and the person who built it left. You can't alert on "unusual" if nobody knows what usual is.</p>
-            <p class="card__tag"><span>No baseline</span><span>03</span></p>
+            <p>No documentation, no tests, and the person who built it left. You can't alert on unusual when nobody knows what usual is.</p>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- How it works ------------------------------------------------------------------------ -->
-    <section class="section section--line" id="how">
+    <!-- How it works: a real sequence, so it's numbered ------------------------------------- -->
+    <section class="section how" id="how" aria-labelledby="how-title">
       <div class="wrap">
-        <div class="section__head section__head--center">
-          <p class="eyebrow">How it works</p>
-          <h2 class="reveal">Every night, four steps.</h2>
-          <p class="section__aside">No tests to write first. Lumida works out the rules of your data from the data itself, and asks you only where it can't.</p>
-        </div>
+        <header class="head head--center">
+          <h2 class="display" id="how-title">Every night, four&nbsp;steps.</h2>
+          <p class="head__lead">No tests to write first. Lumida works out the rules of your data from the data itself, and asks you only where it can't.</p>
+        </header>
         <ol class="steps">
-          <li class="step reveal"><p class="label">01 // Discover</p><h3>Map it</h3><p>Reads the structure and finds the relationships nobody declared, from names, matching values and your app's own queries.</p><p class="step__foot">Undeclared links, with confidence</p></li>
-          <li class="step reveal"><p class="label">02 // Learn</p><h3>Learn normal</h3><p>Learns each column's usual empties, ranges and values, and each table's weekday rhythm, from its own history.</p><p class="step__foot">Measured inside your database</p></li>
-          <li class="step reveal"><p class="label">03 // Ask</p><h3>Ask you</h3><p>Asks a few questions where your answer changes what it checks, with its best guess filled in. Each answer becomes a check.</p><p class="step__foot">Plus your dbt docs, if you have them</p></li>
-          <li class="step reveal"><p class="label">04 // Watch</p><h3>Tell you</h3><p>Checks every night, sends one digest with only what's new, and explains what each problem means and what it touches.</p><p class="step__foot">Slack, or the web app</p></li>
+          <li class="step">
+            <span class="step__n">1</span>
+            <h3>Map it</h3>
+            <p>Reads the structure and finds the relationships nobody declared, from names, matching values and your app's own queries.</p>
+            <p class="step__foot">Undeclared links, each with a confidence</p>
+          </li>
+          <li class="step">
+            <span class="step__n">2</span>
+            <h3>Learn normal</h3>
+            <p>Learns each column's usual empties, ranges and values, and each table's weekday rhythm, from its own history.</p>
+            <p class="step__foot">Measured inside your database</p>
+          </li>
+          <li class="step">
+            <span class="step__n">3</span>
+            <h3>Ask you</h3>
+            <p>Asks a few questions where your answer changes what it checks, with its best guess filled in. Each answer becomes a check.</p>
+            <p class="step__foot">Plus your dbt docs, if you have them</p>
+          </li>
+          <li class="step">
+            <span class="step__n">4</span>
+            <h3>Tell you</h3>
+            <p>Checks every night, sends one digest with only what's new, and explains what each problem means and what it touches.</p>
+            <p class="step__foot">Slack, Teams, any webhook, or the web app</p>
+          </li>
         </ol>
-        <p class="motto reveal">AI discovers. People approve. Lumida enforces.</p>
+        <p class="motto"><span>AI discovers.</span> <span>People approve.</span> <span>Lumida enforces.</span></p>
       </div>
     </section>
 
     <!-- Findings ---------------------------------------------------------------------------- -->
-    <section class="section">
+    <section class="section" id="findings" aria-labelledby="findings-title">
       <div class="wrap split">
         <div class="split__copy">
-          <p class="eyebrow">Findings</p>
-          <h2 class="reveal">Evidence, not alarms.</h2>
-          <p>Every finding quotes the real numbers and points at the rows. Confirm it, or mark it as normal, and Lumida remembers: it never raises the same false alarm twice.</p>
-          <p class="muted-note">Try it: open a finding, then confirm or dismiss it.</p>
+          <h2 class="title" id="findings-title">Evidence, not&nbsp;alarms.</h2>
+          <p class="split__lead">Every finding quotes the real numbers and points at the rows. Confirm it, or mark it as normal, and Lumida remembers: the same false alarm never comes back.</p>
+          <p class="hint">Try it: open a finding, then confirm or dismiss it.</p>
         </div>
         <div class="inbox reveal" aria-label="Example findings">
-          <div class="inbox__head"><span>Findings · shop</span><span class="label">4 open</span></div>
+          <div class="inbox__head"><span>Findings in shop</span><span class="inbox__count">4 open</span></div>
           <ul class="inbox__list" id="inbox">
             <li class="finding">
-              <button class="finding__row" aria-expanded="true">
-                <span class="sev sev--high">high</span>
+              <button class="finding__row" type="button" aria-expanded="true">
+                <span class="sev sev--high">High</span>
                 <span class="finding__title">32 emails differ from another only by letter case</span>
                 <span class="finding__where">shop.customers</span>
               </button>
               <div class="finding__body">
                 <p>The column was unique for 14 nights; now 32 values match another except for case. Usually the same customer registered twice.</p>
                 <dl class="evidence"><div><dt>values</dt><dd>1,100</dd></div><div><dt>distinct</dt><dd>1,100</dd></div><div><dt>ignoring case</dt><dd>1,068</dd></div></dl>
-                <div class="finding__actions"><button class="btn btn--small btn--ghost" data-act="confirm">Confirm</button><button class="btn btn--small btn--ghost" data-act="dismiss">Not a problem</button></div>
+                <div class="finding__actions"><button class="btn btn--small btn--ghost" type="button" data-act="confirm">Confirm</button><button class="btn btn--small btn--ghost" type="button" data-act="dismiss">Not a problem</button></div>
               </div>
             </li>
             <li class="finding">
-              <button class="finding__row" aria-expanded="false">
-                <span class="sev sev--high">high</span>
+              <button class="finding__row" type="button" aria-expanded="false">
+                <span class="sev sev--high">High</span>
                 <span class="finding__title">reporting.daily_sales stopped updating</span>
                 <span class="finding__where">reporting</span>
               </button>
               <div class="finding__body" hidden>
                 <p>Updated every night for 14 nights, and not since 2026-03-15. The nightly load probably didn't run.</p>
-                <div class="finding__actions"><button class="btn btn--small btn--ghost" data-act="confirm">Confirm</button><button class="btn btn--small btn--ghost" data-act="dismiss">Not a problem</button></div>
+                <div class="finding__actions"><button class="btn btn--small btn--ghost" type="button" data-act="confirm">Confirm</button><button class="btn btn--small btn--ghost" type="button" data-act="dismiss">Not a problem</button></div>
               </div>
             </li>
             <li class="finding">
-              <button class="finding__row" aria-expanded="false">
-                <span class="sev sev--medium">medium</span>
+              <button class="finding__row" type="button" aria-expanded="false">
+                <span class="sev sev--medium">Medium</span>
                 <span class="finding__title">Empty postal codes jumped from 0.0% to 8.0%</span>
                 <span class="finding__where">shop.addresses</span>
               </button>
               <div class="finding__body" hidden>
                 <p>154 of 1,925 rows are now empty; it was 0.0% for 14 nights.</p>
-                <div class="finding__actions"><button class="btn btn--small btn--ghost" data-act="confirm">Confirm</button><button class="btn btn--small btn--ghost" data-act="dismiss">Not a problem</button></div>
+                <div class="finding__actions"><button class="btn btn--small btn--ghost" type="button" data-act="confirm">Confirm</button><button class="btn btn--small btn--ghost" type="button" data-act="dismiss">Not a problem</button></div>
               </div>
             </li>
             <li class="finding">
-              <button class="finding__row" aria-expanded="false">
-                <span class="sev sev--medium">medium</span>
+              <button class="finding__row" type="button" aria-expanded="false">
+                <span class="sev sev--medium">Medium</span>
                 <span class="finding__title">8 names in CUST_MASTER look like email addresses</span>
                 <span class="finding__where">legacy.CUST_MASTER</span>
               </button>
               <div class="finding__body" hidden>
                 <p>Personal data where the column's name doesn't say so. Counted inside the database; no value was read out.</p>
-                <div class="finding__actions"><button class="btn btn--small btn--ghost" data-act="confirm">Confirm</button><button class="btn btn--small btn--ghost" data-act="dismiss">Not a problem</button></div>
+                <div class="finding__actions"><button class="btn btn--small btn--ghost" type="button" data-act="confirm">Confirm</button><button class="btn btn--small btn--ghost" type="button" data-act="dismiss">Not a problem</button></div>
               </div>
             </li>
           </ul>
@@ -211,29 +219,51 @@ check: duplicate_values   evidence: counted inside the database</code></pre>
       </div>
     </section>
 
-    <!-- The web app ------------------------------------------------------------------------- -->
-    <section class="section section--line" id="app">
-      <div class="wrap">
-        <div class="section__head">
-          <div>
-            <p class="eyebrow">In your browser</p>
-            <h2 class="reveal">Every database on one screen.</h2>
-          </div>
-          <p class="section__aside">Health per database, schema and table, how it moved night by night, and what waits for a person. Served by Lumida itself, from your own server.</p>
+    <!-- It asks ----------------------------------------------------------------------------- -->
+    <section class="section section--tight" aria-labelledby="ask-title">
+      <div class="wrap split split--reverse">
+        <div class="split__copy">
+          <h2 class="title" id="ask-title">It asks. You&nbsp;answer.</h2>
+          <p class="split__lead">Instead of a wall of statistics, Lumida turns what it's unsure about into short questions, with its best guess filled in. Each answer becomes a check from the next night.</p>
         </div>
+        <div class="ask reveal" id="ask">
+          <div class="ask__head"><span class="ask__count"><span class="status__dot" aria-hidden="true"></span>Question 2 of 6</span><code>shop.addresses</code></div>
+          <p class="ask__q"><code>postal_code</code> has never been empty in 14 nights, but the database allows it. Must it always be filled?</p>
+          <p class="ask__meta">1,925 rows, 0 empty, seen for 14 nights</p>
+          <div class="ask__answers">
+            <button class="btn btn--light btn--small" type="button" data-answer="yes">Yes, always</button>
+            <button class="btn btn--ghost btn--small" type="button" data-answer="no">Empty is fine</button>
+            <button class="btn btn--ghost btn--small" type="button" data-answer="skip">Don't know</button>
+          </div>
+          <p class="ask__result" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- The web app ------------------------------------------------------------------------- -->
+    <section class="section app" id="app" aria-labelledby="app-title">
+      <div class="wrap">
+        <header class="head head--center">
+          <h2 class="display" id="app-title">Every database on one&nbsp;screen.</h2>
+          <p class="head__lead">Health per database, schema and table, how it moved night by night, and what waits for a person. Served by Lumida itself, from your own server.</p>
+        </header>
         <figure class="shot reveal" aria-label="Example of the Lumida web app, with illustrative numbers">
-          <div class="shot__bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="shot__url">127.0.0.1:8000 · Overview</span><span class="shot__lock">runs on your machines</span></div>
+          <div class="window__bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="window__title">127.0.0.1:8000</span><span class="shot__lock">Runs on your machines</span></div>
           <div class="shot__body">
             <aside class="shot__side" aria-hidden="true">
-              <span class="shot__brand"><img src="assets/favicon.svg" alt="" width="16" height="16">lumida</span>
+              <span class="shot__brand"><img src="assets/favicon.svg" alt="" width="18" height="18">lumida</span>
               <span class="on">Overview</span><span>Databases</span><span>Problems</span><span>Rules</span><span>Relationships</span><span>Questions</span><span>Runs</span>
             </aside>
             <div class="shot__main">
+              <div class="shot__head">
+                <b>Overview</b>
+                <span>4 databases checked overnight. 9 things wait for a person.</span>
+              </div>
               <div class="shot__kpis">
-                <div class="shot__kpi shot__kpi--glow"><span class="label">Overall health</span><b>82<small> / 100</small></b><span class="shot__note">average of 4 databases</span></div>
-                <div class="shot__kpi"><span class="label">Open problems</span><b>27</b><span class="shot__sev"><i class="s-crit"></i><i class="s-high"></i><i class="s-med"></i><i class="s-low"></i></span></div>
-                <div class="shot__kpi"><span class="label">Awaiting review</span><b>9</b><span class="shot__note">5 rules · 4 links proposed</span></div>
-                <div class="shot__kpi"><span class="label">Runs today</span><b>3<small> / 4</small></b><span class="shot__note shot__note--bad">warehouse failed</span></div>
+                <div class="shot__kpi shot__kpi--glow"><span>Overall health</span><b>82<small>/100</small></b><em>average of 4 databases</em></div>
+                <div class="shot__kpi"><span>Open problems</span><b>27</b><span class="shot__sev"><i class="s-crit"></i><i class="s-high"></i><i class="s-med"></i><i class="s-low"></i></span></div>
+                <div class="shot__kpi"><span>Awaiting review</span><b>9</b><em>5 rules, 4 links proposed</em></div>
+                <div class="shot__kpi"><span>Runs today</span><b>3<small>/4</small></b><em class="bad">warehouse failed</em></div>
               </div>
               <div class="shot__grid">
                 <div class="shot__panel">
@@ -246,119 +276,95 @@ check: duplicate_values   evidence: counted inside the database</code></pre>
                   </div>
                 </div>
                 <div class="shot__panel">
-                  <span class="shot__title">Health over time</span>
+                  <span class="shot__title">Health over 30 nights</span>
                   <svg class="shot__chart" viewBox="0 0 320 120" role="img" aria-label="Health of four databases over 30 nights">
                     <g class="grid"><line x1="0" x2="320" y1="20" y2="20"/><line x1="0" x2="320" y1="60" y2="60"/><line x1="0" x2="320" y1="100" y2="100"/></g>
                     <path class="l1" d="M0,30 L40,28 L80,29 L120,27 L160,28 L200,26 L240,27 L280,25 L320,24"/>
                     <path class="l2" d="M0,40 L40,41 L80,38 L120,39 L160,37 L200,38 L240,36 L280,35 L320,34"/>
                     <path class="l3" d="M0,46 L40,47 L80,45 L120,48 L160,50 L200,55 L240,52 L280,51 L320,52"/>
                     <path class="l4" d="M0,58 L40,59 L80,60 L120,61 L160,63 L200,70 L240,80 L280,90 L320,92"/>
-                    <circle class="d4" cx="320" cy="92" r="3"/>
+                    <circle class="d4" cx="320" cy="92" r="3.5"/>
                   </svg>
                 </div>
               </div>
               <div class="shot__panel">
                 <span class="shot__title">Latest problems</span>
                 <ul class="shot__feed">
-                  <li><span class="sev sev--high">high</span><span>312 orders point to customers that don't exist</span><code>shop · orders.customer_id</code></li>
-                  <li><span class="sev sev--high">high</span><span>Empty emails jumped from 0.4% to 18.2%</span><code>warehouse · customers.email</code></li>
-                  <li><span class="sev sev--medium">medium</span><span>3 rows 250× the usual quantity</span><code>shop · order_items.quantity</code></li>
+                  <li><span class="sev sev--high">High</span><span>312 orders point to customers that don't exist</span><code>shop, orders.customer_id</code></li>
+                  <li><span class="sev sev--high">High</span><span>Empty emails jumped from 0.4% to 18.2%</span><code>warehouse, customers.email</code></li>
+                  <li><span class="sev sev--medium">Medium</span><span>3 rows 250× the usual quantity</span><code>shop, order_items.quantity</code></li>
                 </ul>
               </div>
             </div>
           </div>
-          <figcaption class="shot__cap">Illustrative numbers. Your copy shows your own databases, and only to the people you add.</figcaption>
         </figure>
+        <p class="showcase__cap">Illustrative numbers. Your copy shows your own databases, and only to the people you add.</p>
       </div>
     </section>
 
-    <!-- It asks ----------------------------------------------------------------------------- -->
-    <section class="section section--line">
-      <div class="wrap split split--reverse">
-        <div class="split__copy">
-          <p class="eyebrow">It asks. You answer.</p>
-          <h2 class="reveal">A few questions beat a week of guessing.</h2>
-          <p>Instead of a wall of statistics, Lumida turns what it's unsure about into short questions, with its best guess filled in. Each answer becomes a check from the next night.</p>
-        </div>
-        <div class="ask reveal" id="ask">
-          <div class="ask__head"><span class="label label--warm"><span class="pill__dot"></span>Question 2 of 6</span><span class="label">shop.addresses</span></div>
-          <p class="ask__q">“<code>postal_code</code> has never been empty in 14 nights, but the database allows it. Must it always be filled?”</p>
-          <p class="ask__meta">Rows: 1,925 · empty: 0 · nights seen: 14</p>
-          <div class="ask__answers">
-            <button class="btn btn--light btn--small" data-answer="yes">Yes, always</button>
-            <button class="btn btn--ghost btn--small" data-answer="no">Empty is fine</button>
-            <button class="btn btn--ghost btn--small" data-answer="skip">Don't know</button>
-          </div>
-          <p class="ask__result" aria-live="polite"></p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Eight kinds ------------------------------------------------------------------------- -->
-    <section class="section" id="finds">
+    <!-- Eight kinds: not a sequence, so no numbers ------------------------------------------- -->
+    <section class="section" id="kinds" aria-labelledby="kinds-title">
       <div class="wrap">
-        <div class="section__head">
-          <div>
-            <p class="eyebrow">What it finds</p>
-            <h2 class="reveal">Eight kinds of problems, every night.</h2>
-          </div>
-          <p class="section__aside">Each with its own evidence, its own severity, and a health score per table, schema and database.</p>
-        </div>
+        <header class="head">
+          <h2 class="title" id="kinds-title">Eight kinds of problems, every&nbsp;night.</h2>
+          <p class="head__lead">Each with its own evidence, its own severity, and a health score per table, schema and database.</p>
+        </header>
         <div class="kinds">
-          <article class="kind reveal"><p class="label">01</p><h3>Structure</h3><p>Missing keys, dropped columns, changed types, unindexed links.</p></article>
-          <article class="kind reveal"><p class="label">02</p><h3>Relationships</h3><p>Orphan rows and duplicates, even where no foreign key was declared.</p></article>
-          <article class="kind reveal"><p class="label">03</p><h3>Values</h3><p>Sudden empties, impossible numbers, “USA” creeping in next to “US”.</p></article>
-          <article class="kind reveal"><p class="label">04</p><h3>Business rules</h3><p>“Shipped after ordered”, “total = sum of lines”. AI proposes, you approve.</p></article>
-          <article class="kind reveal"><p class="label">05</p><h3>Freshness &amp; volume</h3><p>Loads that didn't run or ran halfway, aware of weekdays and closed days.</p></article>
-          <article class="kind reveal"><p class="label">06</p><h3>Unusual rows</h3><p>An order line with quantity 500 where 1–3 is normal, with its row IDs.</p></article>
-          <article class="kind reveal"><p class="label">07</p><h3>Copies that disagree</h3><p>The warehouse copy is missing orders the app database has.</p></article>
-          <article class="kind reveal"><p class="label">08</p><h3>Personal data</h3><p>A map of where it lives, and a flag where it shouldn't be.</p></article>
+          <article class="kind"><h3>Structure</h3><p>Missing keys, dropped columns, changed types, unindexed links.</p></article>
+          <article class="kind"><h3>Relationships</h3><p>Orphan rows and duplicates, even where no foreign key was declared.</p></article>
+          <article class="kind"><h3>Values</h3><p>Sudden empties, impossible numbers, “USA” creeping in next to “US”.</p></article>
+          <article class="kind"><h3>Business rules</h3><p>“Shipped after ordered”, “total equals the sum of lines”. AI proposes, you approve.</p></article>
+          <article class="kind"><h3>Freshness and volume</h3><p>Loads that didn't run or ran halfway, aware of weekdays and closed days.</p></article>
+          <article class="kind"><h3>Unusual rows</h3><p>An order line with quantity 500 where 1 to 3 is normal, with its row IDs.</p></article>
+          <article class="kind"><h3>Copies that disagree</h3><p>The warehouse copy is missing orders the app database has.</p></article>
+          <article class="kind"><h3>Personal data</h3><p>A map of where it lives, and a flag where it shouldn't be.</p></article>
         </div>
       </div>
     </section>
 
-    <!-- Security ---------------------------------------------------------------------------- -->
-    <section class="section section--line" id="security">
+    <!-- Security, in daylight ----------------------------------------------------------------- -->
+    <section class="section day" id="security" aria-labelledby="security-title">
       <div class="wrap">
-        <div class="section__head">
-          <div>
-            <p class="eyebrow">Security &amp; privacy</p>
-            <h2 class="reveal">Your data stays inside your network.</h2>
-          </div>
-          <p class="section__aside">Lumida runs on your machines, with its own small Postgres for what it learns. No account, no telemetry. And it's <a href="https://github.com/Rohan708/Lumida" rel="noopener">open source</a>: your security team can read every line.</p>
-        </div>
-        <div class="cards cards--2">
-          <article class="card card--row reveal">
-            <span class="icon icon--lock" aria-hidden="true"></span>
-            <div><h3>Read-only, with timeouts</h3><p>Lumida logs in with a read-only user (setup scripts for every database), opens read-only transactions, and stops any query that runs too long. It never writes to your database.</p></div>
+        <header class="head">
+          <h2 class="display" id="security-title">Your data stays inside your&nbsp;network.</h2>
+          <p class="head__lead">Lumida runs on your machines, with its own small Postgres for what it learns. No account, no telemetry. And it's <a href="https://github.com/Rohan708/Lumida" rel="noopener">open source</a>, so your security team can read every line.</p>
+        </header>
+        <div class="pillars">
+          <article class="pillar">
+            <svg class="pillar__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg>
+            <h3>Read-only, with timeouts</h3>
+            <p>Logs in with a read-only user (setup scripts for every database), opens read-only transactions, and stops any query that runs too long. It never writes to your database.</p>
           </article>
-          <article class="card card--row reveal">
-            <span class="icon icon--chip" aria-hidden="true"></span>
-            <div><h3>Counted inside your database</h3><p>The counting happens where the data is. What comes back is counts, statistics and the IDs of the rows involved, not the rows themselves.</p></div>
+          <article class="pillar">
+            <svg class="pillar__icon" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.8"/><path d="M5 6v12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6"/><path d="M5 12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8"/></svg>
+            <h3>Counted inside your database</h3>
+            <p>The counting happens where the data is. What comes back is counts, statistics and the IDs of the rows involved, not the rows themselves.</p>
           </article>
-          <article class="card card--row reveal">
-            <span class="icon icon--eye" aria-hidden="true"></span>
-            <div><h3>No row values sent anywhere</h3><p>Values aren't logged. Keeping example values (like the most common categories) can be switched off. The optional AI features see structure and statistics, not your rows.</p></div>
+          <article class="pillar">
+            <svg class="pillar__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/><path d="m4 20 16-16"/></svg>
+            <h3>No row values sent anywhere</h3>
+            <p>Values aren't logged. Keeping example values can be switched off. The optional AI features see structure and statistics, not your rows, and use your own AI provider.</p>
           </article>
-          <article class="card card--row reveal">
-            <span class="icon icon--box" aria-hidden="true"></span>
-            <div><h3>People approve, people log in</h3><p>AI only proposes; a person approves every rule. Personal logins with roles, and an audit log of who confirmed, rejected or changed what.</p></div>
+          <article class="pillar">
+            <svg class="pillar__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><path d="m15.5 11 2 2 4-4"/></svg>
+            <h3>People approve, people log in</h3>
+            <p>AI only proposes; a person approves every rule. Personal logins with roles, and an audit log of who confirmed, rejected or changed what.</p>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- Run it ------------------------------------------------------------------------------ -->
-    <section class="section" id="run">
+    <!-- Install ------------------------------------------------------------------------------ -->
+    <section class="section" id="install" aria-labelledby="install-title">
       <div class="wrap split">
         <div class="split__copy">
-          <p class="eyebrow">Install</p>
-          <h2 class="reveal">Running in minutes.</h2>
-          <p>On a server, one <code>docker compose up</code>. On a laptop, <code>pip install lumida</code> and <code>lumida serve</code>: the browser does the rest. Add a database in the browser, test the connection, press Run now. From then on it runs by itself every night, at the time you choose.</p>
-          <p class="muted-note">No account, no sign-up, no telemetry. It runs on your machines and talks only to your databases.</p>
+          <h2 class="title" id="install-title">Running in&nbsp;minutes.</h2>
+          <p class="split__lead">On a server, one <code>docker compose up</code>. On a laptop, <code>pip install lumida</code> and <code>lumida serve</code>, and the browser does the rest.</p>
+          <p>Add a database in the browser, test the connection, press Run now. From then on it runs by itself every night, at the time you choose. No account, no sign-up, no telemetry.</p>
+          <p><a class="textlink" href="https://github.com/Rohan708/Lumida/blob/main/docs/setup/install.md" rel="noopener">Read the install guide</a></p>
         </div>
         <div class="terminal reveal" aria-label="Example terminal output">
-          <div class="terminal__bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="label">terminal</span></div>
+          <div class="window__bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="window__title">Terminal</span></div>
           <pre class="terminal__body" id="terminal"><code>$ docker compose up -d
   metadata    healthy
   lumida      healthy   web app on 127.0.0.1:8000
@@ -373,26 +379,27 @@ $ lumida run shop
       </div>
     </section>
 
-    <!-- Proof ------------------------------------------------------------------------------- -->
-    <section class="proof" aria-label="Results on Lumida's test lab">
+    <!-- Proof --------------------------------------------------------------------------------- -->
+    <section class="section proof" aria-labelledby="proof-title">
       <div class="wrap">
-        <div class="stats">
-          <div class="stat reveal"><span class="stat__n">15<span class="slash"> / </span>15</span><span class="stat__l">hidden relationships found, none invented</span></div>
-          <div class="stat reveal"><span class="stat__n stat__n--warm">13<span class="slash"> / </span>13</span><span class="stat__l">planted problems caught</span></div>
-          <div class="stat reveal"><span class="stat__n">12<span class="slash"> of </span>13</span><span class="stat__l">hidden business rules proposed by the AI</span></div>
-          <div class="stat reveal"><span class="stat__n">0</span><span class="stat__l">false alarms across 13 quiet nights</span></div>
-        </div>
+        <h2 class="title proof__title" id="proof-title">Measured, not&nbsp;promised.</h2>
+        <dl class="stats">
+          <div class="stat"><dt>Hidden relationships found, none invented</dt><dd>15<span>/15</span></dd></div>
+          <div class="stat"><dt>Planted problems caught</dt><dd>13<span>/13</span></dd></div>
+          <div class="stat"><dt>Hidden business rules the AI proposed</dt><dd>12<span>/13</span></dd></div>
+          <div class="stat"><dt>False alarms across 13 quiet nights</dt><dd>0</dd></div>
+        </dl>
         <p class="proof__note">Measured on Lumida's test lab: a simulated e-commerce and billing database with undeclared links, legacy naming and planted problems. Not customer averages yet; that's what the beta is for.</p>
       </div>
     </section>
 
-    <!-- Early access ------------------------------------------------------------------------ -->
-    <section class="cta" id="early-access">
-      <div class="glow glow--low" aria-hidden="true"></div>
+    <!-- Early access ------------------------------------------------------------------------- -->
+    <section class="cta" id="early-access" aria-labelledby="cta-title">
+      <div class="cta__light" aria-hidden="true"></div>
       <div class="wrap cta__inner">
-        <img class="cta__mark" src="assets/mark.svg" alt="" width="60" height="60">
-        <h2>Find out what your database is hiding.</h2>
-        <p>We're looking for a few teams with a messy Postgres, MySQL or SQL Server behind their app to use Lumida first, free during the beta.</p>
+        <img class="cta__mark" src="assets/mark.svg" alt="" width="96" height="96">
+        <h2 class="display" id="cta-title">Find out what your database is&nbsp;hiding.</h2>
+        <p class="head__lead">We're looking for a few teams with a messy Postgres, MySQL or SQL Server behind their app to use Lumida first, free during the beta.</p>
         <!-- Netlify Forms collects these when the site is hosted on Netlify (no backend). -->
         <form class="signup" id="signup" name="early-access" method="POST" data-netlify="true" netlify-honeypot="company_url" novalidate>
           <input type="hidden" name="form-name" value="early-access">
@@ -402,25 +409,25 @@ $ lumida run shop
           <button class="btn btn--light" type="submit">Request early access</button>
         </form>
         <p class="signup__msg" id="signup-msg" aria-live="polite"></p>
-        <p class="cta__alt">Or try it now: <code>pip install lumida</code> · <a href="https://github.com/Rohan708/Lumida/blob/main/docs/setup/install.md" rel="noopener">install guide</a></p>
+        <p class="cta__alt">Or try it now with <code>pip install lumida</code>.</p>
       </div>
     </section>
   </main>
 
   <footer class="footer">
     <div class="wrap footer__inner">
-      <a class="brand" href="#top" aria-label="Lumida home">
-        <img src="assets/favicon.svg" alt="" width="22" height="22">
-        <span class="wordmark wordmark--small">lumida</span>
-      </a>
+      <div class="footer__brand">
+        <img src="assets/logo.svg" alt="Lumida" width="88" height="28">
+        <p>Light on your data. Open source under Apache 2.0.</p>
+      </div>
       <nav class="footer__links" aria-label="Footer">
         <a href="#how">How it works</a>
-        <a href="#finds">What it finds</a>
+        <a href="#findings">Findings</a>
         <a href="#security">Security</a>
         <a href="https://github.com/Rohan708/Lumida/blob/main/docs/setup/install.md" rel="noopener">Install guide</a>
         <a href="https://github.com/Rohan708/Lumida" rel="noopener">GitHub</a>
       </nav>
-      <p class="footer__copy">© <span id="year">2026</span> Lumida · open source, Apache 2.0</p>
+      <p class="footer__copy">© <span id="year">2026</span> Lumida</p>
     </div>
   </footer>
 

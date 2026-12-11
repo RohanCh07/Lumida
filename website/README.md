@@ -1,12 +1,14 @@
 # Lumida website
 
-The public landing page (what Lumida is, how to install it, early-access sign-up): plain HTML, CSS and JavaScript, with no build step and no dependencies. The Lumida *app* is different: it runs on each customer's own machines. Fonts load from Google Fonts; the page still looks right without them, using system fonts. The design follows the "Luminous Void" direction from Stitch (2026-10-18), rebuilt by hand.
+The public landing page (what Lumida is, how to install it, early-access sign-up): plain HTML, CSS and JavaScript, with no build step and no dependencies. The Lumida *app* is different: it runs on each customer's own machines. The page loads nothing from other sites: its fonts are served from `fonts/`. The web app (`src/lumida/web/`) uses the same colours, type and fonts, from the same `tokens.css`.
 
 | File | What it is |
 |---|---|
 | `index.html` | the page |
-| `styles.css` | colours, type and layout (design tokens at the top) |
-| `main.js` | small interactions: the hero console, the findings inbox, the question card, the terminal, scroll reveal, the sign-up form |
+| `tokens.css` | the design tokens (colours, type scale, spacing, radii, motion) and the font faces. **Shared:** `src/lumida/web/tokens.css` must stay identical, and a test checks it |
+| `fonts/` | Geist and JetBrains Mono (variable, latin and latin-ext), with their SIL Open Font Licence files; also copied to `src/lumida/web/fonts/` |
+| `styles.css` | the page's layout and components, built on `tokens.css` |
+| `main.js` | the hero sea (a canvas: a lighthouse on the horizon sweeps its beam over a plane of data cells, and one cell flares white: the problem Lumida found), plus the hero console, the findings inbox, the question card, the terminal, scroll reveal and the sign-up form |
 | `assets/mark.svg` | the logo mark: a lighthouse whose beam is made of small data cells that fade with distance, one of them burning white (the problem Lumida found) |
 | `assets/logo.svg`, `assets/logo-on-light.svg` | mark + wordmark, for dark and light backgrounds (the letters are outlines, so no font is needed) |
 | `assets/favicon.svg`, `favicon.ico`, `assets/apple-touch-icon.png` | a simpler drawing of the mark, tuned for browser tabs and phone home screens |
@@ -36,14 +38,18 @@ Every number on the page comes from the test lab and says so (15/15 relationship
 
 The *Every database on one screen* section (`#app`) is a picture of the web app built in HTML and CSS, with **illustrative** numbers; its caption says so. Keep it close to the real app when the app changes.
 
-Fonts load from Google Fonts. To load nothing from other sites, put Geist and JetBrains Mono (both under the open font licence) in `assets/fonts/` and replace the link with `@font-face` rules.
+The hero animation pauses when it is off screen or the tab is hidden, and shows a still frame (the beam resting on the bright cell) when the visitor asks for reduced motion.
+
+To change a colour or a font, change `tokens.css`, copy it to `src/lumida/web/tokens.css`, and run `pytest tests/unit/test_design_tokens_logic.py`.
 
 ## Brand
 - **Colours:**
-  - canvas `#09090B`; surfaces `#111113` / `#18181B`
-  - hairlines `rgba(255,255,255,0.08)`
-  - text white `#FFFFFF`, zinc `#E4E4E7` / `#A1A1AA` / `#71717A`
+  - canvas `#09090B`; surfaces `#131316` / `#1A1A1E` / `#232328`
+  - hairlines `rgba(255,255,255,0.075)`, stronger `0.13` and `0.22`
+  - text `#FAFAFA`, zinc `#E4E4E7` / `#A1A1AA` / `#71717A`
+  - daylight section (security): `#F4F4F5` with ink `#18181B`
   - **champagne `#F5D0A9`**, the one warm accent, used sparingly for labels and "found it" moments
   - **lumen amber `#F59E0B`**, only for the point of light (logo, live dots)
-- **Type:** Geist (headings and text, tight letter-spacing), JetBrains Mono (labels, numbers, code, terminal).
+- **Type:** Geist for everything people read, set large and tight in headings (sentence case, no all-caps labels); JetBrains Mono only for code, the terminal and SQL.
+- **Layout:** big statement sections with generous space, product pictures as floating windows, one daylight section for security. The beam in the hero is the one moving thing on the page.
 - **Tone:** calm and precise. Real numbers, no hype, no robots or brains.
