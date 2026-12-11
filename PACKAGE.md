@@ -22,7 +22,7 @@ Open **http://127.0.0.1:8000**. The first time, the browser walks you through se
 
 Connection URLs stay in `.env` on your machine, under a name you choose:
 ```
-SHOP_DB_URL=postgresql+psycopg://readonly_user:<password>@db-host:5432/shop?sslmode=verify-full
+SHOP_DB_URL=postgresql+psycopg://readonly_user:<password>@db-host:5432/shop
 ```
 
 **Prefer Docker?** One `docker compose up -d` brings Lumida and its own Postgres. See the [install guide](https://github.com/Rohan708/Lumida/blob/main/docs/setup/install.md).

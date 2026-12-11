@@ -1,11 +1,12 @@
 """How often someone may try to log in: a small in-memory limiter (one Lumida process
 serves the API, so no shared store is needed).
 
-Two limits apply to every login attempt, counted before the password is checked:
-- per client address: ``LUMIDA_LOGIN_ATTEMPTS_PER_MINUTE`` (default 10), so one machine
-  can't spray passwords across many accounts or keep re-locking one;
-- per email: ``LUMIDA_LOGIN_ATTEMPTS_PER_HOUR`` (default 20), so many machines can't
-  either.
+Only *failed* logins count, so a team signing in through one proxy or one Docker gateway
+is never slowed down:
+- per client address: ``LUMIDA_LOGIN_ATTEMPTS_PER_MINUTE`` (default 10) failures, so one
+  machine can't spray passwords across many accounts or keep re-locking one;
+- per email: ``LUMIDA_LOGIN_ATTEMPTS_PER_HOUR`` (default 20) failures, so many machines
+  can't either.
 
 Over a limit, the API answers 429 with ``Retry-After`` and doesn't touch the password or
 the account's lockout counter.
@@ -35,10 +36,19 @@ class SlidingWindowLimiter:
 
     def hit(self, key: str) -> float:
         """Record an attempt. Returns 0 if allowed, else the seconds until the next one is."""
+        return self._take(key, record=True)
+
+    def wait(self, key: str) -> float:
+        """Like ``hit`` without recording anything: 0 if an attempt would be allowed now."""
+        return self._take(key, record=False)
+
+    def _take(self, key: str, *, record: bool) -> float:
         if self.limit <= 0:
             return 0.0  # 0 = no limit
         now = self._clock()
         with self._lock:
+            if not record and key not in self._events:
+                return 0.0
             events = self._events.get(key)
             if events is None:
                 if len(self._events) >= MAX_KEYS:
@@ -48,7 +58,8 @@ class SlidingWindowLimiter:
                 events.popleft()
             if len(events) >= self.limit:
                 return max(events[0] + self.window - now, 1.0)
-            events.append(now)
+            if record:
+                events.append(now)
             return 0.0
 
     def _prune(self, now: float) -> None:
@@ -65,8 +76,15 @@ class LoginLimits:
         self.by_email = SlidingWindowLimiter(per_email_per_hour, 3600.0)
 
     def check(self, address: str, email: str) -> int:
-        """0 if this attempt may go ahead, else whole seconds to wait."""
-        wait = self.by_address.hit(address)
-        if not wait:
-            wait = self.by_email.hit(email.strip().lower()[:320])
+        """0 if this attempt may go ahead, else whole seconds to wait. Records nothing."""
+        wait = self.by_address.wait(address) or self.by_email.wait(_email_key(email))
         return math.ceil(wait)
+
+    def failed(self, address: str, email: str) -> None:
+        """Count a failed login against the address and the email."""
+        self.by_address.hit(address)
+        self.by_email.hit(_email_key(email))
+
+
+def _email_key(email: str) -> str:
+    return email.strip().lower()[:320]

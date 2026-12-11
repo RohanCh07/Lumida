@@ -233,7 +233,7 @@ class LoginOut(BaseModel):
 class PasswordChange(BaseModel):
     current_password: str = Password
     new_password: str = Password
-    keep_api_keys: bool = False  # by default your API keys stop working too
+    keep_api_keys: bool = True  # false: your API keys stop working too
 
 
 class NewUser(BaseModel):
@@ -254,8 +254,13 @@ class PasswordReset(BaseModel):
 
 class NewApiKey(BaseModel):
     label: str = Field(min_length=1, max_length=200, description='e.g. "jira sync"')
-    password: str = Field(max_length=1000, description="your password, again")
-    days: int = Field(default=90, ge=1, le=365, description="how long the key works")
+    password: str | None = Field(
+        default=None, max_length=1000,
+        description="your password, again (needed only where LUMIDA_API_KEY_NEEDS_PASSWORD=true)",
+    )  # fmt: skip
+    days: int | None = Field(
+        default=None, ge=1, le=365, description="how long the key works; empty = until revoked"
+    )
 
 
 class ApiKeyOut(BaseModel):

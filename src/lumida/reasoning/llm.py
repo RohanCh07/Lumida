@@ -15,6 +15,7 @@ off entirely. Tests use a fake client: no real LLM calls in tests.
 
 import ipaddress
 import json
+import logging
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -27,6 +28,8 @@ GEMINI_DEFAULT_MODEL = "gemini-2.5-flash"
 GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 # Low temperature: proposals should be the model's best reading of the schema, not creative.
 PROPOSAL_TEMPERATURE = 0.2
+
+log = logging.getLogger(__name__)
 
 
 class LLMError(RuntimeError):
@@ -47,10 +50,22 @@ class LLMReply:
 
 
 class _NoRedirects(urllib.request.HTTPRedirectHandler):
-    """urllib would follow a redirect and send the API key along to the new host."""
+    """urllib would follow a redirect and send the API key along to the new host, so only
+    redirects on the same host (http to https included) are followed."""
 
-    def redirect_request(self, *args: Any, **kwargs: Any) -> urllib.request.Request | None:
-        return None  # the 3xx then surfaces as an HTTPError
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: Any,
+        code: int,
+        msg: str,
+        headers: Any,
+        newurl: str,
+    ) -> urllib.request.Request | None:
+        old, new = urlsplit(req.full_url), urlsplit(newurl)
+        if new.hostname != old.hostname or new.scheme not in (old.scheme, "https"):
+            return None  # the 3xx then surfaces as an HTTPError
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 _OPENER = urllib.request.build_opener(_NoRedirects)
@@ -153,9 +168,8 @@ class OpenAICompatibleClient:
             raise LLMNotConfiguredError("LUMIDA_LLM_BASE_URL must start with https:// or http://")
         host = urlsplit(base_url).hostname or ""
         if api_key and base_url.startswith("http://") and not is_local_address(host):
-            raise LLMNotConfiguredError(
-                f"LUMIDA_LLM_BASE_URL sends the API key unencrypted to {host}: use https://"
-            )
+            log.warning("LUMIDA_LLM_BASE_URL sends the AI key unencrypted to %s; "
+                        "use https:// if the service offers it", host)  # fmt: skip
         self._url = base_url.rstrip("/") + "/chat/completions"
         self._key = api_key
         self.model = model

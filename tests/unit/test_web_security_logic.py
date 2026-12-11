@@ -1,5 +1,5 @@
-"""Which host names Lumida answers to (DNS rebinding), HTTPS behind a proxy, and the API
-docs switch, without a database."""
+"""Which host names Lumida answers to (the opt-in DNS rebinding check), HTTPS behind a
+proxy, and the API docs switch, without a database."""
 
 import json
 import urllib.error
@@ -35,14 +35,21 @@ def test_host_names(header: str, name: str) -> None:
 
 
 def test_which_hosts_are_allowed() -> None:
-    default = web_security()
-    assert default.allowed_hosts == frozenset(LOCAL_HOSTS)
+    default = web_security()  # nothing set: any host, as before (existing setups keep working)
+    assert default.allowed_hosts is None
     assert not default.https
-    assert not default.api_docs
-    assert default.allows("localhost:8000")
-    assert default.allows("[::1]:8000")
-    assert not default.allows("attacker.example")
-    assert not default.allows(None)
+    assert default.api_docs
+    assert default.allows("lumida.internal")
+    assert default.allows(None)
+
+    listed = web_security(allowed_hosts="lumida.internal")  # the check is on
+    assert listed.allows("localhost:8000")
+    assert listed.allows("[::1]:8000")
+    assert listed.allows("lumida.internal:8000")
+    assert listed.allows("192.168.1.20:8000")  # a bare IP address can't be rebound
+    assert listed.allows("[fe80::1]")
+    assert not listed.allows("attacker.example")
+    assert not listed.allows(None)
 
     behind_proxy = web_security(
         public_url="https://Lumida.Shop.Example/",
@@ -53,7 +60,7 @@ def test_which_hosts_are_allowed() -> None:
     assert behind_proxy.allowed_hosts == frozenset(
         {*LOCAL_HOSTS, "lumida.shop.example", "lumida.internal", "10.0.0.5"}
     )
-    assert web_security(bind_host="192.168.1.20").allows("192.168.1.20:8000")
+    assert web_security(bind_host="0.0.0.0").allowed_hosts is None  # noqa: S104
     assert web_security(allowed_hosts="*").allows("anything.example")
     assert WebSecurity().allows("anything.example")  # no list: tests and embedding
     with pytest.raises(ValueError, match="LUMIDA_PUBLIC_URL"):
@@ -61,7 +68,8 @@ def test_which_hosts_are_allowed() -> None:
 
 
 def test_unknown_hosts_are_refused() -> None:
-    app = create_app(create_engine(ENGINE_URL), web=web_security())
+    web = web_security(public_url="https://lumida.shop.example")
+    app = create_app(create_engine(ENGINE_URL), web=web)
     ok = TestClient(app, base_url="http://127.0.0.1:8000")
     assert ok.get("/").status_code == 200
     rebound = TestClient(app, base_url="http://attacker.example")
@@ -74,12 +82,14 @@ def test_unknown_hosts_are_refused() -> None:
     assert setup.get("/api/setup/status").status_code == 400  # setup is local only
 
 
-def test_api_docs_only_when_asked() -> None:
+def test_api_docs_can_be_turned_off() -> None:
     engine = create_engine(ENGINE_URL)
-    assert TestClient(create_app(engine)).get("/api/docs").status_code == 404
-    docs = TestClient(create_app(engine, web=WebSecurity(api_docs=True)))
+    docs = TestClient(create_app(engine))
     assert docs.get("/api/docs").status_code == 200
     assert "/api/v1/sources" in docs.get("/api/openapi.json").json()["paths"]
+    off = TestClient(create_app(engine, web=web_security(api_docs=False)))
+    assert off.get("/api/docs").status_code == 404
+    assert off.get("/api/openapi.json").status_code == 404
 
 
 def test_the_health_endpoint_checks_the_host_too() -> None:

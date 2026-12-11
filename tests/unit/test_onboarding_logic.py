@@ -81,30 +81,67 @@ def test_setup_writes_env_keeping_other_lines(tmp_path: Path) -> None:
 
 
 @pytest.mark.skipif(os.name != "posix", reason="file modes are POSIX")
-def test_env_is_private_and_takes_no_line_breaks(tmp_path: Path) -> None:
+def test_env_files_keep_their_setup_and_take_no_line_breaks(tmp_path: Path) -> None:
     from lumida.service.setup import readable_by_others, write_env
+
+    fresh = tmp_path / "fresh.env"
+    write_env(fresh, {"LUMIDA_DATABASE_URL": "postgresql://lumida:secret@db/lumida"})
+    assert stat.S_IMODE(fresh.stat().st_mode) == 0o600  # a new file: owner only
 
     env = tmp_path / ".env"
     env.write_text("SHOP_DB_URL=postgresql://x\n", encoding="utf-8")
-    env.chmod(0o644)
-    assert readable_by_others(env)
-    write_env(env, {"LUMIDA_DATABASE_URL": "postgresql://lumida:secret@db/lumida"})
-    assert stat.S_IMODE(env.stat().st_mode) == 0o600  # passwords: owner only
+    env.chmod(0o640)  # shared with a service group on purpose
+    write_env(env, {"LUMIDA_OFFLINE": "true"})
+    assert stat.S_IMODE(env.stat().st_mode) == 0o640  # an existing file keeps its mode
     assert not readable_by_others(env)
+    env.chmod(0o644)
+    assert readable_by_others(env)  # serve warns about this one
+
+    link = tmp_path / "link.env"
+    link.symlink_to(env)
+    write_env(link, {"LUMIDA_API_DOCS": "true"})
+    assert link.is_symlink()  # still a link; the file it points to changed
+    assert "LUMIDA_API_DOCS=true" in env.read_text(encoding="utf-8")
+
     with pytest.raises(ValueError, match="line break"):
         write_env(env, {"LUMIDA_DATABASE_URL": "x\nLUMIDA_OFFLINE=false"})
-    assert "LUMIDA_OFFLINE" not in env.read_text(encoding="utf-8")
-    assert list(tmp_path.iterdir()) == [env]  # no temporary file left behind
+    assert "LUMIDA_DATABASE_URL" not in env.read_text(encoding="utf-8")
+    assert sorted(p.name for p in tmp_path.iterdir()) == [".env", "fresh.env", "link.env"]
 
 
-def test_the_setup_form_takes_plain_names_only() -> None:
+def test_a_bind_mounted_env_is_rewritten_in_place(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """In a container a single bind-mounted file can't be replaced (EBUSY)."""
+    from lumida.service import setup
+
+    env = tmp_path / ".env"
+    env.write_text("SHOP_DB_URL=postgresql://x\n", encoding="utf-8")
+
+    def busy(*_args: object) -> None:
+        raise OSError(16, "Device or resource busy")
+
+    monkeypatch.setattr(os, "replace", busy)
+    setup.write_env(env, {"LUMIDA_OFFLINE": "true"})
+    assert env.read_text(encoding="utf-8") == "SHOP_DB_URL=postgresql://x\nLUMIDA_OFFLINE=true\n"
+    assert [p.name for p in tmp_path.iterdir()] == [".env"]  # no temporary file left behind
+
+
+def test_the_setup_form_takes_no_line_breaks() -> None:
     from pydantic import ValidationError
 
     from lumida.api.setup_routes import ExistingPostgres
 
     ExistingPostgres(host="db.internal", user="lumida@server", database="lumida")
     ExistingPostgres(host="[::1]")
-    for bad in ({"host": "db\nLUMIDA_OFFLINE=false"}, {"user": "a b"}, {"database": "x/y"}):
+    ExistingPostgres(host="lumida_db", user="Data Team", database="Lumida-Memory")  # Docker names
+    bad_ones = (
+        {"host": "db\nLUMIDA_OFFLINE=false"},
+        {"host": "db/x"},
+        {"user": "a\nb"},
+        {"database": "x\ry"},
+    )
+    for bad in bad_ones:
         with pytest.raises(ValidationError):
             ExistingPostgres(**bad)
 

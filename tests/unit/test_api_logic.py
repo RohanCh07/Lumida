@@ -91,9 +91,9 @@ def test_the_endpoints(client: TestClient) -> None:
         ("POST", "/api/setup/memory"),
         ("POST", "/api/setup/admin"),
     }
-    # The docs page loads Swagger from a CDN, so it's off unless LUMIDA_API_DOCS=true.
-    assert client.get("/api/docs").status_code == 404
-    assert client.get("/api/openapi.json").status_code == 404
+    # Interactive docs are on by default (LUMIDA_API_DOCS=false turns them off).
+    assert client.get("/api/docs").status_code == 200
+    assert client.get("/api/openapi.json").status_code == 200
 
 
 def test_passwords() -> None:
@@ -130,7 +130,12 @@ def test_the_login_limiter_counts_per_key_and_forgets() -> None:
     assert limiter.hit("a") == 0.0
     assert SlidingWindowLimiter(0, 60.0).hit("x") == 0.0  # 0 = no limit
 
+    assert limiter.wait("c") == 0.0  # looking records nothing
+    assert limiter.wait("c") == 0.0
+
     limits = LoginLimits(per_address_per_minute=100, per_email_per_hour=2)
-    assert limits.check("1.2.3.4", "Admin@Shop.Example") == 0
-    assert limits.check("5.6.7.8", "admin@shop.example ") == 0
+    assert all(limits.check("1.2.3.4", "admin@shop.example") == 0 for _ in range(10))
+    limits.failed("1.2.3.4", "Admin@Shop.Example")  # only failures count
+    limits.failed("5.6.7.8", "admin@shop.example ")
     assert limits.check("9.9.9.9", "ADMIN@shop.example") > 0  # same email, other machine
+    assert limits.check("9.9.9.9", "other@shop.example") == 0

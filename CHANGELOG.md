@@ -15,35 +15,41 @@ before you upgrade an install that's already running.
   `lumida source alerts NAME --webhook-ref NAME`, and send a test alert from either.
 - API: `GET /webhooks`, `alert_webhook_ref` in `PATCH /sources/{name}`,
   `POST /sources/{name}/alerts/test`; sources say where their alerts go.
-- `LUMIDA_PUBLIC_URL`, `LUMIDA_ALLOWED_HOSTS`, `LUMIDA_TRUSTED_PROXIES` and
-  `LUMIDA_API_DOCS` settings (see *Security*).
+- `LUMIDA_PUBLIC_URL`, `LUMIDA_ALLOWED_HOSTS`, `LUMIDA_TRUSTED_PROXIES`,
+  `LUMIDA_API_DOCS`, `LUMIDA_API_KEY_MAX_DAYS` and `LUMIDA_API_KEY_NEEDS_PASSWORD`
+  settings (see *Security*). Each is optional; without them Lumida behaves as before.
+- API keys can be given an end date when they're made (`days`); `GET /about` says
+  whether this install asks for the password or caps the days.
 - `make lock` and `make audit`; a weekly `pip-audit` run in CI; Dependabot.
 
 ### Security
-- Login attempts are rate-limited per client address (10 a minute) and per email
-  (20 an hour), the failed-login counter can no longer be raced past the lockout, at
-  most 4 password checks run at once, and a locked account answers in the same time
-  as any other failure.
-- API keys expire (90 days by default, a year at most) and need your password to
-  create. Changing your own password revokes your API keys unless you choose to keep
-  them, and wrong current passwords count towards the lockout.
-- Lumida answers only to known host names, so a web page can't reach a local install
-  by pointing its own domain at 127.0.0.1 (DNS rebinding).
+- Failed logins are rate-limited per client address (10 a minute) and per email
+  (20 an hour); successful ones never count. The failed-login counter can no longer be
+  raced past the lockout, at most 4 password checks run at once, and a locked account
+  answers in the same time as any other failure. A wrong current password, when
+  changing it, counts towards the lockout.
+- Optional, stricter API keys: `LUMIDA_API_KEY_MAX_DAYS` caps how long a key works and
+  `LUMIDA_API_KEY_NEEDS_PASSWORD=true` asks for the password again before one is made.
+  When changing your password you can also stop all your API keys.
+- Optional host check: with `LUMIDA_PUBLIC_URL` or `LUMIDA_ALLOWED_HOSTS` set, Lumida
+  answers only to known host names and IP addresses, so a web page can't reach it by
+  pointing its own domain at the machine (DNS rebinding).
 - Behind an HTTPS proxy (`LUMIDA_PUBLIC_URL=https://...`) the login cookie is always
   `Secure` and pages carry `Strict-Transport-Security`.
-- `/api/docs` and `/api/openapi.json` are off by default: the docs page loads Swagger's
-  script from a CDN on Lumida's own address.
+- `LUMIDA_API_DOCS=false` turns off `/api/docs` and `/api/openapi.json` (the docs page
+  loads Swagger's script from a CDN).
 - Minimum dependency versions exclude releases with known advisories (FastAPI,
   Starlette, h11, uvicorn, python-dotenv, PyMySQL, the Snowflake connector,
   cryptography). The image installs exact, audited versions from
   `deploy/requirements.lock` on digest-pinned base images.
-- `.env` is written readable by its owner only, and `lumida serve` warns when others
+- A new `.env` is written readable by its owner only (an existing one keeps its
+  permissions), never half-written, and `lumida serve` warns when anyone on the machine
   can read it. Setup form values can't add lines to `.env`.
-- AI requests don't follow redirects (which would carry the API key elsewhere), and an
-  unencrypted `http://` AI address on the public internet is refused when a key is set.
-- Setup scripts: encrypted connections with certificate checks (Postgres
-  `sslmode=verify-full`, MySQL `REQUIRE SSL` with `ssl_ca`), MySQL logins tied to the
-  Lumida host, Oracle `READ ANY TABLE` instead of `SELECT ANY TABLE`.
+- AI requests don't follow redirects (which would carry the API key elsewhere), and
+  Lumida warns when an AI key would be sent over plain `http://` across the internet.
+- Setup scripts and guides show how to encrypt connections (Postgres `sslmode`, MySQL
+  `ssl_ca` and `REQUIRE SSL`, a MySQL login tied to the Lumida host) as a stricter
+  option; Oracle uses `READ ANY TABLE` (12c and later) instead of `SELECT ANY TABLE`.
 
 ### Fixed
 - `LUMIDA_SLACK_WEBHOOK_URL` was documented but never read; it now works as the older
@@ -52,16 +58,12 @@ before you upgrade an install that's already running.
   `aide`; they now match the setup scripts.
 
 ### Upgrade notes
-- **Behind a reverse proxy?** Set `LUMIDA_PUBLIC_URL` to the address people open (and
-  `LUMIDA_TRUSTED_PROXIES` to the proxy's address). Otherwise Lumida refuses requests
-  for that host name with *Lumida doesn't answer to this address*. Reaching it by
-  another name or IP address works once that name is in `LUMIDA_ALLOWED_HOSTS`.
-- Scripts that read `/api/openapi.json`, or people who use `/api/docs`, need
-  `LUMIDA_API_DOCS=true`.
-- `POST /auth/keys` now needs `password`. Keys made before this version keep working
-  without an expiry date; replace them when convenient.
-- Changing your own password now revokes your API keys unless you tick *Keep my API
-  keys working* (or send `keep_api_keys: true`).
+- Nothing to change: every new setting is optional and the defaults keep existing
+  installs, scripts and API keys working as before.
+- Recommended once Lumida is reachable by name: set `LUMIDA_PUBLIC_URL` (and
+  `LUMIDA_TRUSTED_PROXIES` behind a proxy). This turns on the host check; if a name you
+  use then shows *Lumida doesn't answer to this address*, add it to
+  `LUMIDA_ALLOWED_HOSTS`.
 
 ## 0.4.2 (2026-11-04)
 - Web app redesign: an overview across all databases, a databases table, fleet-wide

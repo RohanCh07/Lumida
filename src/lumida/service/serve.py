@@ -210,6 +210,8 @@ def auth_policy(settings: Settings) -> "AuthPolicy":
         lockout_minutes=settings.login_lockout_minutes,
         attempts_per_minute=settings.login_attempts_per_minute,
         attempts_per_hour=settings.login_attempts_per_hour,
+        key_needs_password=settings.api_key_needs_password,
+        key_max_days=settings.api_key_max_days,
     )
 
 

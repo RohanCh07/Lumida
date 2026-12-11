@@ -14,7 +14,7 @@ const API = "/api/v1";
 const main = document.getElementById("main");
 let me = null; // who is logged in: {email, role, ...}
 let newKey = null; // an API key just made, shown once on "My account"
-let about = null; // {version, ai_enabled}
+let about = null; // {version, ai_enabled, key_needs_password, key_max_days}
 let sources = []; // the databases, refreshed on every page
 let current = null; // the database the person last looked at
 
@@ -1247,11 +1247,11 @@ async function mePage() {
   const keys = await api("/auth/keys");
   const currentPw = h("input", { id: "pw-current", type: "password", autocomplete: "current-password", required: true });
   const fresh = h("input", { id: "pw-new", type: "password", autocomplete: "new-password", minlength: 12, required: true });
-  const keepKeys = h("input", { type: "checkbox" });
+  const stopKeys = h("input", { type: "checkbox" });
   const passwordForm = h("form", { class: "panel stack", onsubmit: async (event) => {
     event.preventDefault();
     try {
-      await api("/auth/password", { method: "POST", body: { current_password: currentPw.value, new_password: fresh.value, keep_api_keys: keepKeys.checked } });
+      await api("/auth/password", { method: "POST", body: { current_password: currentPw.value, new_password: fresh.value, keep_api_keys: !stopKeys.checked } });
       toast("Password changed. Please log in again.");
       me = null;
       location.hash = "#/login";
@@ -1262,11 +1262,16 @@ async function mePage() {
     h("h2", {}, "Change password"),
     field("pw-current", "Current password", currentPw),
     field("pw-new", "New password (12+ characters)", fresh),
-    h("label", { class: "check" }, keepKeys, h("span", {}, "Keep my API keys working (otherwise they stop too)")),
+    h("label", { class: "check" }, stopKeys, h("span", {}, "Also stop my API keys")),
     h("div", {}, h("button", { class: "btn btn--primary", type: "submit" }, "Change password")));
   const label = h("input", { "aria-label": "key label", placeholder: "e.g. jira sync", maxlength: 200 });
+  if (!about) about = await api("/about").catch(() => ({ ai_enabled: false }));
+  const needsPassword = Boolean(about.key_needs_password);
+  const maxDays = Number(about.key_max_days) || 0;
   const keyPassword = h("input", { type: "password", "aria-label": "your password", placeholder: "your password", autocomplete: "current-password" });
-  const keyDays = select("key-days", [["30", "30 days"], ["90", "90 days"], ["180", "180 days"], ["365", "1 year"]], "90");
+  const dayChoices = [["", "Until revoked"], ["30", "30 days"], ["90", "90 days"], ["180", "180 days"], ["365", "1 year"]]
+    .filter(([d]) => (maxDays ? d && Number(d) <= maxDays : true));
+  const keyDays = select("key-days", dayChoices.length ? dayChoices : [[String(maxDays), `${maxDays} days`]], dayChoices.length ? dayChoices[0][0] : String(maxDays));
   const made = h("div");
   if (newKey) {
     made.append(h("div", { class: "stack" },
@@ -1277,10 +1282,12 @@ async function mePage() {
   }
   const create = h("button", { type: "button", class: "btn btn--primary btn--small", onclick: async () => {
     if (!label.value.trim()) { toast("Give the key a name first", true); return; }
-    if (!keyPassword.value) { toast("Enter your password to create a key", true); return; }
+    if (needsPassword && !keyPassword.value) { toast("Enter your password to create a key", true); return; }
+    const body = { label: label.value };
+    if (keyDays.value) body.days = Number(keyDays.value);
+    if (needsPassword) body.password = keyPassword.value;
     try {
-      newKey = (await api("/auth/keys", { method: "POST",
-        body: { label: label.value, password: keyPassword.value, days: Number(keyDays.value) } })).key;
+      newKey = (await api("/auth/keys", { method: "POST", body })).key;
       await mePage();
     } catch (err) { toast(err.message, true); }
   } }, "Create key");
@@ -1293,8 +1300,8 @@ async function mePage() {
   show(heading("My account", { kicker: me.role, lead: me.email }),
     h("div", { class: "grid-side" },
       h("section", { class: "panel stack" }, h("h2", {}, "API keys"),
-        h("p", { class: "muted small" }, "For scripts: a key acts as you, with your role, until it expires or you revoke it."),
-        h("div", { class: "row" }, label, keyDays), h("div", { class: "row" }, keyPassword, create), made,
+        h("p", { class: "muted small" }, "For scripts: a key acts as you, with your role, until you revoke it or it expires."),
+        h("div", { class: "row" }, label, keyDays), h("div", { class: "row" }, needsPassword ? keyPassword : null, create), made,
         table(["Name", "Created", "Last used", "Expires", ""], rows, "No keys.")),
       passwordForm));
 }

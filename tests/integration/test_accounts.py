@@ -150,47 +150,63 @@ def test_api_keys(client: TestClient) -> None:
     me = _login(client, REVIEWER)
     wrong = {"label": "jira sync", "password": "not my password"}
     assert client.post("/api/v1/auth/keys", headers=me, json=wrong).status_code == 409
-    assert client.post("/api/v1/auth/keys", headers=me, json={"label": "x"}).status_code == 422
-    forever = {"label": "x", "password": PASSWORD, "days": 3650}
-    assert client.post("/api/v1/auth/keys", headers=me, json=forever).status_code == 422
-    made = client.post("/api/v1/auth/keys", headers=me,
-                       json={"label": "jira sync", "password": PASSWORD})  # fmt: skip
-    assert made.status_code == 201
+    too_long = {"label": "x", "days": 3650}
+    assert client.post("/api/v1/auth/keys", headers=me, json=too_long).status_code == 422
+    made = client.post("/api/v1/auth/keys", headers=me, json={"label": "jira sync"})
+    assert made.status_code == 201  # no password needed by default, as before
     key = made.json()
-    lasts = datetime.fromisoformat(key["expires_at"]) - datetime.fromisoformat(key["created_at"])
-    assert timedelta(days=89) < lasts <= timedelta(days=90, minutes=1)  # 90 days by default
+    assert key["expires_at"] is None  # works until revoked by default
     script = {"Authorization": f"Bearer {key['key']}"}
     assert client.get("/api/v1/auth/me", headers=script).json()["email"] == REVIEWER
+    month = client.post("/api/v1/auth/keys", headers=me, json={"label": "ci", "days": 30}).json()
+    assert timedelta(days=29) < _lasts(month) <= timedelta(days=30, minutes=1)
     listed = client.get("/api/v1/auth/keys", headers=me).json()
-    assert [k["label"] for k in listed] == ["jira sync"]
+    assert [k["label"] for k in listed] == ["jira sync", "ci"]
     assert "key" not in listed[0]  # shown only once, when made
     assert client.delete(f"/api/v1/auth/keys/{key['id']}", headers=me).status_code == 204
     assert client.get("/api/v1/auth/me", headers=script).status_code == 401
 
 
+def test_stricter_api_keys(store: tuple[str, Engine]) -> None:
+    """LUMIDA_API_KEY_NEEDS_PASSWORD=true and LUMIDA_API_KEY_MAX_DAYS=30."""
+    policy = AuthPolicy(key_needs_password=True, key_max_days=30)
+    with TestClient(create_app(store[1], policy)) as client:
+        me = _login(client, REVIEWER)
+        about = client.get("/api/v1/about", headers=me).json()
+        assert (about["key_needs_password"], about["key_max_days"]) == (True, 30)
+        no_password = client.post("/api/v1/auth/keys", headers=me, json={"label": "x"})
+        assert no_password.status_code == 409
+        too_long = {"label": "x", "password": PASSWORD, "days": 90}
+        assert client.post("/api/v1/auth/keys", headers=me, json=too_long).status_code == 409
+        right = {"label": "x", "password": PASSWORD}
+        made = client.post("/api/v1/auth/keys", headers=me, json=right)
+        assert made.status_code == 201
+        assert timedelta(days=29) < _lasts(made.json()) <= timedelta(days=30, minutes=1)
+
+
+def _lasts(key: dict[str, str]) -> timedelta:
+    return datetime.fromisoformat(key["expires_at"]) - datetime.fromisoformat(key["created_at"])
+
+
 def test_changing_your_password(client: TestClient) -> None:
     email = VIEWER
     me = _login(client, email)
-    new_key = {"label": "k", "password": PASSWORD}
-    key = client.post("/api/v1/auth/keys", headers=me, json=new_key).json()["key"]
-    kept = client.post("/api/v1/auth/keys", headers=me, json=new_key).json()["key"]
+    key = client.post("/api/v1/auth/keys", headers=me, json={"label": "k"}).json()["key"]
     wrong = {"current_password": "nope", "new_password": "another long password"}
     assert client.post("/api/v1/auth/password", headers=me, json=wrong).status_code == 409
     short = {"current_password": PASSWORD, "new_password": "short"}
     assert client.post("/api/v1/auth/password", headers=me, json=short).status_code == 422
-    change = {"current_password": PASSWORD, "new_password": "another long password",
-              "keep_api_keys": True}  # fmt: skip
+    change = {"current_password": PASSWORD, "new_password": "another long password"}
     assert client.post("/api/v1/auth/password", headers=me, json=change).status_code == 204
     assert client.get("/api/v1/auth/me", headers=me).status_code == 401  # sessions ended
     keyed = {"Authorization": f"Bearer {key}"}
-    assert client.get("/api/v1/auth/me", headers=keyed).status_code == 200  # kept, as asked
-    back = {"current_password": "another long password", "new_password": PASSWORD}
+    assert client.get("/api/v1/auth/me", headers=keyed).status_code == 200  # keys kept, as before
+    back = {"current_password": "another long password", "new_password": PASSWORD,
+            "keep_api_keys": False}  # fmt: skip
     assert client.post("/api/v1/auth/password", headers=_login(client, email,
                        "another long password"), json=back).status_code == 204  # fmt: skip
-    # By default a password change ends the API keys too (a stolen key stops working).
+    # Asked to, a password change ends the API keys too (a stolen key stops working).
     assert client.get("/api/v1/auth/me", headers=keyed).status_code == 401
-    assert client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {kept}"}
-                      ).status_code == 401  # fmt: skip
 
 
 def test_admins_manage_people(client: TestClient, store: tuple[str, Engine]) -> None:
@@ -321,7 +337,7 @@ def test_the_web_app_is_served_with_a_strict_policy(client: TestClient) -> None:
         served = client.get(f"/{asset}")
         assert served.status_code == 200, asset
         assert served.headers["cache-control"] == "no-cache", asset  # never a stale script
-    assert client.get("/api/docs").status_code == 404  # off unless LUMIDA_API_DOCS=true
+    assert client.get("/api/docs").status_code == 200  # on unless LUMIDA_API_DOCS=false
 
 
 def test_parallel_wrong_passwords_still_lock(store: tuple[str, Engine]) -> None:
@@ -357,6 +373,9 @@ def test_parallel_wrong_passwords_still_lock(store: tuple[str, Engine]) -> None:
 def test_login_attempts_are_rate_limited(store: tuple[str, Engine]) -> None:
     app = create_app(store[1], AuthPolicy(attempts_per_minute=3, attempts_per_hour=100))
     with TestClient(app) as client:
+        right = {"email": VIEWER, "password": PASSWORD}
+        oks = [client.post("/api/v1/auth/login", json=right).status_code for _ in range(5)]
+        assert oks == [200] * 5  # a team behind one address isn't slowed: only failures count
         wrong = {"email": "nobody@shop.example", "password": "guess"}
         codes = [client.post("/api/v1/auth/login", json=wrong).status_code for _ in range(4)]
         assert codes == [401, 401, 401, 429]

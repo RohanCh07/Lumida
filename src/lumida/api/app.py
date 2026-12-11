@@ -5,8 +5,10 @@
   Scripts use personal API keys (``/api/v1/auth/keys``). Roles: viewer, reviewer, admin.
 - The web app (Stage 4.4) is served from the same address: ``/`` (files in ``lumida/web``).
 - Runs inside ``lumida serve`` (one container), or alone with ``lumida api``.
-- Interactive docs at ``/api/docs`` and ``/api/openapi.json`` with ``LUMIDA_API_DOCS=true``.
-- Answers only to known host names, see ``web_security.py``.
+- Interactive docs at ``/api/docs``, the machine-readable description at ``/api/openapi.json``
+  (``LUMIDA_API_DOCS=false`` turns both off).
+- With ``LUMIDA_PUBLIC_URL`` or ``LUMIDA_ALLOWED_HOSTS`` set, answers only to known host
+  names, see ``web_security.py``.
 """
 
 import logging

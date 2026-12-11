@@ -17,17 +17,16 @@ python -m lumida run <name>
 python -m pip install -e ".[mysql]"
 ```
 ```sql
--- <lumida host>: the address the Lumida server connects from ('%' allows any)
-CREATE USER 'lumida'@'<lumida host>' IDENTIFIED BY '<strong password>' REQUIRE SSL;
-GRANT SELECT, SHOW VIEW ON shopdb.* TO 'lumida'@'<lumida host>';
+CREATE USER 'lumida'@'%' IDENTIFIED BY '<strong password>';
+GRANT SELECT, SHOW VIEW ON shopdb.* TO 'lumida'@'%';
 -- optional: lets discovery read the application's joins from the statement digests
-GRANT SELECT ON performance_schema.events_statements_summary_by_digest TO 'lumida'@'<lumida host>';
+GRANT SELECT ON performance_schema.events_statements_summary_by_digest TO 'lumida'@'%';
 ```
 `.env`:
 ```
-SHOPDB_URL=mysql+pymysql://lumida:<password>@db-host:3306/shopdb?ssl_ca=/keys/mysql-ca.pem&ssl_check_hostname=true
+SHOPDB_URL=mysql+pymysql://lumida:<password>@db-host:3306/shopdb
 ```
-`ssl_ca` (the server's CA certificate) makes the connection encrypted and checks the server; without it the password and results cross the network in plain text.
+**Stricter (recommended across a network):** use the Lumida server's address in place of `'%'`, add `REQUIRE SSL` to `CREATE USER` if the server has TLS set up, and add `?ssl_ca=/keys/mysql-ca.pem&ssl_check_hostname=true` (the server's CA certificate) to the URL, so the password and results are encrypted and the server is checked.
 
 **What Lumida does on each connection:**
 - `SET SESSION TRANSACTION READ ONLY`
@@ -66,7 +65,7 @@ This uses python-oracledb in thin mode, so no Oracle client is needed.
 CREATE USER lumida IDENTIFIED BY "<strong password>";
 GRANT CREATE SESSION TO lumida;
 GRANT READ ANY TABLE TO lumida;             -- 12c+: reads, but can't lock rows like SELECT
-                                            -- (or READ on each table of the app schema)
+                                            -- (or READ on each table; 11g: SELECT ANY TABLE)
 GRANT SELECT ON v_$sql TO lumida;           -- optional: query statistics for discovery
 ```
 `.env`:

@@ -4,6 +4,7 @@ code can open a connection to the internet, and offline mode switches both off."
 
 import io
 import json
+import logging
 import re
 import urllib.request
 from http.client import HTTPMessage
@@ -85,16 +86,17 @@ def test_any_openai_compatible_service(monkeypatch: pytest.MonkeyPatch) -> None:
     assert isinstance(hosted, OpenAICompatibleClient)
 
 
-def test_what_each_provider_needs() -> None:
+def test_what_each_provider_needs(caplog: pytest.LogCaptureFixture) -> None:
     with pytest.raises(LLMNotConfiguredError, match="LUMIDA_LLM_MODEL"):
         llm_from_settings(_settings(llm_provider="openai", llm_api_key="k"))
     with pytest.raises(LLMNotConfiguredError, match="LUMIDA_LLM_API_KEY"):
         llm_from_settings(_settings(llm_provider="openai", llm_model="m"))
     with pytest.raises(LLMNotConfiguredError, match="https"):
         llm_from_settings(_settings(llm_provider="openai", llm_model="m", llm_base_url="ftp://x"))
-    with pytest.raises(LLMNotConfiguredError, match="unencrypted"):  # the key in clear
+    with caplog.at_level(logging.WARNING, logger="lumida.reasoning.llm"):  # the key in clear
         llm_from_settings(_settings(llm_provider="openai", llm_model="m", llm_api_key="k",
                                     llm_base_url="http://ai.example.com/v1"))  # fmt: skip
+    assert "unencrypted to ai.example.com" in caplog.text
     for local in ("http://localhost:11434/v1", "http://ollama:11434/v1", "http://10.0.0.7/v1",
                   "http://host.docker.internal:8000/v1", "http://[::1]:8000/v1"):  # fmt: skip
         llm_from_settings(_settings(llm_provider="openai", llm_model="m", llm_api_key="k",
@@ -137,3 +139,7 @@ def test_redirects_are_not_followed() -> None:
     moved = handler.redirect_request(request, io.BytesIO(), 302, "Found", HTTPMessage(),
                                      "https://elsewhere.example/steal")  # fmt: skip
     assert moved is None
+    same_host = handler.redirect_request(request, io.BytesIO(), 307, "Moved", HTTPMessage(),
+                                         "https://ai.example.com/v2/chat/completions")  # fmt: skip
+    assert same_host is not None
+    assert same_host.full_url == "https://ai.example.com/v2/chat/completions"

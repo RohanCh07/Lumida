@@ -22,22 +22,23 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA <schema> GRANT SELECT ON TABLES TO lumida_rea
 -- Optional: query statistics, which help find undocumented links between tables.
 GRANT pg_read_all_stats TO lumida_readonly;
 
--- .env on the Lumida server. sslmode=verify-full encrypts the connection and checks the
--- server's certificate (use sslmode=require if its certificate isn't from a CA this
--- machine trusts; without sslmode the connection may silently fall back to plain text):
--- SHOP_DB_URL=postgresql+psycopg://lumida_readonly:<password>@<host>:5432/<database>?sslmode=verify-full
+-- .env on the Lumida server:
+-- SHOP_DB_URL=postgresql+psycopg://lumida_readonly:<password>@<host>:5432/<database>
+-- Across a network, add ?sslmode=require to the URL (always encrypted), or
+-- ?sslmode=verify-full (also checks the server's certificate).
 """
 
 MYSQL = """\
--- <lumida host>: the address the Lumida server connects from ('%' allows any).
-CREATE USER 'lumida'@'<lumida host>' IDENTIFIED BY '<strong password>' REQUIRE SSL;
-GRANT SELECT, SHOW VIEW ON <database>.* TO 'lumida'@'<lumida host>';
+CREATE USER 'lumida'@'%' IDENTIFIED BY '<strong password>';
+GRANT SELECT, SHOW VIEW ON <database>.* TO 'lumida'@'%';
 -- Optional: query statistics, which help find undocumented links between tables.
-GRANT SELECT ON performance_schema.events_statements_summary_by_digest TO 'lumida'@'<lumida host>';
+GRANT SELECT ON performance_schema.events_statements_summary_by_digest TO 'lumida'@'%';
+-- Stricter, optional: put the Lumida server's address in place of '%', and add
+-- REQUIRE SSL to CREATE USER if this server has TLS set up.
 
--- .env on the Lumida server (ssl_ca: the server's CA certificate, so the connection is
--- encrypted and the server checked):
--- SHOP_DB_URL=mysql+pymysql://lumida:<password>@<host>:3306/<database>?ssl_ca=/keys/mysql-ca.pem&ssl_check_hostname=true
+-- .env on the Lumida server:
+-- SHOP_DB_URL=mysql+pymysql://lumida:<password>@<host>:3306/<database>
+-- With TLS, add ?ssl_ca=/keys/mysql-ca.pem&ssl_check_hostname=true (the server's CA).
 """
 
 SQLSERVER = """\
@@ -55,7 +56,7 @@ ORACLE = """\
 CREATE USER lumida IDENTIFIED BY "<strong password>";
 GRANT CREATE SESSION TO lumida;
 -- READ (Oracle 12c+) reads but, unlike SELECT, can't lock rows or tables. Or grant
--- READ on each table of the application's schema instead.
+-- READ on each table of the application's schema instead. On 11g: SELECT ANY TABLE.
 GRANT READ ANY TABLE TO lumida;
 GRANT SELECT ON v_$sql TO lumida;  -- optional: query statistics
 

@@ -31,7 +31,7 @@ LAST_USED_RESOLUTION = timedelta(minutes=5)
 ROLE_RANK = {Role.VIEWER: 0, Role.REVIEWER: 1, Role.ADMIN: 2}
 
 
-API_KEY_DEFAULT_DAYS = 90
+API_KEY_SUGGESTED_DAYS = 90  # what the web app suggests to stricter sites
 API_KEY_MAX_DAYS = 365
 
 
@@ -42,6 +42,10 @@ class AuthPolicy:
     lockout_minutes: float = 15.0
     attempts_per_minute: int = 10  # login attempts per client address (0 = no limit)
     attempts_per_hour: int = 20  # login attempts per email (0 = no limit)
+    # Stricter options for API keys (off by default, as before): ask for the password
+    # again when a key is made from the API, and cap how long a key may work (0 = no cap).
+    key_needs_password: bool = False
+    key_max_days: int = 0
 
 
 class AccountError(ValueError):
@@ -142,10 +146,11 @@ def set_disabled(session: Session, user: User, disabled: bool, *, by: str) -> No
 
 
 def set_password(
-    session: Session, user: User, password: str, *, by: str, keep_api_keys: bool = False
+    session: Session, user: User, password: str, *, by: str, keep_api_keys: bool = True
 ) -> None:
-    """A new password (by the person or an admin): unlocks, and ends every session, and
-    every API key unless ``keep_api_keys`` (only when people change their own)."""
+    """A new password (by the person or an admin): unlocks and ends every session. API keys
+    keep working when people change their own (unless ``keep_api_keys=False``); an admin
+    setting someone's password stops their keys too."""
     now = utcnow()
     user.password_hash = hash_password(password)
     user.failed_logins, user.locked_until = 0, None
@@ -183,7 +188,7 @@ def change_own_password(
     new: str,
     policy: AuthPolicy | None = None,
     *,
-    keep_api_keys: bool = False,
+    keep_api_keys: bool = True,
 ) -> None:
     user = check_own_password(session, principal, current, policy or AuthPolicy(), "auth.password")
     set_password(session, user, new, by=user.email, keep_api_keys=keep_api_keys)
@@ -311,21 +316,29 @@ def create_api_key(
     principal: Principal,
     label: str,
     *,
-    days: int = API_KEY_DEFAULT_DAYS,
+    days: int | None = None,
     password: str | None = None,
     policy: AuthPolicy | None = None,
 ) -> tuple[str, AuthToken]:
-    """A personal key for scripts, valid for ``days`` (1 to a year). From the API the
-    person's password is required (``password``), so a borrowed session can't mint a key
-    that outlives it; ``lumida user`` on the server passes None."""
-    if not 1 <= days <= API_KEY_MAX_DAYS:
-        raise AccountError(f"an API key lasts 1 to {API_KEY_MAX_DAYS} days")
-    if password is not None:
-        policy = policy or AuthPolicy()
+    """A personal key for scripts. It works until revoked, or for ``days`` (1 to a year)
+    when given. A ``password``, when sent, is checked like a login (a wrong one counts
+    towards the lockout). Stricter sites set ``policy.key_needs_password`` (a borrowed
+    session then can't mint a key that outlives it) and ``policy.key_max_days``."""
+    policy = policy or AuthPolicy()
+    if policy.key_max_days > 0:
+        days = days or policy.key_max_days
+        if days > policy.key_max_days:
+            cap = policy.key_max_days
+            raise AccountError(f"on this Lumida an API key lasts at most {cap} days")
+    if days is not None and not 1 <= days <= API_KEY_MAX_DAYS:
+        raise AccountError(f"an API key lasts 1 to {API_KEY_MAX_DAYS} days, or until revoked")
+    if policy.key_needs_password and not password:
+        raise AccountError("enter your password to create an API key")
+    if password:
         user = check_own_password(session, principal, password, policy, "key.create")
     else:
         user = session.get_one(User, principal.user_id)
-    expires = utcnow() + timedelta(days=days)
+    expires = utcnow() + timedelta(days=days) if days else None
     raw, row = _new_token(session, user, TokenKind.API_KEY, expires, label.strip() or "api key")
     details = {"key": str(row.id), "label": row.label, "days": days}
     audit(session, user.tenant_id, user.email, "key.create", None, details)

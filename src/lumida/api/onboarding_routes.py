@@ -41,6 +41,8 @@ KINDS = Literal["postgres", "mysql", "sqlserver", "oracle", "snowflake"]
 class About(BaseModel):
     version: str
     ai_enabled: bool  # whether "propose rules" and "explain" can be offered
+    key_needs_password: bool = False  # whether "create API key" asks for the password
+    key_max_days: int = 0  # 0: keys may work until revoked
 
 
 class Connection(BaseModel):
@@ -115,7 +117,13 @@ def _offered(connection_ref: str) -> None:
 
 @router.get("/about")
 def about(request: Request, me: Viewer) -> About:
-    return About(version=__version__, ai_enabled=request.app.state.ai_enabled)
+    policy = request.app.state.policy
+    return About(
+        version=__version__,
+        ai_enabled=request.app.state.ai_enabled,
+        key_needs_password=policy.key_needs_password,
+        key_max_days=policy.key_max_days,
+    )
 
 
 @router.get("/connections")

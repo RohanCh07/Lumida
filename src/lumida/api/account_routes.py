@@ -63,7 +63,7 @@ def _key_out(k: AuthToken) -> ApiKeyOut:
 def log_in(body: Login, session: DB, request: Request, response: Response) -> LoginOut:
     """The one endpoint that needs no token. Scripts get the token in the answer; the web
     app asks for it in an HttpOnly cookie (``cookie: true``) that page scripts can't read.
-    Attempts are limited per client address and per email (429 with ``Retry-After``)."""
+    Failed attempts are limited per client address and per email (429 with ``Retry-After``)."""
     address = request.client.host if request.client else "unknown"
     wait = request.app.state.login_limits.check(address, body.email)
     if wait:
@@ -73,6 +73,7 @@ def log_in(body: Login, session: DB, request: Request, response: Response) -> Lo
         token, row, user = login(session, body.email, body.password, request.app.state.policy)
     except LoginFailedError:
         session.commit()  # failed attempts count towards the lockout and are audited
+        request.app.state.login_limits.failed(address, body.email)
         raise HTTPException(401, LOGIN_FAILED) from None
     session.commit()
     expires = row.expires_at or utcnow()  # sessions always have one
@@ -96,8 +97,9 @@ def whoami(session: DB, me: Viewer) -> UserOut:
 
 @router.post("/auth/password", status_code=204)
 def change_password(body: PasswordChange, request: Request, session: DB, me: Viewer) -> None:
-    """Change your own password. All your sessions end (log in again), and your API keys
-    too unless ``keep_api_keys``. A wrong current password counts towards the lockout."""
+    """Change your own password. All your sessions end (log in again); your API keys keep
+    working unless ``keep_api_keys`` is false. A wrong current password counts towards the
+    lockout."""
     try:
         change_own_password(session, me, body.current_password, body.new_password,
                             request.app.state.policy, keep_api_keys=body.keep_api_keys)  # fmt: skip
@@ -114,8 +116,8 @@ def keys(session: DB, me: Viewer) -> list[ApiKeyOut]:
 
 @router.post("/auth/keys", status_code=201)
 def new_key(body: NewApiKey, request: Request, session: DB, me: Viewer) -> NewApiKeyOut:
-    """A personal key for scripts: it acts as you, with your role, for ``days`` (default
-    90) or until revoked. Needs your password again."""
+    """A personal key for scripts: it acts as you, with your role, until revoked (or for
+    ``days``). Your password is needed again only where the admin turned that on."""
     try:
         raw, row = create_api_key(
             session, me, body.label, days=body.days, password=body.password,

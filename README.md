@@ -57,7 +57,7 @@ lumida check --rules lumida-rules.yaml --connection-ref STAGING_DB_URL
 - **Read-only by design:** a read-only login, read-only transactions, statement and lock timeouts on every query. The counting happens inside your database; only counts, statistics and row IDs come back.
 - **Connection URLs stay in your `.env`**, written readable by its owner only. Lumida stores only the setting's name.
 - **Logins:** scrypt-hashed passwords, lockout and rate limits, an HttpOnly SameSite=Strict session cookie with a CSRF header, API keys that expire, roles (viewer, reviewer, admin) and an audit log.
-- **Web app:** strict Content Security Policy, answers only to known host names, Secure cookie and HSTS behind your HTTPS proxy (`LUMIDA_PUBLIC_URL`).
+- **Web app:** strict Content Security Policy; behind your HTTPS proxy (`LUMIDA_PUBLIC_URL`), a Secure cookie, HSTS and answers only to known host names.
 - **Supply chain:** the image installs pinned, audited dependencies on a digest-pinned base image; CI runs `pip-audit` every week.
 - **Offline mode:** `LUMIDA_OFFLINE=true` blocks every outside connection.
 
