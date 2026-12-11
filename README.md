@@ -1,23 +1,72 @@
 # Lumida
 
-*Light on your data.* A database-agnostic, AI-assisted anomaly detection engine. Point it at any database (transactional or warehouse, however messy) and it discovers the structure and hidden relationships, learns what normal looks like, and finds anomalies with evidence. AI proposes rules; humans approve them; the engine enforces them.
+**Light on your data.** Point Lumida at your databases, read-only. It finds the relationships nobody documented, learns what normal looks like for every table and column, and tells you every morning what's wrong, what it breaks and why, with the evidence.
 
-**Status (2026-10-14):** the engine is built and tested: Stages 1–3 (all 8 kinds of problems, AI-proposed rules and explanations, questions to people, Postgres / MySQL / SQL Server / Oracle / Snowflake, reconciliation, Postgres DB health; 328 tests). Stage 4.1 is done: it installs with `docker compose up` and runs every database nightly by itself ([install guide](docs/setup/install.md)). Stage 4.2 adds an HTTP API (`/api/docs` on a running install; [design](docs/design/api.md)). Stage 4.3 adds personal logins, roles and an audit log ([design](docs/design/accounts.md)). Stage 4.4 adds the web app at `http://127.0.0.1:8000/` ([design](docs/design/web_app.md)). Stage 4.5 adds databases, connection tests and *Run now* from the browser ([design](docs/design/onboarding.md)). Stage 4.6 adds rules as code and `lumida check` for CI ([design](docs/design/rules_as_code.md)), which completes the product's first version. **Open source (Apache 2.0).** **Install without the source code:** `pip install lumida` or `docker compose up -d` ([install guide](docs/setup/install.md), [releasing](docs/setup/releasing.md)). Next is a beta with real companies. The command is `lumida` (`python -m lumida`); the project was called *AI Data Engineer* / `aide` until 2026-10-14. Website: [`website/`](website/). Connecting databases: [`docs/setup/databases.md`](docs/setup/databases.md). **New here? Start with [`docs/guide/how_it_works.md`](docs/guide/how_it_works.md).** Read [`docs/product/vision_and_roadmap.md`](docs/product/vision_and_roadmap.md) for the full picture, and [`CLAUDE.md`](CLAUDE.md) for the current stage and rules.
+It runs entirely on your own machines: no account, no sign-up, no telemetry. Your data, and even your table names, never leave your network.
 
-## Quickstart
+Works with **PostgreSQL, MySQL / MariaDB, SQL Server, Oracle and Snowflake**. Open source under Apache 2.0.
+
+## Why teams use it
+- **No rules to write first.** Lumida reads the schema, discovers the joins your application actually uses, and learns each table's normal shape and rhythm. Useful findings arrive after the first night.
+- **Evidence, not alarms.** Every problem comes with the numbers, the SQL and the IDs of the rows involved. Confirm or dismiss it, and Lumida remembers.
+- **Alerts where you already look.** Slack, Microsoft Teams, Discord, Google Chat or any webhook, one default or one per database, with a *Send a test alert* button.
+- **AI that proposes, people who approve.** Bring any OpenAI-compatible service, a local model (Ollama, LM Studio, vLLM) or Gemini, with your own key. It suggests business rules and explains problems; nothing takes effect without a reviewer. Or leave AI off.
+- **Data checks in CI.** Keep approved rules in git and fail the build when data breaks them.
+
+## What it finds
+| Kind | Examples |
+|---|---|
+| **Structure** | missing keys, dropped columns, changed types, unindexed links |
+| **Relationships** | links nobody declared, orphan rows, duplicates |
+| **Values** | sudden empties, out-of-range numbers, "USA" next to "US", near-duplicate emails |
+| **Business rules** | "shipped after ordered", "total = sum of lines" |
+| **Loads** | volume drops, tables that stopped updating, missed deadlines (it knows weekdays and closed days) |
+| **More** | unusual rows, copies that disagree (app database vs warehouse), personal data in unexpected places |
+
+## Get started
+**With Docker** (Lumida plus its own Postgres; no source code needed): put [`deploy/docker-compose.yml`](deploy/docker-compose.yml) and [`deploy/.env.example`](deploy/.env.example) in an empty folder, then
 ```bash
-conda activate py312
-python -m pip install -e ".[dev]"
-copy .env.example .env
-make check
+cp .env.example .env      # set POSTGRES_PASSWORD and one URL per database to watch
+docker compose up -d
+```
+**With pip:**
+```bash
+pip install "lumida[all]"   # Postgres built in; [all] adds MySQL, Oracle and Snowflake
+lumida serve
+```
+Open **http://127.0.0.1:8000**. The first time, the browser walks you through setup with the one-time code printed in the terminal: where Lumida keeps what it learns, your admin account, then *Databases → Add a database* (a script for the read-only login, a connection test, *Run now*).
+
+- Full install guide, upgrades and reverse proxies: [`docs/setup/install.md`](docs/setup/install.md)
+- Read-only logins for each database: [`docs/setup/databases.md`](docs/setup/databases.md)
+- How it works, in plain words: [`docs/guide/how_it_works.md`](docs/guide/how_it_works.md)
+
+## In CI
+```bash
+lumida rules export shop -o lumida-rules.yaml
+lumida check --rules lumida-rules.yaml --connection-ref STAGING_DB_URL
 ```
 
-For full instructions, see [`docs/setup/local_dev.md`](docs/setup/local_dev.md). The Snowflake test setup (used again in Stage 3) is in [`docs/setup/snowflake_setup.md`](docs/setup/snowflake_setup.md).
+## Security
+- **Read-only by design:** a read-only login, read-only transactions, statement and lock timeouts on every query. The counting happens inside your database; only counts, statistics and row IDs come back.
+- **Connection URLs stay in your `.env`**, written readable by its owner only. Lumida stores only the setting's name.
+- **Logins:** scrypt-hashed passwords, lockout and rate limits, an HttpOnly SameSite=Strict session cookie with a CSRF header, API keys that expire, roles (viewer, reviewer, admin) and an audit log.
+- **Web app:** strict Content Security Policy, answers only to known host names, Secure cookie and HSTS behind your HTTPS proxy (`LUMIDA_PUBLIC_URL`).
+- **Supply chain:** the image installs pinned, audited dependencies on a digest-pinned base image; CI runs `pip-audit` every week.
+- **Offline mode:** `LUMIDA_OFFLINE=true` blocks every outside connection.
 
-## Layout
-- `src/lumida/`: the package, one subpackage per layer (see [`docs/architecture.md`](docs/architecture.md))
-- `tests/unit/`: fast tests, no Docker
-- `tests/integration/`: tests that need Docker (testcontainers Postgres)
-- `scripts/`: setup SQL (e.g. `postgres/create_readonly_user.sql` for customers) and helper scripts
-- `validation/`: the messy test lab, answer keys and benchmark (Stage 1.2), plus jaffle_shop for Snowflake
-- `docs/`: the brief, architecture notes, setup guides, decision records
+To report a vulnerability, see [`SECURITY.md`](SECURITY.md).
+
+## Learn more
+- Roadmap and positioning: [`docs/product/vision_and_roadmap.md`](docs/product/vision_and_roadmap.md)
+- Architecture: [`docs/architecture.md`](docs/architecture.md); design notes in [`docs/design/`](docs/design/); decisions in [`docs/decisions/`](docs/decisions/)
+- What changed in each version: [`CHANGELOG.md`](CHANGELOG.md)
+
+## Contributing
+Setup, checks and conventions are in [`CONTRIBUTING.md`](CONTRIBUTING.md). In short:
+```bash
+python -m pip install -e ".[dev]"
+make check        # ruff, mypy (strict), unit and integration tests (needs Docker)
+```
+Layout: `src/lumida/` (one subpackage per layer), `tests/unit/` (no Docker), `tests/integration/` (testcontainers), `validation/` (the messy test lab and benchmark), `deploy/` (compose files, pinned image dependencies), `website/`.
+
+The project was called *AI Data Engineer* (`aide`) until 2026-10-14; old `AIDE_*` settings are still read.

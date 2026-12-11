@@ -22,7 +22,7 @@ Open **http://127.0.0.1:8000**. The first time, the browser walks you through se
 
 Connection URLs stay in `.env` on your machine, under a name you choose:
 ```
-SHOP_DB_URL=postgresql+psycopg://readonly_user:<password>@db-host:5432/shop
+SHOP_DB_URL=postgresql+psycopg://readonly_user:<password>@db-host:5432/shop?sslmode=verify-full
 ```
 
 **Prefer Docker?** One `docker compose up -d` brings Lumida and its own Postgres. See the [install guide](https://github.com/Rohan708/Lumida/blob/main/docs/setup/install.md).
@@ -36,6 +36,8 @@ SHOP_DB_URL=postgresql+psycopg://readonly_user:<password>@db-host:5432/shop
 - **Unusual rows**, **copies that disagree** (app database vs warehouse) and **personal data in unexpected places**.
 
 Every problem comes with real numbers and the IDs of the rows involved. Confirm or dismiss it, and Lumida remembers.
+
+Alerts go to Slack, Microsoft Teams, Discord, Google Chat or any webhook, one default or one per database.
 
 ## How it stays safe
 - **Read-only:** a read-only login, read-only transactions, timeouts on every query. It never writes to your databases.
