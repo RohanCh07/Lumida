@@ -6,6 +6,10 @@ before you upgrade an install that's already running.
 ## Unreleased
 
 ### Added
+
+- The website's opening light is redrawn: a lamp under the headline sweeps a beam across a table of values, the values it passes glow and fade, and the beam slows on the one wrong email while a caption says what was found.
+- The web app has a new layout. Pages sit on the night itself, with sections divided by hairlines instead of boxes. The side column is plain text with a small lit lamp on the current page, and the pages for one database are grouped under a database picker. The top bar floats.
+- The overview opens with a written briefing: a greeting, one sentence on how things stand, and what changed since the last run, followed by the four figures in one strip and the problems that need you.
 - **A redesigned website and web app.** The website opens on a lighthouse sweeping its
   beam over a sea of data until one cell flares (the problem it found), then shows that
   finding as the web app does, a statement that lights up as you read it, *How it works* in

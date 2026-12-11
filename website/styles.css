@@ -96,11 +96,11 @@ html.no-js .hero__sea { display: none; }
 .hero__lede { font-size: var(--fs-lead); line-height: 1.45; letter-spacing: -0.02em; color: var(--muted); max-width: 620px; margin: 0 0 40px; }
 .hero__actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 .hero__fine { margin: 28px 0 0; font-size: var(--fs-small); color: var(--faint); }
-.hero__found { position: absolute; left: 0; top: 0; margin: 0; display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px 8px 10px; border-radius: 999px; background: rgba(9, 9, 11, 0.78); border: 1px solid rgba(255, 255, 255, 0.28); backdrop-filter: blur(10px); color: var(--text); font-size: 0.84rem; white-space: nowrap; opacity: 0; transform: translate(-50%, calc(-100% - 22px)) scale(0.96); transition: opacity 0.5s var(--ease), transform 0.5s var(--ease); pointer-events: none; }
-.hero__found b { color: var(--white); font-weight: 600; }
-.hero__found.is-on { opacity: 1; transform: translate(-50%, calc(-100% - 18px)); }
-.hero__found-dot { width: 8px; height: 8px; border-radius: 2px; background: var(--white); box-shadow: 0 0 12px #fff; }
-.hero__found::after { content: ""; position: absolute; left: 50%; bottom: -18px; width: 1px; height: 17px; background: linear-gradient(rgba(255, 255, 255, 0.5), transparent); }
+.hero__found { --stem: 18px; position: absolute; z-index: 2; isolation: isolate; left: 0; top: 0; margin: 0; max-width: calc(100vw - 32px); color: var(--white); font-size: 0.92rem; font-weight: 500; letter-spacing: -0.005em; line-height: 1.35; text-shadow: 0 1px 14px rgba(0, 0, 0, 0.9); opacity: 0; transform: translateY(calc(-100% - 30px)); transition: opacity 0.7s var(--ease), transform 0.7s var(--ease); pointer-events: none; }
+.hero__found::before { content: ""; position: absolute; inset: -18px -28px; z-index: -1; background: radial-gradient(closest-side, rgba(8, 8, 10, 0.88), rgba(8, 8, 10, 0)); }
+.hero__found span { display: block; color: rgba(255, 236, 210, 0.62); font-weight: 400; font-size: 0.82rem; }
+.hero__found.is-on { opacity: 1; transform: translateY(calc(-100% - 22px)); }
+.hero__found::after { content: ""; position: absolute; left: var(--stem); top: calc(100% + 6px); width: 1px; height: 16px; background: linear-gradient(rgba(255, 220, 170, 0.7), rgba(255, 220, 170, 0)); }
 
 /* The finding the light landed on ------------------------------------------------------------ */
 .reveal-shot { position: relative; margin-top: -170px; }

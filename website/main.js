@@ -24,203 +24,42 @@
     }
   });
 
-  // Hero: a lighthouse beam sweeps a sea of data cells ------------------------------------
-  // The cells sit on a plane drawn in perspective; the beam is a wedge from a lamp on the
-  // horizon. One cell is wrong: when the light reaches it, it burns white and says why.
+  // Hero: a lighthouse beam that reads your data (drawn by beacon.js) -------------------------
   const hero = document.querySelector(".hero");
   const canvas = document.getElementById("sea");
-  const found = document.getElementById("found");
-  const copy = document.getElementById("hero-copy");
-  if (hero && canvas && canvas.getContext) startSea();
-
-  function startSea() {
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return; // no canvas support: the hero keeps its plain dark background
-    const AMBER = [245, 158, 11];
-    const CHAMPAGNE = [245, 208, 169];
-    const BEAM_HALF = 0.075; // half the beam's width, radians
-    let cells = [];
-    let lamp = { x: 0, y: 0 };
-    let world = null;
-    let anomaly = null;
-    let width = 0;
-    let height = 0;
-    let visible = true;
-    let litUntil = 0;
-    let frame = 0;
-
-    const layout = () => {
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
-      width = hero.clientWidth;
-      height = hero.clientHeight;
-      canvas.width = Math.round(width * ratio);
-      canvas.height = Math.round(height * ratio);
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-
-      const copyBottom = copy.offsetTop + copy.offsetHeight;
-      const horizon = Math.max(height * 0.45, Math.min(copyBottom + 40, height - 250));
-      const focal = Math.max(width, 700) * 0.42;
-      const zNear = 1.1;
-      const k = (height - horizon) * zNear; // screen y = horizon + k / z
-      const step = 0.085; // world distance between cells
-      const lampZ = 11;
-      const lampX = ((Math.min(width * 0.13, 200) - width / 2) * lampZ) / focal;
-      world = { horizon, focal, k, lampX, lampZ };
-      lamp = { x: width / 2 + (lampX * focal) / lampZ, y: horizon - 14 };
-
-      cells = [];
-      for (let z = zNear; z < 10; z *= 1 + (focal * step) / k) {
-        const spacing = (focal * step) / z;
-        if (spacing < 2.2) break;
-        const y = horizon + k / z;
-        const half = Math.ceil(width / 2 / spacing) + 1;
-        const size = spacing * 0.36;
-        const fog = Math.min(1, (y - horizon) / (height - horizon) * 1.6);
-        for (let i = -half; i <= half; i++) {
-          const X = i * step;
-          const x = width / 2 + i * spacing;
-          const dx = X - lampX;
-          const dz = lampZ - z;
-          cells.push({ x, y, size, base: 0.025 + 0.05 * fog, angle: Math.atan2(dx, dz), dist: Math.hypot(dx, dz) });
-        }
-      }
-      // The wrong cell: right of centre, halfway between the horizon and the product picture
-      // that rises over the bottom of the hero.
-      const overlap = width < 600 ? 120 : 170;
-      const targetY = horizon + Math.max(24, (height - overlap - horizon) * 0.5);
-      let best = null;
-      for (const c of cells) {
-        const score = Math.abs(c.x - width * (width < 600 ? 0.62 : 0.72)) + Math.abs(c.y - targetY) * 3;
-        if (!best || score < best.score) best = { cell: c, score };
-      }
-      anomaly = best ? best.cell : null;
-      if (anomaly && found) {
-        found.style.left = `${anomaly.x}px`;
-        found.style.top = `${anomaly.y}px`;
-      }
-    };
-
-    const beamAt = (t) => {
-      // A slow sweep from the shore out to the right and back, about 16 seconds a pass.
-      const lo = 0.12;
-      const hi = anomaly ? Math.min(1.45, anomaly.angle + 0.5) : 1.3;
-      return lo + (hi - lo) * (0.5 - 0.5 * Math.cos(t / 2600));
-    };
-
-    const draw = (phi, now) => {
-      ctx.clearRect(0, 0, width, height);
-      const { horizon } = world;
-
-      // The beam's haze above the water.
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      const reach = 40;
-      const tip = (a) => {
-        const X = world.lampX + Math.sin(a) * reach;
-        const Z = Math.max(0.9, world.lampZ - Math.cos(a) * reach);
-        return { x: width / 2 + (X * world.focal) / Z, y: horizon + world.k / Z };
+  if (hero && canvas && window.LumidaBeacon) {
+    const beacon = window.LumidaBeacon.create(canvas, {
+      copy: document.getElementById("hero-copy"),
+      found: document.getElementById("found"),
+      mono: getComputedStyle(document.documentElement).getPropertyValue("--mono") || "monospace",
+    });
+    if (beacon) {
+      let visible = true;
+      let frame = 0;
+      const tick = (now) => {
+        frame = 0;
+        if (!visible || document.hidden) return;
+        beacon.draw(now);
+        frame = requestAnimationFrame(tick);
       };
-      const p1 = tip(phi - BEAM_HALF * 1.6);
-      const p2 = tip(phi + BEAM_HALF * 1.6);
-      const haze = ctx.createLinearGradient(lamp.x, lamp.y, (p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
-      haze.addColorStop(0, "rgba(245, 190, 110, 0.22)");
-      haze.addColorStop(0.35, "rgba(245, 158, 11, 0.07)");
-      haze.addColorStop(1, "rgba(245, 158, 11, 0)");
-      ctx.fillStyle = haze;
-      ctx.beginPath();
-      ctx.moveTo(lamp.x, lamp.y);
-      ctx.lineTo(p1.x, p1.y);
-      ctx.lineTo(p2.x, p2.y);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-
-      // The horizon: a hairline that brightens near the lamp.
-      const line = ctx.createLinearGradient(0, 0, width, 0);
-      const lx = lamp.x / width;
-      line.addColorStop(0, "rgba(255,255,255,0.03)");
-      line.addColorStop(Math.max(0, lx - 0.08), "rgba(255,255,255,0.05)");
-      line.addColorStop(lx, "rgba(245,208,169,0.35)");
-      line.addColorStop(Math.min(1, lx + 0.3), "rgba(255,255,255,0.06)");
-      line.addColorStop(1, "rgba(255,255,255,0.02)");
-      ctx.fillStyle = line;
-      ctx.fillRect(0, horizon, width, 1);
-
-      // The cells.
-      let anomalyLight = 0;
-      for (const c of cells) {
-        const off = (c.angle - phi) / BEAM_HALF;
-        const light = Math.exp(-off * off) / (1 + c.dist * 0.07);
-        if (c === anomaly) anomalyLight = light;
-        const s = c.size;
-        if (light > 0.04) {
-          const warm = Math.min(1, light * 1.5);
-          const col = warm > 0.75 ? CHAMPAGNE : AMBER;
-          ctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${Math.min(0.95, c.base + light * 0.9)})`;
-        } else {
-          ctx.fillStyle = `rgba(255,255,255,${c.base})`;
-        }
-        ctx.fillRect(c.x - s / 2, c.y - s / 2, s, s);
+      const resume = () => { if (!frame && visible && !document.hidden && !reduceMotion) frame = requestAnimationFrame(tick); };
+      const refresh = () => { beacon.layout(); if (reduceMotion) beacon.still(); };
+      refresh();
+      resume();
+      let resizing = 0;
+      window.addEventListener("resize", () => {
+        cancelAnimationFrame(resizing);
+        resizing = requestAnimationFrame(refresh);
+      }, { passive: true });
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(refresh);
+      if (canObserve) {
+        new IntersectionObserver((entries) => {
+          visible = entries[0].isIntersecting;
+          resume();
+        }).observe(hero);
       }
-
-      // The wrong cell, once the light has found it.
-      if (anomaly) {
-        if (anomalyLight > 0.35) litUntil = now + 2600;
-        const on = now < litUntil;
-        const s = anomaly.size * (on ? 1.25 : 1);
-        if (on) {
-          const glow = ctx.createRadialGradient(anomaly.x, anomaly.y, 0, anomaly.x, anomaly.y, s * 4);
-          glow.addColorStop(0, "rgba(255,255,255,0.55)");
-          glow.addColorStop(1, "rgba(255,255,255,0)");
-          ctx.fillStyle = glow;
-          ctx.fillRect(anomaly.x - s * 4, anomaly.y - s * 4, s * 8, s * 8);
-          ctx.fillStyle = "#ffffff";
-        } else {
-          ctx.fillStyle = "rgba(255,255,255,0.16)";
-        }
-        ctx.fillRect(anomaly.x - s / 2, anomaly.y - s / 2, s, s);
-        if (found) found.classList.toggle("is-on", on);
-      }
-
-      // The lamp.
-      const g = ctx.createRadialGradient(lamp.x, lamp.y, 0, lamp.x, lamp.y, 26);
-      g.addColorStop(0, "rgba(255, 236, 200, 0.95)");
-      g.addColorStop(0.18, "rgba(245, 158, 11, 0.55)");
-      g.addColorStop(1, "rgba(245, 158, 11, 0)");
-      ctx.fillStyle = g;
-      ctx.fillRect(lamp.x - 26, lamp.y - 26, 52, 52);
-      ctx.fillStyle = "rgba(255,255,255,0.14)";
-      ctx.fillRect(lamp.x - 1.5, lamp.y + 4, 3, horizon - lamp.y - 4);
-    };
-
-    const tick = (now) => {
-      frame = 0;
-      if (!visible || document.hidden) return;
-      draw(beamAt(now), now);
-      frame = requestAnimationFrame(tick);
-    };
-    const resume = () => { if (!frame && visible && !document.hidden && !reduceMotion) frame = requestAnimationFrame(tick); };
-    const still = () => {
-      // Reduced motion: one still picture, the light resting on the wrong cell.
-      litUntil = Infinity;
-      draw(anomaly ? anomaly.angle : 0.6, 0);
-    };
-
-    layout();
-    if (reduceMotion) still(); else resume();
-    let resizing = 0;
-    window.addEventListener("resize", () => {
-      cancelAnimationFrame(resizing);
-      resizing = requestAnimationFrame(() => { layout(); if (reduceMotion) still(); });
-    }, { passive: true });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { layout(); if (reduceMotion) still(); });
-    if (canObserve) {
-      new IntersectionObserver((entries) => {
-        visible = entries[0].isIntersecting;
-        resume();
-      }).observe(hero);
+      document.addEventListener("visibilitychange", resume);
     }
-    document.addEventListener("visibilitychange", resume);
   }
 
   // The finding under the hero: confirm it, or mark it normal ------------------------------

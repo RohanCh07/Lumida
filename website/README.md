@@ -8,7 +8,8 @@ The public landing page (what Lumida is, how to install it, early-access sign-up
 | `tokens.css` | the design tokens (colours, type scale, spacing, radii, motion) and the font faces. **Shared:** `src/lumida/web/tokens.css` must stay identical, and a test checks it |
 | `fonts/` | Geist and JetBrains Mono (variable, latin and latin-ext), with their SIL Open Font Licence files; also copied to `src/lumida/web/fonts/` |
 | `styles.css` | the page's layout and components, built on `tokens.css` |
-| `main.js` | the hero sea (a canvas: a lighthouse on the horizon sweeps its beam over a plane of data cells, and one cell flares white: the problem Lumida found), the statement that lights up word by word, the light that runs beside the four chapters of *How it works* and the picture that changes with them, the question you can answer, the install tabs and terminal, scroll reveal and the sign-up form |
+| `beacon.js` | the hero light: a lamp below the headline turns a soft beam over a table of real-looking values; the values it passes glow and fade, it slows on one wrong email, and the caption says what Lumida found there. A 2D canvas, no libraries, still under reduced motion |
+| `main.js` | starts the hero light, the statement that lights up word by word, the light that runs beside the four chapters of *How it works* and the picture that changes with them, the question you can answer, the install tabs and terminal, scroll reveal and the sign-up form |
 | `assets/mark.svg` | the logo mark: a lighthouse whose beam is made of small data cells that fade with distance, one of them burning white (the problem Lumida found) |
 | `assets/logo.svg`, `assets/logo-on-light.svg` | mark + wordmark, for dark and light backgrounds (the letters are outlines, so no font is needed) |
 | `assets/favicon.svg`, `favicon.ico`, `assets/apple-touch-icon.png` | a simpler drawing of the mark, tuned for browser tabs and phone home screens |
