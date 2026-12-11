@@ -7,9 +7,10 @@ The public landing page (what Lumida is, how to install it, early-access sign-up
 | `index.html` | the page |
 | `styles.css` | colours, type and layout (design tokens at the top) |
 | `main.js` | small interactions: the hero console, the findings inbox, the question card, the terminal, scroll reveal, the sign-up form |
-| `assets/mark.svg` | the logo mark: an aperture (a dark rounded square and a lens) with one point of light, the problem Lumida found |
-| `assets/logo.svg` | mark + wordmark (the wordmark uses Geist; convert the text to outlines before using the file outside the site) |
-| `assets/favicon.svg` | the mark simplified for 16 px |
+| `assets/mark.svg` | the logo mark: a lighthouse whose beam is made of small data cells that fade with distance, one of them burning white (the problem Lumida found) |
+| `assets/logo.svg`, `assets/logo-on-light.svg` | mark + wordmark, for dark and light backgrounds (the letters are outlines, so no font is needed) |
+| `assets/favicon.svg`, `favicon.ico`, `assets/apple-touch-icon.png` | a simpler drawing of the mark, tuned for browser tabs and phone home screens |
+| `assets/brand/` | the full set for slides, print and press: one-colour black and white versions, the wordmark alone, the mark without its tile, and PNGs (512 and 1024 px mark, 1600 px wide logos) |
 
 ## View it locally
 ```bash

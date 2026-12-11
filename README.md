@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="website/assets/logo.svg">
+    <img src="website/assets/logo-on-light.svg" alt="Lumida" width="360">
+  </picture>
+</p>
+
 # Lumida
 
 **Light on your data.** Point Lumida at your databases, read-only. It finds the relationships nobody documented, learns what normal looks like for every table and column, and tells you every morning what's wrong, what it breaks and why, with the evidence.

@@ -6,6 +6,9 @@ before you upgrade an install that's already running.
 ## Unreleased
 
 ### Added
+- **A new logo:** a lighthouse whose beam is made of data, one cell burning white for
+  the problem Lumida found. In the web app, the browser tab, the website and the README;
+  the full set (one-colour, wordmark, PNGs) is in `website/assets/brand/`.
 - **Alerts to Slack, Microsoft Teams, Discord, Google Chat or any webhook.** The webhook's
   address decides the message format. `LUMIDA_ALERT_WEBHOOK_URL` is the default for every
   database; pick another per database in the web app (*Settings* tab) or with
