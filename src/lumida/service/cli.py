@@ -15,6 +15,7 @@ from lumida.service.serve import (
     install_signal_handlers,
     serve,
     start_job_worker,
+    web_settings,
 )
 
 
@@ -64,8 +65,13 @@ def run_api_command(args: argparse.Namespace) -> int:
     stop = threading.Event()  # jobs from the web app ("run now", tests) still get done
     start_job_worker(engine, settings, stop)
     try:
-        app = create_app(engine, auth_policy(settings), ai_enabled=settings.ai_enabled)
-        api_server(app, args.host or settings.api_host, args.port or settings.api_port).run()
+        host = args.host or settings.api_host
+        web = web_settings(settings, bind_host=host)
+        app = create_app(engine, auth_policy(settings), ai_enabled=settings.ai_enabled, web=web)
+        server = api_server(
+            app, host, args.port or settings.api_port, trusted_proxies=settings.trusted_proxies
+        )
+        server.run()
     finally:
         stop.set()
         engine.dispose()

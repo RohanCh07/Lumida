@@ -1,7 +1,7 @@
 # Design: the API (Stage 4.2)
 
 **Status:** built and tested 2026-10-17; logins changed in 4.3 (2026-10-18, see [`accounts.md`](accounts.md)): unit tests, integration tests on the test lab, and a `docker compose up` run end to end.
-**Code:** `api/` (`app.py`: errors, server; `auth.py`: login and roles; `routes.py`: endpoints; `views.py`: rows to responses; `schemas.py`: shapes). **Interactive docs:** `/api/docs` on a running install.
+**Code:** `api/` (`app.py`: errors, server; `auth.py`: login and roles; `routes.py`: endpoints; `views.py`: rows to responses; `schemas.py`: shapes). **Interactive docs:** `/api/docs` on a running install with `LUMIDA_API_DOCS=true` (off by default: the page loads Swagger's script from a CDN). **Host names and HTTPS:** `web_security.py` (`LUMIDA_PUBLIC_URL`, `LUMIDA_ALLOWED_HOSTS`, `LUMIDA_TRUSTED_PROXIES`).
 
 ## 1. Goal
 Everything a person does in the terminal (look at findings, confirm or reject them, approve rules, answer questions) becomes available over HTTP. The web app (4.4) is built on it, and customers can use it from their own scripts.

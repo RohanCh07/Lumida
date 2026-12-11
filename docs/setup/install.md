@@ -72,7 +72,7 @@ Open the **web app at http://127.0.0.1:8000/**. The first time, it asks you to c
 ```bash
 docker compose logs lumida | findstr "Setup code"        # macOS/Linux: | grep "Setup code"
 ```
-(Or in the terminal: `docker compose exec -it lumida lumida user add you@company.com --role admin`.) Then log in. Admins add colleagues under *People* (or with `lumida user add`). The API's interactive docs are at http://127.0.0.1:8000/api/docs.
+(Or in the terminal: `docker compose exec -it lumida lumida user add you@company.com --role admin`.) Then log in. Admins add colleagues under *People* (or with `lumida user add`). For the API's interactive docs at http://127.0.0.1:8000/api/docs, set `LUMIDA_API_DOCS=true` (the page loads Swagger's script from a CDN, so it's off by default).
 
 | Role | May |
 |---|---|
@@ -84,7 +84,12 @@ For scripts, make a personal API key (`POST /auth/keys`) and send it as `Authori
 ```bash
 curl -H "Authorization: Bearer <key>" http://127.0.0.1:8000/api/v1/sources
 ```
-Logins last 12 hours. After 5 wrong passwords an account is locked for 15 minutes; an admin's password reset (`lumida user password EMAIL`) unlocks it. The API is published on this machine only; to reach it from other machines, put your own reverse proxy with TLS in front of it. Details: [`api.md`](../design/api.md), [`accounts.md`](../design/accounts.md).
+Logins last 12 hours. After 5 wrong passwords an account is locked for 15 minutes; an admin's password reset (`lumida user password EMAIL`) unlocks it. The API is published on this machine only; to reach it from other machines, put your own reverse proxy with TLS in front of it and tell Lumida where it is:
+```bash
+LUMIDA_PUBLIC_URL=https://lumida.example.com   # the address people open
+LUMIDA_TRUSTED_PROXIES=172.18.0.1              # the proxy's address, as Lumida sees it
+```
+Lumida answers only to the host names it knows (127.0.0.1, localhost, the public URL's host, and `LUMIDA_ALLOWED_HOSTS`), so a web page can't reach it by pointing its own domain at 127.0.0.1. If the browser shows *Lumida doesn't answer to this address*, add the name you used to `LUMIDA_ALLOWED_HOSTS`. Details: [`api.md`](../design/api.md), [`accounts.md`](../design/accounts.md).
 
 ## 7. Upgrade
 ```bash

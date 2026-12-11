@@ -106,6 +106,12 @@ class Settings(BaseSettings):
     login_lockout_minutes: float = 15.0
     login_attempts_per_minute: int = 10  # per client address; 0 = no limit
     login_attempts_per_hour: int = 20  # per email; 0 = no limit
+    # Where people open Lumida, e.g. https://lumida.example.com behind your TLS proxy: its
+    # host is allowed, and with https the login cookie is always Secure (plus HSTS).
+    public_url: str | None = None
+    allowed_hosts: str = ""  # more host names, comma-separated; "*" turns the check off
+    trusted_proxies: str | None = None  # proxy addresses whose X-Forwarded-* to believe
+    api_docs: bool = False  # /api/docs and /api/openapi.json (Swagger loads from a CDN)
 
     @property
     def ai_enabled(self) -> bool:

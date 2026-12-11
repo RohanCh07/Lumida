@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     import uvicorn
 
     from lumida.accounts.store import AuthPolicy
+    from lumida.api.web_security import WebSecurity
     from lumida.onboarding.jobs import LLMFactory
 
 log = logging.getLogger("lumida.service")
@@ -77,7 +78,10 @@ def serve(
     tick = settings.scheduler_tick_seconds
     server = None
     if settings.health_port and not once:
-        server = start_health_server(state, settings.health_host, settings.health_port, tick)
+        hosts = web_settings(settings, bind_host=settings.health_host).allowed_hosts
+        server = start_health_server(
+            state, settings.health_host, settings.health_port, tick, allowed_hosts=hosts
+        )
         log.info(
             "health endpoint on http://%s:%s/healthz", settings.health_host, settings.health_port
         )
@@ -163,12 +167,33 @@ def _start_api(settings: Settings, engine: Engine) -> "uvicorn.Server | None":
     if not admin_exists(engine):  # nobody can log in yet: the browser creates the first admin
         setup.code = new_setup_code()
         log.warning("no admin yet: open the web app to create one. Setup code: %s", setup.code)
-    app = create_app(engine, auth_policy(settings), ai_enabled=settings.ai_enabled, setup=setup)
-    server = api_server(app, settings.api_host, settings.api_port)
+    web = web_settings(settings)
+    app = create_app(
+        engine, auth_policy(settings), ai_enabled=settings.ai_enabled, setup=setup, web=web
+    )
+    server = api_server(
+        app, settings.api_host, settings.api_port, trusted_proxies=settings.trusted_proxies
+    )
     start_api_thread(server)
     shown = "127.0.0.1" if settings.api_host == "0.0.0.0" else settings.api_host  # noqa: S104
-    log.info("web app on http://%s:%s (API docs at /api/docs)", shown, settings.api_port)
+    log.info(
+        "web app on %s%s",
+        settings.public_url or f"http://{shown}:{settings.api_port}",
+        " (API docs at /api/docs)" if web.api_docs else "",
+    )
     return server
+
+
+def web_settings(settings: Settings, bind_host: str | None = None) -> "WebSecurity":
+    """Host names to answer to, HTTPS and API docs, from LUMIDA_PUBLIC_URL and friends."""
+    from lumida.api.web_security import web_security
+
+    return web_security(
+        public_url=settings.public_url,
+        allowed_hosts=settings.allowed_hosts,
+        bind_host=bind_host or settings.api_host,
+        api_docs=settings.api_docs,
+    )
 
 
 def auth_policy(settings: Settings) -> "AuthPolicy":

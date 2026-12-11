@@ -42,7 +42,7 @@ def test_every_endpoint_needs_a_login(client: TestClient, method: str, path: str
 
 
 def test_the_endpoints(client: TestClient) -> None:
-    schema = client.get("/api/openapi.json").json()  # the description itself is public
+    schema = client.app.openapi()  # type: ignore[attr-defined]
     routes = {(m.upper(), p) for p, ops in schema["paths"].items() for m in ops}
     assert routes == {
         ("POST", "/api/v1/auth/login"),
@@ -91,7 +91,9 @@ def test_the_endpoints(client: TestClient) -> None:
         ("POST", "/api/setup/memory"),
         ("POST", "/api/setup/admin"),
     }
-    assert client.get("/api/docs").status_code == 200
+    # The docs page loads Swagger from a CDN, so it's off unless LUMIDA_API_DOCS=true.
+    assert client.get("/api/docs").status_code == 404
+    assert client.get("/api/openapi.json").status_code == 404
 
 
 def test_passwords() -> None:

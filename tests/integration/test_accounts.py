@@ -21,6 +21,7 @@ from lumida.accounts.store import (
     set_disabled,
 )
 from lumida.api.app import create_app
+from lumida.api.web_security import web_security
 from lumida.config import get_settings
 from lumida.db import create_db_engine
 from lumida.detection.recording import record_finding
@@ -320,8 +321,7 @@ def test_the_web_app_is_served_with_a_strict_policy(client: TestClient) -> None:
         served = client.get(f"/{asset}")
         assert served.status_code == 200, asset
         assert served.headers["cache-control"] == "no-cache", asset  # never a stale script
-    assert client.get("/api/docs").status_code == 200  # the API docs keep their own policy
-    assert "content-security-policy" not in client.get("/api/docs").headers
+    assert client.get("/api/docs").status_code == 404  # off unless LUMIDA_API_DOCS=true
 
 
 def test_parallel_wrong_passwords_still_lock(store: tuple[str, Engine]) -> None:
@@ -363,3 +363,26 @@ def test_login_attempts_are_rate_limited(store: tuple[str, Engine]) -> None:
         limited = client.post("/api/v1/auth/login", json={"email": ADMIN, "password": PASSWORD})
         assert limited.status_code == 429  # the right password too: not even checked
         assert int(limited.headers["Retry-After"]) >= 1
+
+
+def test_behind_an_https_proxy_the_cookie_is_secure(store: tuple[str, Engine]) -> None:
+    """With LUMIDA_PUBLIC_URL=https://..., Lumida sees plain HTTP from its proxy but still
+    marks the login cookie Secure and asks browsers to stay on HTTPS."""
+    web = web_security(public_url="https://lumida.shop.example")
+    with TestClient(create_app(store[1], web=web), base_url="http://lumida.shop.example") as c:
+        reply = c.post(
+            "/api/v1/auth/login", json={"email": VIEWER, "password": PASSWORD, "cookie": True}
+        )
+        assert reply.status_code == 200
+        cookie = reply.headers["set-cookie"].lower()
+        assert "secure" in cookie
+        assert "httponly" in cookie
+        assert "samesite=strict" in cookie
+        assert reply.headers["strict-transport-security"] == "max-age=31536000"
+        assert c.get("/").headers["strict-transport-security"] == "max-age=31536000"
+    with TestClient(create_app(store[1]), base_url="http://127.0.0.1") as plain:
+        reply = plain.post(
+            "/api/v1/auth/login", json={"email": VIEWER, "password": PASSWORD, "cookie": True}
+        )
+        assert "secure" not in reply.headers["set-cookie"].lower()  # localhost over http
+        assert "strict-transport-security" not in reply.headers
