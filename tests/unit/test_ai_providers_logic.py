@@ -25,7 +25,7 @@ from lumida.reasoning.llm import (
 SRC = Path(__file__).resolve().parents[2] / "src" / "lumida"
 # The only files allowed to open outbound connections, and why (opt-in, off by default).
 OUTBOUND_ALLOWED = {
-    "alerting/notifier.py": "Slack alerts, when a webhook is configured",
+    "alerting/notifier.py": "alerts to a chat webhook, when one is configured",
     "reasoning/llm.py": "the customer's own AI provider, when one is configured",
 }
 OUTBOUND_PATTERN = re.compile(

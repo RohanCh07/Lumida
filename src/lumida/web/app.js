@@ -1119,6 +1119,33 @@ async function settingsTab(source) {
     h("p", { class: "muted small" }, "Connection: ", h("code", {}, source.connection_ref || "—"), " (in the server's .env)."),
     h("div", {}, h("button", { class: "btn btn--primary", type: "submit" }, "Save")));
 
+  // Alerts: one of the webhook settings in the server's .env, or the default.
+  const KIND_NAMES = { slack: "Slack", teams: "Microsoft Teams", "teams-connector": "Microsoft Teams",
+    discord: "Discord", "google-chat": "Google Chat", webhook: "webhook" };
+  const hooks = await api("/webhooks").catch(() => []);
+  const current = source.alert_webhook_ref || "";
+  const options = [["", "Default (LUMIDA_ALERT_WEBHOOK_URL, else none)"],
+    ...hooks.map((w) => [w.name, `${w.name} (${KIND_NAMES[w.kind] || w.kind})`])];
+  if (current && !hooks.some((w) => w.name === current)) options.push([current, `${current} (not in .env)`]);
+  const hook = select("alert-webhook", options, current);
+  hook.id = "set-alerts";
+  const alerts = h("form", { class: "panel stack", onsubmit: (event) => {
+    event.preventDefault();
+    act(event.submitter, () => api(`/sources/${enc(source.name)}`, { method: "PATCH",
+      body: { alert_webhook_ref: hook.value || null } }), "Saved");
+  } },
+    h("h2", {}, "Alerts"),
+    h("p", { class: "muted small" }, "New problems are sent once a night, in one message, to Slack, Microsoft Teams, Discord, Google Chat or any https webhook. Now: ", h("strong", {}, source.alerts_to), "."),
+    field("set-alerts", "Send this database's alerts to", hook,
+      "Add a webhook URL under a name of your own in the server's .env, restart Lumida, then pick it here."),
+    h("div", { class: "row" },
+      h("button", { class: "btn btn--primary", type: "submit" }, "Save"),
+      h("button", { type: "button", class: "btn", onclick: (event) => act(event.currentTarget,
+        () => api(`/sources/${enc(source.name)}/alerts/test`, { method: "POST" }).then((r) => {
+          if (!r.sent) throw new Error(`Test alert to ${r.to} failed: ${r.error}`);
+          return r;
+        }), (r) => `Test alert sent to ${r.to}`) }, "Send a test alert")));
+
   const pause = h("button", { type: "button", class: "btn", onclick: () => act(pause,
     () => api(`/sources/${enc(source.name)}`, { method: "PATCH", body: { paused: !source.disabled } }),
     source.disabled ? "Nightly runs resumed" : "Paused: no nightly runs until you resume") },
@@ -1139,7 +1166,7 @@ async function settingsTab(source) {
   } }, "Remove");
 
   return h("div", { class: "grid2" },
-    save,
+    h("div", { class: "stack-lg" }, save, alerts),
     h("div", { class: "stack-lg" },
       h("section", { class: "panel stack" }, h("h2", {}, "Pause"),
         h("p", { class: "muted small" }, source.disabled

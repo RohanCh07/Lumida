@@ -16,6 +16,12 @@ from sqlalchemy import select
 
 from lumida import __version__
 from lumida.accounts.store import audit
+from lumida.alerting.notifier import (
+    alert_destination,
+    available_webhooks,
+    notifier_for,
+    sample_alert,
+)
 from lumida.api.auth import DB, Admin, Reviewer, Viewer
 from lumida.api.schemas import SourceOut
 from lumida.api.views import NotFoundError, owned, source_out
@@ -40,6 +46,11 @@ class About(BaseModel):
 class Connection(BaseModel):
     name: str
     kind: str  # read from the URL's scheme
+
+
+class Webhook(BaseModel):
+    name: str
+    kind: str  # slack, teams, teams-connector, discord, google-chat, webhook
 
 
 class NewSource(BaseModel):
@@ -111,6 +122,13 @@ def about(request: Request, me: Viewer) -> About:
 def connections(me: Admin) -> list[Connection]:
     """Settings in the server's .env that hold a database URL: names and kinds only."""
     return [Connection(name=n, kind=k) for n, k in available_connections().items()]
+
+
+@router.get("/webhooks")
+def webhooks(me: Admin) -> list[Webhook]:
+    """Settings in the server's ``.env`` holding a webhook URL, by name (never the URL):
+    where a database's alerts can go."""
+    return [Webhook(name=n, kind=k) for n, k in available_webhooks().items()]
 
 
 @router.get("/setup-scripts/{kind}")
@@ -219,6 +237,8 @@ class SourceChange(BaseModel):
     include_schemas: list[str] | None = None
     exclude_schemas: list[str] | None = None
     paused: bool | None = None  # a paused database isn't run at night (Run now still works)
+    # The name of a webhook setting in the server's .env; null = the default webhook.
+    alert_webhook_ref: str | None = Field(default=None, max_length=500)
 
 
 @router.patch("/sources/{name}")
@@ -226,15 +246,45 @@ def change_database(name: str, body: SourceChange, session: DB, me: Admin) -> So
     source = get_source(session, name, me.tenant_id)
     change = body.model_dump(exclude_unset=True)
     paused = change.pop("paused", None)
+    alerts = "alert_webhook_ref" in change
+    webhook_ref = change.pop("alert_webhook_ref", None)
+    if webhook_ref is not None and webhook_ref not in available_webhooks():
+        raise ContextError(
+            f"{webhook_ref!r} isn't a webhook URL in the server's .env "
+            "(add it there, restart Lumida, then pick it here)"
+        )
+    if alerts:
+        source.alert_webhook_ref = webhook_ref
     if change:
         merged = ScanSettings.model_validate({**source.settings, **change})
         source.settings = merged.model_dump(mode="json", exclude_defaults=True)
     if paused is not None:
         source.disabled_at = (source.disabled_at or utcnow()) if paused else None
-    audit(session, me.tenant_id, me.email, "source.change", source,
-          {**change, **({} if paused is None else {"paused": paused})})  # fmt: skip
+    details = {**change, **({} if paused is None else {"paused": paused}),
+               **({"alert_webhook_ref": webhook_ref} if alerts else {})}  # fmt: skip
+    audit(session, me.tenant_id, me.email, "source.change", source, details)
     session.commit()
     return source_out(session, source)
+
+
+class AlertTest(BaseModel):
+    sent: bool
+    to: str  # where it went, in words (never the URL)
+    error: str | None = None
+
+
+@router.post("/sources/{name}/alerts/test")
+def test_alert(name: str, session: DB, me: Admin) -> AlertTest:
+    """Send a test message to wherever this database's alerts go, now."""
+    source = get_source(session, name, me.tenant_id)
+    to = alert_destination(source)
+    try:
+        notifier_for(source).send(sample_alert(source))
+    except (OSError, ValueError, LookupError) as exc:  # network, bad URL, unset variable
+        return AlertTest(sent=False, to=to, error=str(exc)[:200])
+    audit(session, me.tenant_id, me.email, "source.alerts.test", source, {"to": to})
+    session.commit()
+    return AlertTest(sent=True, to=to)
 
 
 @router.delete("/sources/{name}", status_code=204)

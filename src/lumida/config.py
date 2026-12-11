@@ -72,8 +72,10 @@ class Settings(BaseSettings):
     # The messy test lab's own database (Stage 1.2). Never a customer database.
     lab_database_url: SecretStr | None = None
 
-    # Alerting
-    slack_webhook_url: SecretStr | None = None
+    # Alerting: where the alerts of a source without a webhook of its own go (Slack,
+    # Teams, Discord, Google Chat or any https endpoint; see alerting/notifier.py).
+    alert_webhook_url: SecretStr | None = None
+    slack_webhook_url: SecretStr | None = None  # older name for the same setting; still read
 
     # Never connect anywhere except the customer's own databases: no Slack, no AI provider,
     # whatever else is configured. For networks where nothing may leave.

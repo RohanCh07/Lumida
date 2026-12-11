@@ -24,6 +24,8 @@ class SourceOut(BaseModel):
     name: str
     kind: str
     connection_ref: str | None  # the *name* of the setting holding the URL, never the URL
+    alert_webhook_ref: str | None = None  # the *name* of its own webhook setting; None = default
+    alerts_to: str = "the console"  # where its alerts go, in words
     run_at: str | None  # local "HH:MM"; None = not scheduled
     timezone: str
     include_schemas: list[str]

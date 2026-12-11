@@ -26,7 +26,7 @@ Edit `.env`:
   ```
   SHOP_DB_URL=postgresql+psycopg://lumida_readonly:<password>@db-host:5432/shop
   ```
-- Optional: a Slack webhook (`SLACK_DATA_ALERTS=https://hooks.slack.com/...`).
+- Optional: **where alerts go**, a webhook URL from Slack, Microsoft Teams (Workflows), Discord, Google Chat or any https endpoint. `LUMIDA_ALERT_WEBHOOK_URL=...` is the default for every database; for a channel per database, add more under names of your own (`SLACK_DATA_ALERTS=https://hooks.slack.com/...`).
 - Optional: **AI features with your own provider and key** (section 11).
 - Optional: `LUMIDA_VERSION=0.4.0` to pin a version instead of `latest`.
 
@@ -44,6 +44,7 @@ The first start downloads the Lumida image. Both services should show **healthy*
 ```bash
 docker compose exec lumida lumida source add shop --connection-ref SHOP_DB_URL --run-at 03:00 --timezone Europe/Berlin
 docker compose exec lumida lumida source alerts shop --webhook-ref SLACK_DATA_ALERTS
+docker compose exec lumida lumida source alerts shop --test     # sends a test message now
 ```
 - `--run-at` / `--timezone` choose when it runs each night (default 03:00 UTC). Change them later with `lumida source schedule shop --run-at 02:30`, or stop scheduling with `--off`.
 - A new database waits for its first scheduled time. To see results right away, run it once by hand:
@@ -51,6 +52,7 @@ docker compose exec lumida lumida source alerts shop --webhook-ref SLACK_DATA_AL
   docker compose exec lumida lumida run shop
   docker compose exec lumida lumida findings shop
   ```
+- Alerts can also be set in the browser: the database's *Settings* tab lists the webhook settings in `.env` and has a *Send a test alert* button. The message is shaped for the service the URL belongs to (Slack, Teams, Discord, Google Chat; anything else gets plain JSON: `{"title", "lines", "text"}`).
 - The first run records what's already wrong without alerting ("quiet baseline"). Alerts start with the next run.
 
 ## 5. Day to day

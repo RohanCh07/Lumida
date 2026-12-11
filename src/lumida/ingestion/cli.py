@@ -7,9 +7,10 @@ from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
+from lumida.alerting.notifier import alert_destination, notifier_for, sample_alert
 from lumida.config import get_settings
 from lumida.db import create_db_engine
-from lumida.graph.models import RunStatus, SourceKind
+from lumida.graph.models import DataSource, RunStatus, SourceKind
 from lumida.ingestion.scan import scan_source
 from lumida.ingestion.settings import ScanSettings
 from lumida.ingestion.sources import (
@@ -49,7 +50,8 @@ def add_ingestion_parsers(
 
     p.add_argument(
         "--alert-webhook-ref",
-        help="NAME of the env var (or .env entry) holding a Slack webhook URL",
+        help="NAME of the env var (or .env entry) holding a webhook URL "
+        "(Slack, Teams, Discord, Google Chat or any https endpoint)",
     )
 
     commands.add_parser("list", help="list registered databases")
@@ -59,8 +61,17 @@ def add_ingestion_parsers(
     p = commands.add_parser("alerts", help="where a source's alerts go")
     p.add_argument("name")
     target = p.add_mutually_exclusive_group(required=True)
-    target.add_argument("--webhook-ref", help="env var holding a Slack webhook URL")
+    target.add_argument(
+        "--webhook-ref",
+        help="env var holding a webhook URL (Slack, Teams, Discord, Google Chat, any https)",
+    )
+    target.add_argument(
+        "--default",
+        action="store_true",
+        help="use LUMIDA_ALERT_WEBHOOK_URL (or the console when it isn't set)",
+    )
     target.add_argument("--console", action="store_true", help="print alerts instead")
+    target.add_argument("--test", action="store_true", help="send a test alert now")
 
     p = commands.add_parser("schedule", help="when `lumida serve` runs a source every night")
     p.add_argument("name")
@@ -78,6 +89,17 @@ def add_ingestion_parsers(
     scan = subcommands.add_parser("scan", help="scan a registered database now")
     scan.add_argument("name")
     scan.add_argument("--as-of", help="record the scan at this ISO datetime (testing/lab)")
+
+
+def _send_test_alert(source: DataSource) -> int:
+    where = alert_destination(source)
+    try:
+        notifier_for(source).send(sample_alert(source))
+    except (OSError, ValueError, LookupError) as exc:  # network, bad URL, unset variable
+        print(f"{source.name}: test alert to {where} FAILED: {str(exc)[:200]}")
+        return 1
+    print(f"{source.name}: test alert sent to {where}")
+    return 0
 
 
 def run_source_command(args: argparse.Namespace) -> int:
@@ -107,7 +129,7 @@ def run_source_command(args: argparse.Namespace) -> int:
             print(f"registered {source.name} ({source.kind.value}) settings={source.settings}")
         elif args.source_command == "list":
             for source in list_sources(session):
-                alerts = source.alert_webhook_ref or "console"
+                alerts = source.alert_webhook_ref or "default"
                 s = scan_settings(source)
                 when = f"{s.run_at} {s.timezone}" if s.run_at else "not scheduled"
                 print(
@@ -118,8 +140,14 @@ def run_source_command(args: argparse.Namespace) -> int:
             print(render_source_summary(session, get_source(session, args.name)))
         elif args.source_command == "alerts":
             source = get_source(session, args.name)
-            source.alert_webhook_ref = None if args.console else args.webhook_ref
-            print(f"{source.name}: alerts go to {source.alert_webhook_ref or 'the console'}")
+            if args.test:
+                return _send_test_alert(source)
+            source.alert_webhook_ref = args.webhook_ref  # None: --default or --console
+            if args.console:
+                print(f"{source.name}: alerts go to the console")
+                print("(LUMIDA_ALERT_WEBHOOK_URL, when set, is the default for every database)")
+            else:
+                print(f"{source.name}: alerts go to {alert_destination(source)}")
         elif args.source_command == "schedule":
             source = get_source(session, args.name)
             change: dict[str, object] = {"run_at": None if args.off else args.run_at}

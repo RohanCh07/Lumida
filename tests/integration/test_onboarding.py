@@ -222,7 +222,9 @@ def test_other_tenants_see_nothing(client: TestClient) -> None:
 # --- changing and removing a database, rules download (Stage 4.6) -------------------------
 
 
-def test_change_pause_and_download_rules(client: TestClient) -> None:
+def test_change_pause_alerts_and_download_rules(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     admin, reviewer = _as(client, ADMIN), _as(client, REVIEWER)
     change = {"run_at": "01:15", "timezone": "Europe/Berlin", "exclude_schemas": ["aide_lab"]}
     changed = _ok(client.patch("/api/v1/sources/shop", headers=admin, json=change))
@@ -237,6 +239,31 @@ def test_change_pause_and_download_rules(client: TestClient) -> None:
     assert paused["run_at"] == "01:15"  # pausing keeps the schedule
     resumed = _ok(client.patch("/api/v1/sources/shop", headers=admin, json={"paused": False}))
     assert resumed["disabled"] is False
+
+    # Alerts: pick a webhook setting from the server's .env, test it, back to the default.
+    monkeypatch.setenv("SHOP_ALERTS", "https://hooks.slack.com/services/test")
+    sent: list[str] = []
+    monkeypatch.setattr(
+        "lumida.alerting.notifier.WebhookNotifier.send",
+        lambda self, message: sent.append(f"{self.kind}: {message.title}"),
+    )
+    offered = _ok(client.get("/api/v1/webhooks", headers=admin))
+    assert {"name": "SHOP_ALERTS", "kind": "slack"} in offered
+    assert client.get("/api/v1/webhooks", headers=reviewer).status_code == 403
+    refused = client.patch("/api/v1/sources/shop", headers=admin,
+                           json={"alert_webhook_ref": "NOT_THERE"})  # fmt: skip
+    assert refused.status_code == 409
+    routed = _ok(client.patch("/api/v1/sources/shop", headers=admin,
+                              json={"alert_webhook_ref": "SHOP_ALERTS"}))  # fmt: skip
+    assert routed["alert_webhook_ref"] == "SHOP_ALERTS"
+    assert routed["alerts_to"] == "the webhook in SHOP_ALERTS"
+    assert routed["run_at"] == "01:15"  # the schedule is untouched
+    tested = _ok(client.post("/api/v1/sources/shop/alerts/test", headers=admin))
+    assert tested == {"sent": True, "to": "the webhook in SHOP_ALERTS", "error": None}
+    assert sent == ["slack: Lumida: test alert for shop"]
+    back = _ok(client.patch("/api/v1/sources/shop", headers=admin,
+                            json={"alert_webhook_ref": None}))  # fmt: skip
+    assert back["alert_webhook_ref"] is None
 
     download = client.get("/api/v1/sources/shop/rules/export", headers=reviewer)
     assert download.status_code == 200
