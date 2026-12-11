@@ -159,7 +159,7 @@ pre.code, pre { background: var(--inset); border: 1px solid var(--line); border-
 .keybox { font-family: var(--mono); background: var(--inset); border: 1px dashed var(--champagne); padding: 10px; border-radius: 8px; word-break: break-all; }
 
 /* Badges, chips, severity ---------------------------------------------------------------- */
-.badge { display: inline-flex; align-items: center; gap: 6px; font: 500 0.76rem/1 var(--font); text-transform: capitalize; padding: 6px 10px; border-radius: 8px; border: 1px solid transparent; background: rgba(255, 255, 255, 0.05); color: var(--muted); white-space: nowrap; }
+.badge { display: inline-flex; align-items: center; gap: 6px; font: 500 0.76rem/1 var(--font); padding: 6px 10px; border-radius: 8px; border: 1px solid transparent; background: rgba(255, 255, 255, 0.05); color: var(--muted); white-space: nowrap; }
 .badge--soft { color: var(--champagne); background: rgba(245, 208, 169, 0.08); }
 .badge--hot { color: var(--crit); background: rgba(248, 113, 113, 0.1); }
 .badge--good { color: var(--good); background: rgba(74, 222, 128, 0.08); }
@@ -167,7 +167,7 @@ pre.code, pre { background: var(--inset); border: 1px solid var(--line); border-
 .st-proposed, .st-running, .st-queued, .st-open { color: var(--champagne); background: rgba(245, 208, 169, 0.08); }
 .st-rejected, .st-failed, .st-disabled { color: var(--crit); background: rgba(248, 113, 113, 0.1); }
 .st-resolved { color: var(--faint); }
-.sev { display: inline-flex; align-items: center; gap: 8px; font: 500 0.82rem/1 var(--font); text-transform: capitalize; white-space: nowrap; }
+.sev { display: inline-flex; align-items: center; gap: 8px; font: 500 0.82rem/1 var(--font); white-space: nowrap; }
 .sev i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 9px currentColor; }
 .sev--critical { color: var(--crit); }
 .sev--high { color: var(--high); }
@@ -438,3 +438,10 @@ body.bare { background: radial-gradient(60% 50% at 50% -5%, rgba(245, 158, 11, 0
   .panel:not(.panel--flush) th:first-child, .panel:not(.panel--flush) td:first-child { padding-left: 16px; }
   .drawer__head, .drawer__body { padding-left: 18px; padding-right: 18px; }
 }
+
+/* "All details" on a problem: a list of facts, not raw JSON */
+.details-list { display: grid; gap: 0; margin: 14px 0 0; }
+.details-list > div { display: grid; grid-template-columns: minmax(140px, 0.4fr) minmax(0, 1fr); gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
+.details-list dt { color: var(--muted); font-size: 0.86rem; }
+.details-list dd { margin: 0; color: var(--text); font-size: 0.9rem; overflow-wrap: anywhere; }
+.details-list dd .code { margin: 0; }

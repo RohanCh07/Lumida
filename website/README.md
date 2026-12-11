@@ -8,7 +8,7 @@ The public landing page (what Lumida is, how to install it, early-access sign-up
 | `tokens.css` | the design tokens (colours, type scale, spacing, radii, motion) and the font faces. **Shared:** `src/lumida/web/tokens.css` must stay identical, and a test checks it |
 | `fonts/` | Geist and JetBrains Mono (variable, latin and latin-ext), with their SIL Open Font Licence files; also copied to `src/lumida/web/fonts/` |
 | `styles.css` | the page's layout and components, built on `tokens.css` |
-| `main.js` | the hero sea (a canvas: a lighthouse on the horizon sweeps its beam over a plane of data cells, and one cell flares white: the problem Lumida found), the statement that lights up word by word, the light that runs beside the four chapters of *How it works*, the question you can answer, the install tabs and terminal, scroll reveal and the sign-up form |
+| `main.js` | the hero sea (a canvas: a lighthouse on the horizon sweeps its beam over a plane of data cells, and one cell flares white: the problem Lumida found), the statement that lights up word by word, the light that runs beside the four chapters of *How it works* and the picture that changes with them, the question you can answer, the install tabs and terminal, scroll reveal and the sign-up form |
 | `assets/mark.svg` | the logo mark: a lighthouse whose beam is made of small data cells that fade with distance, one of them burning white (the problem Lumida found) |
 | `assets/logo.svg`, `assets/logo-on-light.svg` | mark + wordmark, for dark and light backgrounds (the letters are outlines, so no font is needed) |
 | `assets/favicon.svg`, `favicon.ico`, `assets/apple-touch-icon.png` | a simpler drawing of the mark, tuned for browser tabs and phone home screens |
@@ -51,6 +51,6 @@ To change a colour or a font, change `tokens.css`, copy it to `src/lumida/web/to
   - **champagne `#F5D0A9`**, the one warm accent, used sparingly for labels and "found it" moments
   - **lumen amber `#F59E0B`**, only for the point of light (logo, live dots)
 - **Type:** Geist for everything people read, set large and tight in headings (sentence case, no all-caps labels); JetBrains Mono only for code, the terminal and SQL.
-- **Layout:** one idea per section with generous space; the product shown as it really looks, in plain dark frames (no fake window buttons); type instead of card grids (the eight checks are an index, the lab results one sentence); one daylight section for security, with a picture of where data goes. Light is the only motion: the beam in the hero, the statement lighting up, the point of light beside the chapters.
+- **Layout:** one idea per section with generous space; the product shown as it really looks, in plain dark frames (no fake window buttons); type instead of card grids (the eight checks are an index with an example finding each, the lab results one sentence); *How it works* keeps one picture in view on wide screens while its four chapters scroll past; one daylight section for security, with a picture of where data goes. Light is the only motion: the beam in the hero, the statement lighting up, the point of light beside the chapters.
 - **Severity** is a point of light in its colour and a word, never a filled pill.
 - **Tone:** calm and precise. Real numbers, no hype, no robots or brains.

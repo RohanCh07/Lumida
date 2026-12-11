@@ -276,7 +276,8 @@
       const view = window.innerHeight;
       const middle = view * 0.5;
       let active = items[0];
-      for (const item of items) if (item.getBoundingClientRect().top < middle) active = item;
+      // The copy decides: on wide screens .chapter is display: contents and has no box of its own.
+      for (const item of items) if (item.querySelector(".chapter__copy").getBoundingClientRect().top < middle) active = item;
       items.forEach((item) => item.classList.toggle("is-active", item === active));
       if (railLight && !reduceMotion) {
         const box = chapters.getBoundingClientRect();

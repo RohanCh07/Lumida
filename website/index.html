@@ -101,7 +101,7 @@
     <!-- The problem, lit word by word as it scrolls past ---------------------------------- -->
     <section class="section lit" aria-label="Why Lumida exists">
       <div class="wrap">
-        <p class="lit__text" id="lit">Databases break in silence. A nightly load runs halfway. A form stops saving postal codes. A migration drops a key. Uptime monitors check that the database answers. Nobody checks whether what's inside still makes sense, because nobody wrote down what normal is.</p>
+        <p class="lit__text" id="lit">Databases break in silence. A load runs halfway. A form stops saving postal codes. Your monitors say the database is up. Nothing says the data still makes sense.</p>
       </div>
     </section>
 
@@ -115,25 +115,26 @@
         <div class="chapters" id="chapters">
           <div class="chapters__rail" aria-hidden="true"><span class="chapters__light" id="rail-light"></span></div>
 
-          <article class="chapter" data-step="map">
+          <div class="chapter" data-step="map">
             <div class="chapter__copy">
               <h3>It maps the links nobody declared.</h3>
               <p>Lumida reads the structure, then finds the relationships hiding in names, matching values and your app's own queries. Each one comes with how sure it is, and you decide which to keep.</p>
             </div>
-            <figure class="view view--map" aria-label="Example: four tables, one link found without a foreign key">
-              <svg viewBox="0 0 420 300" role="img" aria-label="orders links to customers through cust_no, with no foreign key; 98 percent of values match">
-                <path class="edge" d="M130,80 C210,80 210,150 290,150"/>
-                <path class="edge" d="M130,220 C180,220 180,80 130,80" />
-                <path class="edge edge--found" d="M130,220 C230,220 230,150 290,150"/>
-                <g class="node"><rect x="20" y="56" width="140" height="48" rx="12"/><text x="40" y="86">orders</text></g>
-                <g class="node"><rect x="20" y="196" width="140" height="48" rx="12"/><text x="40" y="226">shipments</text></g>
-                <g class="node node--lit"><rect x="270" y="126" width="140" height="48" rx="12"/><text x="290" y="156">customers</text></g>
-                <g class="label"><rect x="172" y="244" width="240" height="46" rx="10"/><text x="186" y="263">shipments.cust_no → customers.id</text><text class="sub" x="186" y="281">No foreign key. 98% of values match.</text></g>
+            <figure class="view view--map" aria-label="Example: shipments.cust_no points to customers.id with no foreign key declared; 98 percent of values match">
+              <p class="view__label">shop, 3 of 15 tables</p>
+              <svg viewBox="0 0 560 400" aria-hidden="true">
+                <path class="edge" d="M220,111 C290,111 290,181 360,181"/>
+                <path class="edge" d="M40,331 C4,331 4,81 40,81"/>
+                <path class="edge edge--found" d="M220,361 C304,361 284,181 360,181"/>
+                <g class="table"><rect x="40" y="30" width="180" height="126" rx="14"/><text class="table__name" x="58" y="54">orders</text><line x1="40" x2="220" y1="66" y2="66"/><text x="58" y="85">id</text><text x="58" y="115">customer_id</text><text x="58" y="145">total</text></g>
+                <g class="table"><rect x="40" y="250" width="180" height="126" rx="14"/><text class="table__name" x="58" y="274">shipments</text><line x1="40" x2="220" y1="286" y2="286"/><text x="58" y="305">id</text><text x="58" y="335">order_id</text><text class="hot" x="58" y="365">cust_no</text></g>
+                <g class="table table--lit"><rect x="360" y="130" width="180" height="126" rx="14"/><text class="table__name" x="378" y="154">customers</text><line x1="360" x2="540" y1="166" y2="166"/><rect class="row-hot" x="366" y="171" width="168" height="26" rx="7"/><text class="hot" x="378" y="189">id</text><text x="378" y="219">email</text><text x="378" y="249">created_at</text></g>
+                <g class="found"><text class="found__a" x="318" y="318">Found: cust_no → customers.id</text><text class="found__b" x="318" y="340">No foreign key. 98% of values match.</text></g>
               </svg>
             </figure>
-          </article>
+          </div>
 
-          <article class="chapter" data-step="learn">
+          <div class="chapter" data-step="learn">
             <div class="chapter__copy">
               <h3>It learns what normal looks like.</h3>
               <p>For every column, the usual share of empties, the usual range and the usual values. For every table, its weekday rhythm. All counted inside your database, from its own history.</p>
@@ -146,9 +147,9 @@
               </div>
               <p class="view__note">154 of 1,925 rows. Outside the normal band, so it's raised.</p>
             </figure>
-          </article>
+          </div>
 
-          <article class="chapter" data-step="ask">
+          <div class="chapter" data-step="ask">
             <div class="chapter__copy">
               <h3>It asks you, briefly.</h3>
               <p>Where your answer changes what it checks, Lumida asks a short question with its best guess filled in. Each answer becomes a check from the next night. Try one.</p>
@@ -163,9 +164,9 @@
               </div>
               <p class="ask__result" aria-live="polite"></p>
             </figure>
-          </article>
+          </div>
 
-          <article class="chapter" data-step="tell">
+          <div class="chapter" data-step="tell">
             <div class="chapter__copy">
               <h3>It tells you what's new, once.</h3>
               <p>Every morning, one digest with only what changed, each problem explained: what it means, what it touches, and the rows involved. To Slack, Teams, any webhook, or the web app.</p>
@@ -180,7 +181,7 @@
               </ul>
               <p class="digest__more">Open in Lumida</p>
             </figure>
-          </article>
+          </div>
         </div>
       </div>
     </section>
@@ -193,14 +194,14 @@
           <p class="head__lead">Each with its own evidence and severity, rolled up into a health score for every table, schema and database.</p>
         </header>
         <ul class="index">
-          <li><b>Structure</b><span>Missing keys, dropped columns, changed types and links without an index.</span></li>
-          <li><b>Relationships</b><span>Orphan rows and duplicates, even where no foreign key was declared.</span></li>
-          <li><b>Values</b><span>Sudden empties, impossible numbers, and “USA” creeping in next to “US”.</span></li>
-          <li><b>Business rules</b><span>“Shipped after ordered” or “total equals its lines”. AI proposes, a person approves.</span></li>
-          <li><b>Freshness and volume</b><span>Loads that didn't run or ran halfway, aware of weekdays and closed days.</span></li>
-          <li><b>Unusual rows</b><span>A quantity of 500 where 1 to 3 is normal, with the IDs of the rows.</span></li>
-          <li><b>Copies that disagree</b><span>The warehouse copy is missing orders that the app database has.</span></li>
-          <li><b>Personal data</b><span>A map of where it lives, and a flag where it shouldn't be.</span></li>
+          <li><b>Structure</b><span class="index__what">Missing keys, dropped columns, changed types and links without an index.</span><span class="index__eg"><i class="dot dot--high"></i>billing.invoices lost its primary key</span></li>
+          <li><b>Relationships</b><span class="index__what">Orphan rows and duplicates, even where no foreign key was declared.</span><span class="index__eg"><i class="dot dot--high"></i>312 orders point to customers that don't exist</span></li>
+          <li><b>Values</b><span class="index__what">Sudden empties, impossible numbers, and “USA” creeping in next to “US”.</span><span class="index__eg"><i class="dot dot--med"></i>“USA” in 41 rows of a column that says “US”</span></li>
+          <li><b>Business rules</b><span class="index__what">“Shipped after ordered” or “total equals its lines”. AI proposes, a person approves.</span><span class="index__eg"><i class="dot dot--high"></i>18 orders shipped before they were placed</span></li>
+          <li><b>Freshness and volume</b><span class="index__what">Loads that didn't run or ran halfway, aware of weekdays and closed days.</span><span class="index__eg"><i class="dot dot--crit"></i>No new orders last night, on a Tuesday</span></li>
+          <li><b>Unusual rows</b><span class="index__what">A quantity of 500 where 1 to 3 is normal, with the IDs of the rows.</span><span class="index__eg"><i class="dot dot--med"></i>3 rows with 250 times the usual quantity</span></li>
+          <li><b>Copies that disagree</b><span class="index__what">The warehouse copy is missing orders that the app database has.</span><span class="index__eg"><i class="dot dot--high"></i>The warehouse is missing 46 of the app's orders</span></li>
+          <li><b>Personal data</b><span class="index__what">A map of where it lives, and a flag where it shouldn't be.</span><span class="index__eg"><i class="dot dot--crit"></i>Card numbers in support_notes.body</span></li>
         </ul>
       </div>
     </section>
