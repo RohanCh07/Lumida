@@ -1,8 +1,8 @@
 // Lumida hero: a lighthouse beam that reads your data.
 //
-// The whole of a table lies spread out in the dark, too faint to read. A lamp turns slowly
-// in the middle of it, and wherever its beam passes the values light up and fade again,
-// like phosphor. One value is wrong. When the beam reaches it, the beam slows, the value
+// The whole of a table lies spread out in the dark, too faint to read. A lighthouse stands in
+// the middle of it, and wherever its beam passes the values light up and fade again, like
+// phosphor. The beam sweeps the sky over the tower and dims as it turns behind it. One value is wrong. When the beam reaches it, the beam slows, the value
 // burns amber, and the hero says what Lumida found. Drawn on a 2D canvas, no libraries.
 //
 // window.LumidaBeacon.create(canvas, { copy, found, mono }) returns { layout, draw, still }.
@@ -38,6 +38,9 @@
     const mono = options.mono || "JetBrains Mono, ui-monospace, monospace";
     const base = document.createElement("canvas"); // the faint table, drawn once per layout
     const baseCtx = base.getContext("2d");
+    const tower = document.createElement("canvas"); // the lighthouse, drawn once per layout
+    const towerCtx = tower.getContext("2d");
+    let unit = 3; // the lighthouse's size: one hundredth of its height
     const motes = [];
     let tokens = [];
     let wrong = null;
@@ -59,6 +62,14 @@
       return Math.exp(-x * x) * (1 / (1 + d / 900));
     };
 
+    // The beam turns in a circle around the lantern. Pointing down, it is behind the tower and
+    // under the horizon, so it fades to almost nothing there.
+    const facing = (beam) => {
+      const s = Math.sin(beam);
+      const k = Math.min(1, Math.max(0, (s + 0.05) / 0.5));
+      return 1 - 0.93 * k * k * (3 - 2 * k);
+    };
+
     // Kept low behind the headline so it stays easy to read: 0.18 at the centre of the copy.
     const calm = (x, y) => {
       if (!quiet) return 1;
@@ -72,12 +83,13 @@
       ratio = Math.min(window.devicePixelRatio || 1, 2);
       width = canvas.clientWidth || canvas.width;
       height = canvas.clientHeight || canvas.height;
-      for (const c of [canvas, base]) {
+      for (const c of [canvas, base, tower]) {
         c.width = Math.round(width * ratio);
         c.height = Math.round(height * ratio);
       }
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       baseCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      towerCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
 
       const small = width < 640;
       const size = small ? 10 : 11.5;
@@ -87,7 +99,8 @@
       const copyTop = copy ? copy.offsetTop : height * 0.2;
       const copyBottom = copy ? copy.offsetTop + copy.offsetHeight : height * 0.5;
       const overlap = small ? 120 : 170; // the product picture rises over the bottom of the hero
-      lamp = { x: width / 2, y: Math.round(copyBottom + Math.max(60, (height - overlap - copyBottom) * 0.5)) };
+      lamp = { x: width / 2, y: Math.round(copyBottom + Math.max(small ? 70 : 84, (height - overlap - copyBottom) * 0.42)) };
+      unit = Math.max(1.6, Math.min(small ? 2.7 : 3.5, (height - lamp.y) / 88));
       quiet = { x: width / 2, y: (copyTop + copyBottom) / 2, rx: Math.min(width * 0.46, 620), ry: (copyBottom - copyTop) * 0.72 };
 
       const r = seeded(48213);
@@ -136,6 +149,9 @@
       ctx.font = baseCtx.font;
       ctx.textBaseline = "middle";
 
+      towerCtx.clearRect(0, 0, width, height);
+      drawTower(towerCtx, lamp.x, lamp.y, unit);
+
       motes.length = 0;
       const m = seeded(7);
       for (let i = 0; i < (small ? 70 : 140); i++) {
@@ -151,6 +167,169 @@
         options.found.style.setProperty("--stem", `${Math.round(wrong.x + 10 - left)}px`);
       }
       last = null;
+    }
+
+    // The lighthouse, in the logo's colours: a white tower with graphite bands, a gallery, a
+    // glass lantern and a dark dome, on a rock. Shaded as a cylinder, lit from above by its own
+    // lantern. u is one hundredth of the tower's height; y is the centre of the lantern.
+    function drawTower(c, x, y, u) {
+      const at = (dy) => y + dy * u;
+      const body = (top, bottom, halfTop, halfBottom) => {
+        c.beginPath();
+        c.moveTo(x - halfTop * u, at(top));
+        c.lineTo(x + halfTop * u, at(top));
+        c.lineTo(x + halfBottom * u, at(bottom));
+        c.lineTo(x - halfBottom * u, at(bottom));
+        c.closePath();
+      };
+      const round = (half, alpha = 1) => {
+        const g = c.createLinearGradient(x - half * u, 0, x + half * u, 0);
+        g.addColorStop(0, `rgba(0,0,0,${0.62 * alpha})`);
+        g.addColorStop(0.32, `rgba(255,255,255,${0.1 * alpha})`);
+        g.addColorStop(0.55, `rgba(0,0,0,${0.08 * alpha})`);
+        g.addColorStop(1, `rgba(0,0,0,${0.78 * alpha})`);
+        return g;
+      };
+      const WHITE = "#d8d5ce";
+      const BAND = "#26262c";
+      const METAL = "#1c1c21";
+
+      // The rock, and a soft pool of light where the lantern falls on it.
+      c.beginPath();
+      c.moveTo(x - 40 * u, at(98));
+      c.bezierCurveTo(x - 30 * u, at(88), x - 22 * u, at(86), x - 15 * u, at(84));
+      c.lineTo(x + 15 * u, at(84));
+      c.bezierCurveTo(x + 24 * u, at(85), x + 31 * u, at(89), x + 42 * u, at(98));
+      c.closePath();
+      const rock = c.createLinearGradient(0, at(84), 0, at(98));
+      rock.addColorStop(0, "#1a1a1e");
+      rock.addColorStop(1, "#0b0b0d");
+      c.fillStyle = rock;
+      c.fill();
+      c.strokeStyle = "rgba(245, 208, 169, 0.12)";
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(x - 30 * u, at(89.5));
+      c.bezierCurveTo(x - 22 * u, at(86), x + 22 * u, at(86), x + 31 * u, at(89.5));
+      c.stroke();
+
+      // The plinth and the tower, in bands.
+      body(80, 85, 14, 15);
+      c.fillStyle = METAL;
+      c.fill();
+      c.fillStyle = round(15);
+      c.fill();
+      c.save();
+      body(10, 80, 7.4, 12);
+      c.clip();
+      const bands = [[10, 24, WHITE], [24, 38, BAND], [38, 52, WHITE], [52, 66, BAND], [66, 80, WHITE]];
+      for (const [a, b, colour] of bands) {
+        c.fillStyle = colour;
+        c.fillRect(x - 13 * u, at(a), 26 * u, (b - a) * u + 0.5);
+      }
+      body(10, 80, 7.4, 12);
+      c.fillStyle = round(12);
+      c.fill();
+      // Warm light from the lantern on the top of the tower.
+      const warm = c.createRadialGradient(x, at(6), 0, x, at(6), 34 * u);
+      warm.addColorStop(0, "rgba(245, 170, 70, 0.32)");
+      warm.addColorStop(1, "rgba(245, 170, 70, 0)");
+      c.fillStyle = warm;
+      c.fillRect(x - 13 * u, at(10), 26 * u, 40 * u);
+      // Windows and the door.
+      c.fillStyle = "#0d0d10";
+      for (const wy of [29, 57]) {
+        c.beginPath();
+        c.roundRect ? c.roundRect(x - 1.1 * u, at(wy), 2.2 * u, 4.4 * u, 1.1 * u) : c.rect(x - 1.1 * u, at(wy), 2.2 * u, 4.4 * u);
+        c.fill();
+      }
+      c.fillStyle = "rgba(245, 170, 70, 0.55)";
+      c.fillRect(x - 0.6 * u, at(29.8), 1.2 * u, 3 * u);
+      c.fillStyle = "#0d0d10";
+      c.beginPath();
+      c.moveTo(x - 2.2 * u, at(80));
+      c.lineTo(x - 2.2 * u, at(75));
+      c.arc(x, at(75), 2.2 * u, Math.PI, 0);
+      c.lineTo(x + 2.2 * u, at(80));
+      c.closePath();
+      c.fill();
+      c.restore();
+
+      // Under the gallery, the gallery deck and its railing.
+      body(7, 10, 9.5, 7.4);
+      c.fillStyle = METAL;
+      c.fill();
+      c.fillStyle = round(9.5);
+      c.fill();
+      c.fillStyle = "#2a2a30";
+      c.fillRect(x - 11 * u, at(5.2), 22 * u, 1.9 * u);
+      c.fillStyle = round(11, 0.8);
+      c.fillRect(x - 11 * u, at(5.2), 22 * u, 1.9 * u);
+      c.fillStyle = "rgba(255, 230, 190, 0.22)";
+      c.fillRect(x - 11 * u, at(5.2), 22 * u, 0.35 * u);
+
+      // The lantern room: dark glass for now (it is lit on every frame), with a frame.
+      c.fillStyle = "#16120c";
+      c.fillRect(x - 5.4 * u, at(-5.6), 10.8 * u, 10.8 * u);
+
+      // The dome, a vent and a finial.
+      c.fillStyle = METAL;
+      c.fillRect(x - 7 * u, at(-6.8), 14 * u, 1.3 * u);
+      c.beginPath();
+      c.ellipse(x, at(-6.8), 6.2 * u, 5.4 * u, 0, Math.PI, 0);
+      c.closePath();
+      c.fill();
+      c.fillStyle = round(6.2);
+      c.fill();
+      c.fillStyle = "rgba(255, 220, 170, 0.18)";
+      c.beginPath();
+      c.ellipse(x - 2 * u, at(-9.6), 1.6 * u, 0.9 * u, -0.5, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = METAL;
+      c.fillRect(x - 1.1 * u, at(-13.4), 2.2 * u, 1.4 * u);
+      c.fillRect(x - 0.25 * u, at(-17), 0.5 * u, 3.8 * u);
+      c.beginPath();
+      c.arc(x, at(-17.2), 0.75 * u, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    // The lit parts of the lantern, drawn on every frame over the tower: the glowing glass, its
+    // frame, and the railing in front of it.
+    function drawLantern(glow) {
+      const u = unit;
+      const x = lamp.x;
+      const y = lamp.y;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x - 5.4 * u, y - 5.6 * u, 10.8 * u, 10.8 * u);
+      ctx.clip();
+      const glass = ctx.createRadialGradient(x, y, 0, x, y, 8 * u);
+      glass.addColorStop(0, `rgba(255, 248, 230, ${0.95 * glow})`);
+      glass.addColorStop(0.25, `rgba(255, 196, 110, ${0.85 * glow})`);
+      glass.addColorStop(1, `rgba(180, 90, 10, ${0.35 * glow})`);
+      ctx.fillStyle = glass;
+      ctx.fillRect(x - 5.4 * u, y - 5.6 * u, 10.8 * u, 10.8 * u);
+      ctx.restore();
+      ctx.strokeStyle = "#1c1c21";
+      ctx.lineWidth = Math.max(1, 0.55 * u);
+      ctx.beginPath();
+      for (const dx of [-5.4, -1.8, 1.8, 5.4]) {
+        ctx.moveTo(x + dx * u, y - 5.6 * u);
+        ctx.lineTo(x + dx * u, y + 5.2 * u);
+      }
+      ctx.moveTo(x - 5.4 * u, y - 1.2 * u);
+      ctx.lineTo(x + 5.4 * u, y - 1.2 * u);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(40, 40, 46, 0.95)";
+      ctx.lineWidth = Math.max(0.8, 0.32 * u);
+      ctx.beginPath();
+      ctx.moveTo(x - 11 * u, y + 1.6 * u);
+      ctx.lineTo(x + 11 * u, y + 1.6 * u);
+      for (let dx = -10; dx <= 10; dx += 2.5) {
+        ctx.moveTo(x + dx * u, y + 1.6 * u);
+        ctx.lineTo(x + dx * u, y + 5.2 * u);
+      }
+      ctx.stroke();
     }
 
     // The beam turns at an even pace, slowing almost to a stop as it passes the wrong value.
@@ -173,7 +352,8 @@
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
       ctx.fillStyle = beamFill;
-      for (const [spread, strength, slices] of [[BEAM * 3.4, 0.05, 14], [BEAM, 0.28, 24]]) {
+      const shown = facing(phi);
+      for (const [spread, strength, slices] of [[BEAM * 3.4, 0.05 * shown, 14], [BEAM, 0.28 * shown, 24]]) {
         const step = (spread * 2.6) / slices;
         for (let k = 0; k < slices; k++) {
           const o = -spread * 1.3 + step * (k + 0.5);
@@ -195,7 +375,7 @@
         if (p.x < -4) p.x = width + 4; else if (p.x > width + 4) p.x = -4;
         const dx = p.x - lamp.x;
         const dy = p.y - lamp.y;
-        const l = lightAt(Math.atan2(dy, dx), Math.hypot(dx, dy), phi) * calm(p.x, p.y);
+        const l = lightAt(Math.atan2(dy, dx), Math.hypot(dx, dy), phi) * calm(p.x, p.y) * shown;
         if (l < 0.05) continue;
         ctx.fillStyle = `rgba(255, 236, 205, ${(l * 0.55).toFixed(3)})`;
         ctx.beginPath();
@@ -207,7 +387,7 @@
       // The values the light is reading, with a fading afterglow where it has just been.
       const decay = Math.exp(-dt / 900);
       for (const t of tokens) {
-        const l = lightAt(t.angle, t.dist, phi);
+        const l = lightAt(t.angle, t.dist, phi) * shown;
         t.glow = Math.max(l, t.glow * decay);
         if (t === wrong || t.glow < 0.03) continue;
         const a = Math.min(0.92, t.glow * 0.95) * t.calm;
@@ -246,46 +426,29 @@
       }
       if (options.found) options.found.classList.toggle("is-on", on);
 
-      // The lamp: a bright point, a soft bloom, a long thin flare, and a ring of lens ticks
-      // that turns with the beam.
+      // The lighthouse over the table, its lantern lit, and the light around it.
+      ctx.drawImage(tower, 0, 0, width, height);
+      drawLantern(0.82 + 0.18 * shown);
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      const bloom = ctx.createRadialGradient(lamp.x, lamp.y, 0, lamp.x, lamp.y, 90);
-      bloom.addColorStop(0, "rgba(255, 244, 224, 0.9)");
-      bloom.addColorStop(0.06, "rgba(255, 214, 150, 0.6)");
-      bloom.addColorStop(0.3, "rgba(245, 158, 11, 0.12)");
+      const r = 20 * unit;
+      const bloom = ctx.createRadialGradient(lamp.x, lamp.y, 0, lamp.x, lamp.y, r);
+      bloom.addColorStop(0, "rgba(255, 244, 224, 0.55)");
+      bloom.addColorStop(0.12, "rgba(255, 200, 120, 0.3)");
+      bloom.addColorStop(0.45, "rgba(245, 158, 11, 0.08)");
       bloom.addColorStop(1, "rgba(245, 158, 11, 0)");
       ctx.fillStyle = bloom;
-      ctx.fillRect(lamp.x - 90, lamp.y - 90, 180, 180);
-      const flare = ctx.createLinearGradient(lamp.x - 260, 0, lamp.x + 260, 0);
-      flare.addColorStop(0, "rgba(245, 190, 110, 0)");
-      flare.addColorStop(0.5, "rgba(255, 230, 190, 0.5)");
-      flare.addColorStop(1, "rgba(245, 190, 110, 0)");
-      ctx.fillStyle = flare;
-      ctx.fillRect(lamp.x - 260, lamp.y - 0.75, 520, 1.5);
-      ctx.restore();
-
-      ctx.save();
-      ctx.translate(lamp.x, lamp.y);
-      ctx.rotate(phi);
-      ctx.strokeStyle = "rgba(245, 208, 169, 0.22)";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(0, 0, 22, 0, TAU);
-      ctx.stroke();
-      for (let i = 0; i < 36; i++) {
-        const a = (i / 36) * TAU;
-        const long = i % 9 === 0;
-        ctx.strokeStyle = long ? "rgba(245, 208, 169, 0.5)" : "rgba(245, 208, 169, 0.16)";
-        ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * 26, Math.sin(a) * 26);
-        ctx.lineTo(Math.cos(a) * (long ? 34 : 29), Math.sin(a) * (long ? 34 : 29));
-        ctx.stroke();
+      ctx.fillRect(lamp.x - r, lamp.y - r, r * 2, r * 2);
+      // Where the beam faces you, a brief flare across the lantern.
+      const toward = Math.max(0, Math.cos(phi) ** 2 * shown - 0.55) / 0.45;
+      if (toward > 0.01) {
+        const flare = ctx.createLinearGradient(lamp.x - 220, 0, lamp.x + 220, 0);
+        flare.addColorStop(0, "rgba(245, 190, 110, 0)");
+        flare.addColorStop(0.5, `rgba(255, 232, 196, ${(0.5 * toward).toFixed(3)})`);
+        flare.addColorStop(1, "rgba(245, 190, 110, 0)");
+        ctx.fillStyle = flare;
+        ctx.fillRect(lamp.x - 220, lamp.y - 0.8, 440, 1.6);
       }
-      ctx.fillStyle = "#fffaf0";
-      ctx.beginPath();
-      ctx.arc(0, 0, 2.4, 0, TAU);
-      ctx.fill();
       ctx.restore();
     }
 
