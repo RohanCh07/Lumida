@@ -2,15 +2,26 @@
 roles, personal API keys, people management, tenant isolation and the audit log."""
 
 import io
+import threading
 from collections.abc import Callable, Iterator
+from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
-from lumida.accounts.store import AccountError, AuthPolicy, create_user, find_user, set_disabled
+from lumida.accounts.store import (
+    AccountError,
+    AuthPolicy,
+    LoginFailedError,
+    create_user,
+    find_user,
+    login,
+    set_disabled,
+)
 from lumida.api.app import create_app
+from lumida.api.web_security import web_security
 from lumida.config import get_settings
 from lumida.db import create_db_engine
 from lumida.detection.recording import record_finding
@@ -137,16 +148,44 @@ def test_roles(client: TestClient) -> None:
 
 def test_api_keys(client: TestClient) -> None:
     me = _login(client, REVIEWER)
+    wrong = {"label": "jira sync", "password": "not my password"}
+    assert client.post("/api/v1/auth/keys", headers=me, json=wrong).status_code == 409
+    too_long = {"label": "x", "days": 3650}
+    assert client.post("/api/v1/auth/keys", headers=me, json=too_long).status_code == 422
     made = client.post("/api/v1/auth/keys", headers=me, json={"label": "jira sync"})
-    assert made.status_code == 201
+    assert made.status_code == 201  # no password needed by default, as before
     key = made.json()
+    assert key["expires_at"] is None  # works until revoked by default
     script = {"Authorization": f"Bearer {key['key']}"}
     assert client.get("/api/v1/auth/me", headers=script).json()["email"] == REVIEWER
+    month = client.post("/api/v1/auth/keys", headers=me, json={"label": "ci", "days": 30}).json()
+    assert timedelta(days=29) < _lasts(month) <= timedelta(days=30, minutes=1)
     listed = client.get("/api/v1/auth/keys", headers=me).json()
-    assert [k["label"] for k in listed] == ["jira sync"]
+    assert [k["label"] for k in listed] == ["jira sync", "ci"]
     assert "key" not in listed[0]  # shown only once, when made
     assert client.delete(f"/api/v1/auth/keys/{key['id']}", headers=me).status_code == 204
     assert client.get("/api/v1/auth/me", headers=script).status_code == 401
+
+
+def test_stricter_api_keys(store: tuple[str, Engine]) -> None:
+    """LUMIDA_API_KEY_NEEDS_PASSWORD=true and LUMIDA_API_KEY_MAX_DAYS=30."""
+    policy = AuthPolicy(key_needs_password=True, key_max_days=30)
+    with TestClient(create_app(store[1], policy)) as client:
+        me = _login(client, REVIEWER)
+        about = client.get("/api/v1/about", headers=me).json()
+        assert (about["key_needs_password"], about["key_max_days"]) == (True, 30)
+        no_password = client.post("/api/v1/auth/keys", headers=me, json={"label": "x"})
+        assert no_password.status_code == 409
+        too_long = {"label": "x", "password": PASSWORD, "days": 90}
+        assert client.post("/api/v1/auth/keys", headers=me, json=too_long).status_code == 409
+        right = {"label": "x", "password": PASSWORD}
+        made = client.post("/api/v1/auth/keys", headers=me, json=right)
+        assert made.status_code == 201
+        assert timedelta(days=29) < _lasts(made.json()) <= timedelta(days=30, minutes=1)
+
+
+def _lasts(key: dict[str, str]) -> timedelta:
+    return datetime.fromisoformat(key["expires_at"]) - datetime.fromisoformat(key["created_at"])
 
 
 def test_changing_your_password(client: TestClient) -> None:
@@ -161,11 +200,13 @@ def test_changing_your_password(client: TestClient) -> None:
     assert client.post("/api/v1/auth/password", headers=me, json=change).status_code == 204
     assert client.get("/api/v1/auth/me", headers=me).status_code == 401  # sessions ended
     keyed = {"Authorization": f"Bearer {key}"}
-    assert client.get("/api/v1/auth/me", headers=keyed).status_code == 200  # keys keep working
-    _login(client, email, "another long password")
-    back = {"current_password": "another long password", "new_password": PASSWORD}
+    assert client.get("/api/v1/auth/me", headers=keyed).status_code == 200  # keys kept, as before
+    back = {"current_password": "another long password", "new_password": PASSWORD,
+            "keep_api_keys": False}  # fmt: skip
     assert client.post("/api/v1/auth/password", headers=_login(client, email,
                        "another long password"), json=back).status_code == 204  # fmt: skip
+    # Asked to, a password change ends the API keys too (a stolen key stops working).
+    assert client.get("/api/v1/auth/me", headers=keyed).status_code == 401
 
 
 def test_admins_manage_people(client: TestClient, store: tuple[str, Engine]) -> None:
@@ -296,5 +337,71 @@ def test_the_web_app_is_served_with_a_strict_policy(client: TestClient) -> None:
         served = client.get(f"/{asset}")
         assert served.status_code == 200, asset
         assert served.headers["cache-control"] == "no-cache", asset  # never a stale script
-    assert client.get("/api/docs").status_code == 200  # the API docs keep their own policy
-    assert "content-security-policy" not in client.get("/api/docs").headers
+    assert client.get("/api/docs").status_code == 200  # on unless LUMIDA_API_DOCS=false
+
+
+def test_parallel_wrong_passwords_still_lock(store: tuple[str, Engine]) -> None:
+    """Guesses sent at the same time must each count (the counter is updated under a row
+    lock), so concurrency can't get around the lockout."""
+    _, engine = store
+    target = "parallel@shop.example"
+    with Session(engine) as session:
+        create_user(session, tenant_id=default_tenant(session).id, email=target, name="",
+                    role=Role.VIEWER, password=PASSWORD, by="test")  # fmt: skip
+        session.commit()
+    policy = AuthPolicy(max_failures=5)
+
+    def guess() -> None:
+        with Session(engine) as session:
+            with pytest.raises(LoginFailedError):
+                login(session, target, "a wrong guess", policy)
+            session.commit()
+
+    threads = [threading.Thread(target=guess) for _ in range(12)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    with Session(engine) as session:
+        user = find_user(session, target)
+        # Five counted (none lost to the race), then locked; the other seven were refused
+        # as locked without counting. Without the row lock this ends at 1 or 2, unlocked.
+        assert user.failed_logins == 5
+        assert user.locked_until is not None
+
+
+def test_login_attempts_are_rate_limited(store: tuple[str, Engine]) -> None:
+    app = create_app(store[1], AuthPolicy(attempts_per_minute=3, attempts_per_hour=100))
+    with TestClient(app) as client:
+        right = {"email": VIEWER, "password": PASSWORD}
+        oks = [client.post("/api/v1/auth/login", json=right).status_code for _ in range(5)]
+        assert oks == [200] * 5  # a team behind one address isn't slowed: only failures count
+        wrong = {"email": "nobody@shop.example", "password": "guess"}
+        codes = [client.post("/api/v1/auth/login", json=wrong).status_code for _ in range(4)]
+        assert codes == [401, 401, 401, 429]
+        limited = client.post("/api/v1/auth/login", json={"email": ADMIN, "password": PASSWORD})
+        assert limited.status_code == 429  # the right password too: not even checked
+        assert int(limited.headers["Retry-After"]) >= 1
+
+
+def test_behind_an_https_proxy_the_cookie_is_secure(store: tuple[str, Engine]) -> None:
+    """With LUMIDA_PUBLIC_URL=https://..., Lumida sees plain HTTP from its proxy but still
+    marks the login cookie Secure and asks browsers to stay on HTTPS."""
+    web = web_security(public_url="https://lumida.shop.example")
+    with TestClient(create_app(store[1], web=web), base_url="http://lumida.shop.example") as c:
+        reply = c.post(
+            "/api/v1/auth/login", json={"email": VIEWER, "password": PASSWORD, "cookie": True}
+        )
+        assert reply.status_code == 200
+        cookie = reply.headers["set-cookie"].lower()
+        assert "secure" in cookie
+        assert "httponly" in cookie
+        assert "samesite=strict" in cookie
+        assert reply.headers["strict-transport-security"] == "max-age=31536000"
+        assert c.get("/").headers["strict-transport-security"] == "max-age=31536000"
+    with TestClient(create_app(store[1]), base_url="http://127.0.0.1") as plain:
+        reply = plain.post(
+            "/api/v1/auth/login", json={"email": VIEWER, "password": PASSWORD, "cookie": True}
+        )
+        assert "secure" not in reply.headers["set-cookie"].lower()  # localhost over http
+        assert "strict-transport-security" not in reply.headers

@@ -14,7 +14,7 @@ const API = "/api/v1";
 const main = document.getElementById("main");
 let me = null; // who is logged in: {email, role, ...}
 let newKey = null; // an API key just made, shown once on "My account"
-let about = null; // {version, ai_enabled}
+let about = null; // {version, ai_enabled, key_needs_password, key_max_days}
 let sources = []; // the databases, refreshed on every page
 let current = null; // the database the person last looked at
 
@@ -60,10 +60,12 @@ const date = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { month
 const time = (iso) => (iso ? new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : "—");
 const isToday = (iso) => iso && new Date(iso).toDateString() === new Date().toDateString();
 
+// Labels are written in sentence case: only the first letter is a capital.
+const sentence = (text) => (typeof text === "string" && text ? text[0].toUpperCase() + text.slice(1) : text);
 function badge(text, kind = "") {
-  return h("span", { class: `badge ${kind}` }, text);
+  return h("span", { class: `badge ${kind}` }, sentence(text));
 }
-const sevBadge = (sev) => h("span", { class: `sev sev--${sev}` }, h("i"), sev);
+const sevBadge = (sev) => h("span", { class: `sev sev--${sev}` }, h("i"), sentence(sev));
 const stBadge = (st) => badge(st, `st-${st}`);
 
 function toast(message, error = false) {
@@ -134,7 +136,7 @@ function show(...content) {
   main.focus({ preventScroll: true });
 }
 
-// A page title block: small mono kicker, the title, a line under it, actions on the right.
+// A page title block: a small kicker, the title, a line under it, actions on the right.
 function heading(title, { kicker, lead, actions = [] } = {}) {
   return h("div", { class: "head" },
     h("div", { class: "head__text" },
@@ -280,6 +282,10 @@ function frame(section, crumbs = [], actions = []) {
     ["#/", "Overview", "overview", "overview"],
     ["#/databases", "Databases", "databases", "database"],
     ["#/problems", "Problems", "problems", "problems"],
+  ].map(link));
+  document.getElementById("nav-db").hidden = !db;
+  document.getElementById("nav-db").replaceChildren(...[
+    [db ? `#/s/${enc(db)}` : "#/databases", "Summary", "source", "overview"],
     [scoped("rules"), "Rules", "rules", "rules"],
     [scoped("relationships"), "Relationships", "relationships", "links"],
     [scoped("questions"), "Questions", "questions", "questions"],
@@ -289,14 +295,15 @@ function frame(section, crumbs = [], actions = []) {
   if (can("admin")) work.unshift(["#/people", "People", "people", "people"], ["#/audit", "Audit log", "audit", "audit"]);
   document.getElementById("nav-work").replaceChildren(...work.map(link));
   document.getElementById("ver").textContent = about?.version ? `v${about.version}` : "";
-  document.getElementById("side-foot").replaceChildren(icon("lock", 13), h("span", {}, "Runs on your machines · nothing leaves"));
+  document.getElementById("side-foot").replaceChildren(icon("lock", 13), h("span", {}, "Runs on your machines. Nothing leaves them."));
 
   const pick = h("select", { "aria-label": "Database", onchange: (e) => {
-    if (e.target.value) { remember(e.target.value); location.hash = `#/s/${enc(e.target.value)}`; } else location.hash = "#/";
+    remember(e.target.value);
+    location.hash = `#/s/${enc(e.target.value)}`;
   } },
-  h("option", { value: "" }, "All databases"),
-  sources.map((x) => h("option", { value: x.name, selected: crumbs.some(([t]) => t === x.name) }, x.name)));
-  document.getElementById("switcher").replaceChildren(h("div", { class: "switcher" }, icon("database", 14), pick));
+  sources.map((x) => h("option", { value: x.name, selected: x.name === db }, x.name)));
+  document.getElementById("switcher").replaceChildren(db ? h("label", { class: "switcher" },
+    h("span", { class: "switcher__hint" }, "Database"), pick) : "");
 
   document.getElementById("crumb").replaceChildren(...crumbs.flatMap(([text, href], i) => [
     i ? h("span", { class: "top__sep" }, "/") : null,
@@ -384,7 +391,7 @@ function loginPage() {
   show(h("div", { class: "login" },
     h("div", { class: "brand brand--big" }, h("img", { src: "mark.svg", alt: "", width: 34, height: 34 }), "lumida"),
     form,
-    h("p", { class: "login__foot" }, icon("lock", 13), " Runs on your machines · nothing leaves")));
+    h("p", { class: "login__foot" }, icon("lock", 13), " Runs on your machines. Nothing leaves them.")));
   email.focus();
 }
 
@@ -429,30 +436,28 @@ async function overviewPage() {
   const failed = sources.filter((x) => x.last_run?.status === "failed");
 
   const healthTile = h("a", { class: "kpi kpi--glow", href: "#/databases" },
-    h("div", { class: "kpi__top" }, h("span", { class: "kicker" }, "Overall health"),
-      overall === null ? null : badge(overall >= 85 ? "healthy" : overall >= 60 ? "needs attention" : "unhealthy", "badge--soft")),
-    h("div", { class: "kpi__value" }, overall === null ? "—" : Math.round(overall), h("small", {}, " / 100")),
-    h("p", { class: "kpi__note" }, `Average of ${plural(scored.length, "database")} with a score`),
+    h("div", { class: "kpi__top" }, h("span", { class: "kicker" }, "Health")),
+    h("div", { class: "kpi__value" }, overall === null ? "—" : Math.round(overall), h("small", {}, "/100")),
+    h("p", { class: "kpi__note" }, overall === null ? "After the first run" : overall >= 85 ? "Healthy" : overall >= 60 ? "Needs attention" : "Unhealthy"),
     fleet.length > 1 ? sparkline(fleet, { width: 240, height: 40, band: false }).svg : null);
   const sevBar = h("div", { class: "sevbar" }, SEVERITIES.filter((sev) => bySev[sev]).map((sev) =>
     h("span", { style: `flex:${bySev[sev]};background:${SEV_COLOR[sev]}`, title: `${bySev[sev]} ${sev}` })));
   const problemsTile = h("a", { class: "kpi", href: "#/problems" },
-    h("div", { class: "kpi__top" }, h("span", { class: "kicker" }, "Open problems"),
-      delta > 0 ? badge(`+${delta} since last run`, "badge--hot") : delta < 0 ? badge(`${delta} since last run`, "badge--good") : null),
+    h("div", { class: "kpi__top" }, h("span", { class: "kicker" }, "Open problems")),
     h("div", { class: "kpi__value" }, open),
-    h("p", { class: "kpi__note" }, `Across ${plural(sources.reduce((a, x) => a + x.tables, 0), "table")} watched`),
+    h("p", { class: "kpi__note" }, `In ${plural(sources.reduce((a, x) => a + x.tables, 0), "table")} watched`),
     open ? sevBar : null,
     h("div", { class: "kpi__legend" }, SEVERITIES.filter((sev) => bySev[sev]).map((sev) => h("span", {}, `${bySev[sev]} ${sev}`))));
   const reviewTarget = sources.find((x) => details.find((d) => d.src === x && (d.rules || d.links)));
   const reviewTile = h("a", { class: "kpi", href: reviewTarget ? `#/s/${enc(reviewTarget.name)}/${details.find((d) => d.src === reviewTarget).rules ? "rules" : "relationships"}` : "#/problems" },
     h("div", { class: "kpi__top" }, h("span", { class: "kicker" }, "Awaiting review")),
     h("div", { class: "kpi__value" }, proposedRules + proposedLinks),
-    h("p", { class: "kpi__note" }, `${plural(proposedRules, "rule")} · ${plural(proposedLinks, "link")} proposed`),
-    h("span", { class: "kpi__cta" }, proposedRules + proposedLinks ? "Review →" : "Nothing waiting"));
+    h("p", { class: "kpi__note" }, `${plural(proposedRules, "rule")} and ${plural(proposedLinks, "link")} proposed`),
+    h("span", { class: "kpi__cta" }, proposedRules + proposedLinks ? "Review them" : "Nothing waiting"));
   const runsTile = h("a", { class: "kpi", href: failed[0] ? `#/s/${enc(failed[0].name)}/runs` : "#/databases" },
-    h("div", { class: "kpi__top" }, h("span", { class: "kicker" }, "Runs today")),
-    h("div", { class: "kpi__value" }, ranToday.filter((x) => x.last_run.status === "succeeded").length, h("small", {}, ` / ${sources.length}`)),
-    h("p", { class: "kpi__note" }, "succeeded"),
+    h("div", { class: "kpi__top" }, h("span", { class: "kicker" }, "Ran today")),
+    h("div", { class: "kpi__value" }, ranToday.filter((x) => x.last_run.status === "succeeded").length, h("small", {}, `/${sources.length}`)),
+    h("p", { class: "kpi__note" }, "Databases checked without errors"),
     failed.length ? h("p", { class: "kpi__warn" }, `${failed.map((x) => x.name).join(", ")} failed`) : null);
 
   // charts
@@ -490,20 +495,40 @@ async function overviewPage() {
       top ? h("a", { href: `#/f/${top.id}`, class: "mono small" }, top.title) : h("span", { class: "muted small" }, "—")];
   });
 
+  // The briefing: one sentence that says how things stand, then what changed and what waits.
+  const urgent = (bySev.critical || 0) + (bySev.high || 0);
+  const hour = new Date().getHours();
+  const hello = hour < 5 ? "Working late" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const first = (me.name || "").trim().split(/\s+/)[0];
+  const title = !open ? (sources.length === 1 ? "Your database looks right." : `All ${sources.length} databases look right.`)
+    : urgent ? `${plural(urgent, "problem")} ${urgent === 1 ? "needs" : "need"} you today.`
+      : `${plural(open, "small problem")} to look at when you have time.`;
+  const changed = delta > 0 ? `${delta} more open than after the last run.` : delta < 0 ? `${-delta} fewer open than after the last run.`
+    : open ? "No change since the last run." : "";
+  const ran = failed.length ? `${failed.map((x) => x.name).join(" and ")} failed to run.`
+    : ranToday.length === sources.length ? (sources.length === 1 ? "It ran today." : `All ${sources.length} ran today.`)
+      : !ranToday.length ? (sources.length === 1 ? `The last run was ${sources[0].last_run ? `on ${date(sources[0].last_run.started_at)}` : "never"}.` : `None of the ${sources.length} ran today.`)
+        : `${ranToday.length} of ${sources.length} ran today.`;
+  const waiting = proposedRules + proposedLinks ? `${plural(proposedRules + proposedLinks, "proposal")} ${proposedRules + proposedLinks === 1 ? "waits" : "wait"} for review.` : "";
+  const brief = h("section", { class: "brief" },
+    h("p", { class: "brief__hello" }, first ? `${hello}, ${first}.` : `${hello}.`),
+    h("h1", { class: "brief__title" }, title),
+    h("p", { class: "brief__lead" }, [changed, ran, waiting].filter(Boolean).join(" ")),
+    can("admin") ? h("a", { class: "brief__add", href: "#/databases/add" }, "Add a database") : null);
+
   const feed = findings.slice(0, 6).map((f) => problemRow(f));
   show(
-    heading("All databases", { kicker: h("span", { class: "live" }, h("i"), `${plural(sources.length, "database")} watched`),
-      lead: "What's wrong right now, what changed since the last run, and what waits for a person.",
-      actions: can("admin") ? [h("a", { class: "btn", href: "#/databases/add" }, "+ Add a database")] : [] }),
+    brief,
     h("div", { class: "kpis" }, healthTile, problemsTile, reviewTile, runsTile),
+    panel("What needs you", open ? `The most severe of ${plural(open, "open problem")}` : null,
+      feed.length ? h("div", { class: "feed" }, feed) : h("div", { class: "empty" }, "Nothing needs you. Every check passed on the last run."),
+      feed.length && open > feed.length ? h("a", { class: "panel__more", href: "#/problems" }, `See all ${open}`) : null),
     h("div", { class: "grid2" },
-      panel("Health by database", "0–100, from the last run", healthBars, bandLegend),
-      panel("Health over time", "Each run, last 30 days", seriesLegend, lineChart(series, { label: "health over time", yMin: scoreFloor(series.flatMap((x) => x.points.map((p) => p.y))) }))),
+      panel("Health by database", "Out of 100, from the last run", healthBars, bandLegend),
+      panel("Health over time", "Each run in the last 30 days", seriesLegend, lineChart(series, { label: "health over time", yMin: scoreFloor(series.flatMap((x) => x.points.map((p) => p.y))) }))),
     panel("Open problems by kind", `${plural(open, "open problem")} across ${plural(sources.length, "database")}`, taxonomy),
     panel("Worst tables", "Lowest health first",
-      table(["Database", "Table", "Score", "Problems", "Top problem"], worstRows, "Every table is at 100.")),
-    panel("Latest problems", "Most severe first", feed.length ? h("div", { class: "feed" }, feed) : h("div", { class: "empty" }, "No open problems."),
-      feed.length ? h("a", { class: "panel__more", href: "#/problems" }, `See all ${open} →`) : null));
+      table(["Database", "Table", "Score", "Problems", "Top problem"], worstRows, "Every table is at 100.")));
 }
 
 function welcome() {
@@ -520,9 +545,9 @@ function problemRow(f) {
   return h("a", { class: "feed__row", href: `#/f/${f.id}` },
     sevBadge(f.severity),
     h("div", { class: "feed__text" }, h("strong", {}, f.title),
-      h("span", { class: "mono muted small" }, [f.source, f.table ? (f.column ? `${f.table}.${f.column}` : f.table) : null,
-        ago(f.last_detected_at), f.status].filter(Boolean).join(" · "))),
-    h("span", { class: "btn btn--small" }, "Investigate"));
+      h("span", { class: "feed__where" }, f.table ? h("code", {}, [f.table, f.column].filter(Boolean).join(".")) : null,
+        h("span", {}, `In ${f.source}`), h("span", {}, `Seen ${ago(f.last_detected_at)}`))),
+    h("span", { class: "feed__go" }, "Investigate"));
 }
 
 // --- databases ---------------------------------------------------------------------------
@@ -549,7 +574,7 @@ async function databasesPage(adding) {
   });
   const content = [
     heading("Databases", { kicker: h("span", { class: "live" }, h("i"), "read-only"),
-      lead: `${plural(sources.length, "database")} · ${plural(total, "table")} watched · nothing leaves this network`,
+      lead: `${plural(sources.length, "database")} and ${plural(total, "table")} watched. Nothing leaves this network.`,
       actions: can("admin") ? [h("a", { class: "btn btn--primary", href: "#/databases/add" }, "+ Add a database")] : [] }),
     h("div", { class: "row pills" }, badge(`${active} scheduled`, "badge--soft"), paused ? badge(`${paused} paused`, "badge--soft") : null),
     panel(null, null, table(["Database", "Kind", "Health", "Tables", "Open", "Schedule", "Last run"], rows,
@@ -672,7 +697,7 @@ async function sourcePage(name, tab, query) {
   await loadSources();
   const source = await api(`/sources/${enc(name)}`);
   remember(source.name);
-  const section = ["rules", "relationships", "questions", "runs"].includes(tab) ? tab : "databases";
+  const section = ["rules", "relationships", "questions", "runs"].includes(tab) ? tab : "source";
   const status = h("span", { class: "small" });
   const runControls = can("reviewer") ? jobButton(source.name, "run", "Run now", { line: status, iconName: "play" }) : [];
   frame(section, [["Databases", "#/databases"], [source.name, `#/s/${enc(source.name)}`],
@@ -705,7 +730,7 @@ async function sourcePage(name, tab, query) {
         source.disabled ? badge("paused", "badge--soft") : null,
         !source.baseline_done ? badge("learning: first run", "badge--soft") : null),
       h("ul", { class: "facts" },
-        h("li", {}, run ? `Last run ${when(run.started_at)} · ${run.status}` : "Not run yet"),
+        h("li", {}, run ? `Last run ${when(run.started_at)}, ${run.status}` : "Not run yet"),
         run?.finished_at ? h("li", {}, `Took ${duration(run.started_at, run.finished_at)}`) : null,
         h("li", {}, `${plural(source.tables, "table")} watched`),
         h("li", {}, source.run_at ? `Runs daily at ${source.run_at} (${source.timezone})` : "No nightly schedule"))),
@@ -794,7 +819,7 @@ async function problemsPage(query) {
   const only = query.get("db") ? sources.filter((x) => x.name === query.get("db")) : sources;
   const body = await problemsView(only, query, "#/problems");
   const open = sum(Object.fromEntries(only.map((x) => [x.name, sum(x.open_findings)])));
-  show(heading("Problems", { kicker: `${plural(open, "open problem")} · ${plural(only.length, "database")}`,
+  show(heading("Problems", { kicker: `${plural(open, "open problem")} in ${plural(only.length, "database")}`,
     lead: "Everything Lumida found, most severe first. Confirm what's real; reject what isn't, and Lumida remembers." }), body);
 }
 
@@ -899,6 +924,13 @@ const FINDING_ACTIONS = {
   resolved: [["reopen", "Reopen"]],
 };
 
+// A number from the evidence, as a person would write it: shares and confidences as percentages.
+function evidenceNumber(key, value) {
+  if (Number.isInteger(value)) return value.toLocaleString();
+  if (/confidence|ratio|share|fraction|rate/.test(key) && value >= 0 && value <= 1) return `${Number((value * 100).toPrecision(3))}%`;
+  return Number(value.toPrecision(4)).toLocaleString();
+}
+
 // Split evidence into numbers to show big, SQL to show as code, ID lists, and the rest.
 function evidenceParts(evidence) {
   const numbers = [];
@@ -937,14 +969,16 @@ async function findingPage(id) {
   const evidence = panel("Evidence", "Measured inside your database; only numbers and row IDs leave it",
     h("p", {}, f.description),
     ev.numbers.length ? h("div", { class: "numbers" }, ev.numbers.map(([k, v]) => h("div", { class: "number" },
-      h("span", { class: "kicker" }, k), h("b", { class: "mono" }, Number.isInteger(v) ? v.toLocaleString() : v.toPrecision(4))))) : null,
+      h("span", { class: "kicker" }, sentence(k)), h("b", { class: "mono" }, evidenceNumber(k, v))))) : null,
     ev.sql.map(([k, v]) => h("div", { class: "stack" }, h("div", { class: "row between" }, h("span", { class: "kicker" }, k),
       h("button", { class: "btn btn--small", type: "button", onclick: async () => {
         try { await navigator.clipboard.writeText(v); toast("Copied"); } catch { toast("Select the text and copy it", true); }
       } }, "Copy SQL")), h("pre", { class: "code" }, v))),
     ev.ids.map(([k, v]) => h("div", { class: "stack" }, h("span", { class: "kicker" }, `${k} (${v.length}${v.length >= 20 ? "+" : ""})`),
       h("div", { class: "ids" }, v.slice(0, 40).map((x) => h("code", {}, String(x)))))),
-    Object.keys(ev.rest).length ? h("details", { class: "box" }, h("summary", {}, "All details"), h("pre", { class: "code" }, JSON.stringify(ev.rest, null, 2))) : null);
+    Object.keys(ev.rest).length ? h("details", { class: "box" }, h("summary", {}, "All details"),
+      h("dl", { class: "details-list" }, Object.entries(ev.rest).map(([k, v]) => h("div", {}, h("dt", {}, sentence(k.replaceAll("_", " "))),
+        h("dd", {}, v !== null && typeof v === "object" ? h("pre", { class: "code" }, JSON.stringify(v, null, 2)) : String(v).replaceAll("_", " ")))))) : null);
 
   const e = f.explanation;
   const explanation = e ? h("section", { class: "panel ai" },
@@ -973,14 +1007,14 @@ async function findingPage(id) {
 
   const history = panel("History", plural(f.history.length, "event"),
     h("ol", { class: "timeline" }, f.history.map((ev2) => h("li", {},
-      h("div", { class: "row between" }, h("strong", {}, ev2.from_status ? `${ev2.from_status} → ${ev2.to_status}` : `found (${ev2.to_status})`),
+      h("div", { class: "row between" }, h("strong", {}, ev2.from_status ? `${sentence(ev2.from_status)} to ${ev2.to_status}` : `Found, ${ev2.to_status}`),
         h("span", { class: "mono small muted" }, when(ev2.at))),
-      h("div", { class: "small muted" }, ev2.by, ev2.note ? ` · “${ev2.note}”` : "")))));
+      h("div", { class: "small muted" }, ev2.by, ev2.note ? `: “${ev2.note}”` : "")))));
 
   show(
     h("div", { class: "fhead" },
       h("div", { class: "row" }, sevBadge(f.severity), badge(CATEGORY[f.category] || f.category, "badge--soft"), stBadge(f.status),
-        h("span", { class: "mono small muted" }, `first seen ${when(f.first_detected_at)} · last seen ${ago(f.last_detected_at)}`)),
+        h("span", { class: "mono small muted" }, `First seen ${when(f.first_detected_at)}, last seen ${ago(f.last_detected_at)}`)),
       h("h1", {}, f.title),
       h("div", { class: "row" }, h("a", { class: "chip", href: `#/s/${enc(f.source)}` }, icon("database", 12), f.source),
         f.table ? h("span", { class: "chip mono" }, f.column ? `${f.table}.${f.column}` : f.table) : null,
@@ -1119,6 +1153,33 @@ async function settingsTab(source) {
     h("p", { class: "muted small" }, "Connection: ", h("code", {}, source.connection_ref || "—"), " (in the server's .env)."),
     h("div", {}, h("button", { class: "btn btn--primary", type: "submit" }, "Save")));
 
+  // Alerts: one of the webhook settings in the server's .env, or the default.
+  const KIND_NAMES = { slack: "Slack", teams: "Microsoft Teams", "teams-connector": "Microsoft Teams",
+    discord: "Discord", "google-chat": "Google Chat", webhook: "webhook" };
+  const hooks = await api("/webhooks").catch(() => []);
+  const current = source.alert_webhook_ref || "";
+  const options = [["", "Default (LUMIDA_ALERT_WEBHOOK_URL, else none)"],
+    ...hooks.map((w) => [w.name, `${w.name} (${KIND_NAMES[w.kind] || w.kind})`])];
+  if (current && !hooks.some((w) => w.name === current)) options.push([current, `${current} (not in .env)`]);
+  const hook = select("alert-webhook", options, current);
+  hook.id = "set-alerts";
+  const alerts = h("form", { class: "panel stack", onsubmit: (event) => {
+    event.preventDefault();
+    act(event.submitter, () => api(`/sources/${enc(source.name)}`, { method: "PATCH",
+      body: { alert_webhook_ref: hook.value || null } }), "Saved");
+  } },
+    h("h2", {}, "Alerts"),
+    h("p", { class: "muted small" }, "New problems are sent once a night, in one message, to Slack, Microsoft Teams, Discord, Google Chat or any https webhook. Now: ", h("strong", {}, source.alerts_to), "."),
+    field("set-alerts", "Send this database's alerts to", hook,
+      "Add a webhook URL under a name of your own in the server's .env, restart Lumida, then pick it here."),
+    h("div", { class: "row" },
+      h("button", { class: "btn btn--primary", type: "submit" }, "Save"),
+      h("button", { type: "button", class: "btn", onclick: (event) => act(event.currentTarget,
+        () => api(`/sources/${enc(source.name)}/alerts/test`, { method: "POST" }).then((r) => {
+          if (!r.sent) throw new Error(`Test alert to ${r.to} failed: ${r.error}`);
+          return r;
+        }), (r) => `Test alert sent to ${r.to}`) }, "Send a test alert")));
+
   const pause = h("button", { type: "button", class: "btn", onclick: () => act(pause,
     () => api(`/sources/${enc(source.name)}`, { method: "PATCH", body: { paused: !source.disabled } }),
     source.disabled ? "Nightly runs resumed" : "Paused: no nightly runs until you resume") },
@@ -1139,7 +1200,7 @@ async function settingsTab(source) {
   } }, "Remove");
 
   return h("div", { class: "grid2" },
-    save,
+    h("div", { class: "stack-lg" }, save, alerts),
     h("div", { class: "stack-lg" },
       h("section", { class: "panel stack" }, h("h2", {}, "Pause"),
         h("p", { class: "muted small" }, source.disabled
@@ -1205,7 +1266,7 @@ async function auditPage(query) {
     ["rule", "Rules"], ["relationship", "Relationships"], ["question", "Answers"], ["user", "People"], ["key", "API keys"]],
   action, (e) => go({ action: e.target.value }));
   const rows = events.map((e) => [h("span", { class: "small mono" }, when(e.at)), e.actor, h("code", {}, e.action),
-    h("span", { class: "small muted" }, Object.entries(e.details).map(([k, v]) => `${k}: ${v}`).join(" · "))]);
+    h("span", { class: "small muted" }, Object.entries(e.details).map(([k, v]) => `${k}: ${v}`).join(", "))]);
   show(heading("Audit log", { kicker: "Who did what, when", lead: "Every login, review and change, kept in Lumida's own database.", actions: [filter] }),
     panel(null, null, table(["When", "Who", "What", "Details"], rows, "Nothing recorded yet."),
       h("div", { class: "pager" }, h("span", {}),
@@ -1220,10 +1281,11 @@ async function mePage() {
   const keys = await api("/auth/keys");
   const currentPw = h("input", { id: "pw-current", type: "password", autocomplete: "current-password", required: true });
   const fresh = h("input", { id: "pw-new", type: "password", autocomplete: "new-password", minlength: 12, required: true });
+  const stopKeys = h("input", { type: "checkbox" });
   const passwordForm = h("form", { class: "panel stack", onsubmit: async (event) => {
     event.preventDefault();
     try {
-      await api("/auth/password", { method: "POST", body: { current_password: currentPw.value, new_password: fresh.value } });
+      await api("/auth/password", { method: "POST", body: { current_password: currentPw.value, new_password: fresh.value, keep_api_keys: !stopKeys.checked } });
       toast("Password changed. Please log in again.");
       me = null;
       location.hash = "#/login";
@@ -1234,8 +1296,16 @@ async function mePage() {
     h("h2", {}, "Change password"),
     field("pw-current", "Current password", currentPw),
     field("pw-new", "New password (12+ characters)", fresh),
+    h("label", { class: "check" }, stopKeys, h("span", {}, "Also stop my API keys")),
     h("div", {}, h("button", { class: "btn btn--primary", type: "submit" }, "Change password")));
   const label = h("input", { "aria-label": "key label", placeholder: "e.g. jira sync", maxlength: 200 });
+  if (!about) about = await api("/about").catch(() => ({ ai_enabled: false }));
+  const needsPassword = Boolean(about.key_needs_password);
+  const maxDays = Number(about.key_max_days) || 0;
+  const keyPassword = h("input", { type: "password", "aria-label": "your password", placeholder: "your password", autocomplete: "current-password" });
+  const dayChoices = [["", "Until revoked"], ["30", "30 days"], ["90", "90 days"], ["180", "180 days"], ["365", "1 year"]]
+    .filter(([d]) => (maxDays ? d && Number(d) <= maxDays : true));
+  const keyDays = select("key-days", dayChoices.length ? dayChoices : [[String(maxDays), `${maxDays} days`]], dayChoices.length ? dayChoices[0][0] : String(maxDays));
   const made = h("div");
   if (newKey) {
     made.append(h("div", { class: "stack" },
@@ -1246,22 +1316,27 @@ async function mePage() {
   }
   const create = h("button", { type: "button", class: "btn btn--primary btn--small", onclick: async () => {
     if (!label.value.trim()) { toast("Give the key a name first", true); return; }
+    if (needsPassword && !keyPassword.value) { toast("Enter your password to create a key", true); return; }
+    const body = { label: label.value };
+    if (keyDays.value) body.days = Number(keyDays.value);
+    if (needsPassword) body.password = keyPassword.value;
     try {
-      newKey = (await api("/auth/keys", { method: "POST", body: { label: label.value } })).key;
+      newKey = (await api("/auth/keys", { method: "POST", body })).key;
       await mePage();
     } catch (err) { toast(err.message, true); }
   } }, "Create key");
   const rows = keys.map((k) => {
     const revoke = h("button", { type: "button", class: "btn btn--small btn--danger", onclick: () => act(revoke,
       () => api(`/auth/keys/${k.id}`, { method: "DELETE" }), "Key revoked") }, "Revoke");
-    return [k.label, h("span", { class: "mono small" }, when(k.created_at)), h("span", { class: "mono small" }, when(k.last_used_at)), revoke];
+    return [k.label, h("span", { class: "mono small" }, when(k.created_at)), h("span", { class: "mono small" }, when(k.last_used_at)),
+      h("span", { class: "mono small" }, k.expires_at ? when(k.expires_at) : "never"), revoke];
   });
   show(heading("My account", { kicker: me.role, lead: me.email }),
     h("div", { class: "grid-side" },
       h("section", { class: "panel stack" }, h("h2", {}, "API keys"),
-        h("p", { class: "muted small" }, "For scripts: a key acts as you, with your role, until you revoke it."),
-        h("div", { class: "row" }, label, create), made,
-        table(["Name", "Created", "Last used", ""], rows, "No keys.")),
+        h("p", { class: "muted small" }, "For scripts: a key acts as you, with your role, until you revoke it or it expires."),
+        h("div", { class: "row" }, label, keyDays), h("div", { class: "row" }, needsPassword ? keyPassword : null, create), made,
+        table(["Name", "Created", "Last used", "Expires", ""], rows, "No keys.")),
       passwordForm));
 }
 

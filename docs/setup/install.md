@@ -26,11 +26,12 @@ Edit `.env`:
   ```
   SHOP_DB_URL=postgresql+psycopg://lumida_readonly:<password>@db-host:5432/shop
   ```
-- Optional: a Slack webhook (`SLACK_DATA_ALERTS=https://hooks.slack.com/...`).
+  Across a network, add `?sslmode=require` (always encrypted) or `?sslmode=verify-full` (also checks the server's certificate). Other databases: [`databases.md`](databases.md).
+- Optional: **where alerts go**, a webhook URL from Slack, Microsoft Teams (Workflows), Discord, Google Chat or any https endpoint. `LUMIDA_ALERT_WEBHOOK_URL=...` is the default for every database; for a channel per database, add more under names of your own (`SLACK_DATA_ALERTS=https://hooks.slack.com/...`).
 - Optional: **AI features with your own provider and key** (section 11).
 - Optional: `LUMIDA_VERSION=0.4.0` to pin a version instead of `latest`.
 
-`.env` holds secrets. Keep it on the server, out of version control.
+`.env` holds secrets. Keep it on the server, out of version control, readable by you only (`chmod 600 .env`; Lumida writes it that way itself and warns at start if others can read it).
 
 ## 3. Start
 ```bash
@@ -44,6 +45,7 @@ The first start downloads the Lumida image. Both services should show **healthy*
 ```bash
 docker compose exec lumida lumida source add shop --connection-ref SHOP_DB_URL --run-at 03:00 --timezone Europe/Berlin
 docker compose exec lumida lumida source alerts shop --webhook-ref SLACK_DATA_ALERTS
+docker compose exec lumida lumida source alerts shop --test     # sends a test message now
 ```
 - `--run-at` / `--timezone` choose when it runs each night (default 03:00 UTC). Change them later with `lumida source schedule shop --run-at 02:30`, or stop scheduling with `--off`.
 - A new database waits for its first scheduled time. To see results right away, run it once by hand:
@@ -51,6 +53,7 @@ docker compose exec lumida lumida source alerts shop --webhook-ref SLACK_DATA_AL
   docker compose exec lumida lumida run shop
   docker compose exec lumida lumida findings shop
   ```
+- Alerts can also be set in the browser: the database's *Settings* tab lists the webhook settings in `.env` and has a *Send a test alert* button. The message is shaped for the service the URL belongs to (Slack, Teams, Discord, Google Chat; anything else gets plain JSON: `{"title", "lines", "text"}`).
 - The first run records what's already wrong without alerting ("quiet baseline"). Alerts start with the next run.
 
 ## 5. Day to day
@@ -70,7 +73,7 @@ Open the **web app at http://127.0.0.1:8000/**. The first time, it asks you to c
 ```bash
 docker compose logs lumida | findstr "Setup code"        # macOS/Linux: | grep "Setup code"
 ```
-(Or in the terminal: `docker compose exec -it lumida lumida user add you@company.com --role admin`.) Then log in. Admins add colleagues under *People* (or with `lumida user add`). The API's interactive docs are at http://127.0.0.1:8000/api/docs.
+(Or in the terminal: `docker compose exec -it lumida lumida user add you@company.com --role admin`.) Then log in. Admins add colleagues under *People* (or with `lumida user add`). The API's interactive docs are at http://127.0.0.1:8000/api/docs (`LUMIDA_API_DOCS=false` turns them off; the page loads Swagger's script from a CDN).
 
 | Role | May |
 |---|---|
@@ -82,7 +85,14 @@ For scripts, make a personal API key (`POST /auth/keys`) and send it as `Authori
 ```bash
 curl -H "Authorization: Bearer <key>" http://127.0.0.1:8000/api/v1/sources
 ```
-Logins last 12 hours. After 5 wrong passwords an account is locked for 15 minutes; an admin's password reset (`lumida user password EMAIL`) unlocks it. The API is published on this machine only; to reach it from other machines, put your own reverse proxy with TLS in front of it. Details: [`api.md`](../design/api.md), [`accounts.md`](../design/accounts.md).
+Logins last 12 hours. After 5 wrong passwords an account is locked for 15 minutes; an admin's password reset (`lumida user password EMAIL`) unlocks it. The API is published on this machine only; to reach it from other machines, put your own reverse proxy with TLS in front of it and tell Lumida where it is:
+```bash
+LUMIDA_PUBLIC_URL=https://lumida.example.com   # the address people open
+LUMIDA_TRUSTED_PROXIES=172.18.0.1              # the proxy's address, as Lumida sees it
+```
+With `LUMIDA_PUBLIC_URL` (or `LUMIDA_ALLOWED_HOSTS`) set, Lumida answers only to the host names it knows (127.0.0.1, localhost, IP addresses, the public URL's host and `LUMIDA_ALLOWED_HOSTS`), so a web page can't reach it by pointing its own domain at this machine (DNS rebinding). We recommend it once Lumida is reachable by name. If the browser then shows *Lumida doesn't answer to this address*, add the name you used to `LUMIDA_ALLOWED_HOSTS`. Without either setting Lumida answers to any name, as it always has.
+
+API keys work until revoked; you can give one an end date when you make it. Stricter sites can set `LUMIDA_API_KEY_MAX_DAYS=90` (every key ends within 90 days) and `LUMIDA_API_KEY_NEEDS_PASSWORD=true` (the password is asked again before a key is made). Details: [`api.md`](../design/api.md), [`accounts.md`](../design/accounts.md).
 
 ## 7. Upgrade
 ```bash

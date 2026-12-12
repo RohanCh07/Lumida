@@ -37,6 +37,8 @@ SHOP_DB_URL=postgresql+psycopg://readonly_user:<password>@db-host:5432/shop
 
 Every problem comes with real numbers and the IDs of the rows involved. Confirm or dismiss it, and Lumida remembers.
 
+Alerts go to Slack, Microsoft Teams, Discord, Google Chat or any webhook, one default or one per database.
+
 ## How it stays safe
 - **Read-only:** a read-only login, read-only transactions, timeouts on every query. It never writes to your databases.
 - **Counted in place:** the counting happens inside your database. Only counts, statistics and row IDs come back.

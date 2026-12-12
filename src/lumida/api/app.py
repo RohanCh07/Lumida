@@ -5,7 +5,10 @@
   Scripts use personal API keys (``/api/v1/auth/keys``). Roles: viewer, reviewer, admin.
 - The web app (Stage 4.4) is served from the same address: ``/`` (files in ``lumida/web``).
 - Runs inside ``lumida serve`` (one container), or alone with ``lumida api``.
-- Interactive docs at ``/api/docs``, the machine-readable description at ``/api/openapi.json``.
+- Interactive docs at ``/api/docs``, the machine-readable description at ``/api/openapi.json``
+  (``LUMIDA_API_DOCS=false`` turns both off).
+- With ``LUMIDA_PUBLIC_URL`` or ``LUMIDA_ALLOWED_HOSTS`` set, answers only to known host
+  names, see ``web_security.py``.
 """
 
 import logging
@@ -15,16 +18,18 @@ from pathlib import Path
 
 import uvicorn
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 from sqlalchemy import Engine
 
 from lumida import __version__
-from lumida.accounts.passwords import WeakPasswordError
+from lumida.accounts.passwords import PasswordCheckBusyError, WeakPasswordError
 from lumida.accounts.store import AccountError, AccountNotFoundError, AuthPolicy
 from lumida.api import account_routes, onboarding_routes, routes, setup_routes
+from lumida.api.limits import LoginLimits
 from lumida.api.views import NotFoundError
+from lumida.api.web_security import BAD_HOST_MESSAGE, HSTS, LOCAL_ONLY, WebSecurity
 from lumida.context.questions import AnswerError
 from lumida.context.store import ContextError
 from lumida.detection.recording import InvalidTransitionError
@@ -61,16 +66,22 @@ def create_app(
     *,
     ai_enabled: bool = False,
     setup: SetupState | None = None,
+    web: WebSecurity | None = None,
 ) -> FastAPI:
+    web = web or WebSecurity()
     app = FastAPI(
         title="Lumida API",
         version=__version__,
-        docs_url="/api/docs",
+        docs_url="/api/docs" if web.api_docs else None,
         redoc_url=None,
-        openapi_url="/api/openapi.json",
+        openapi_url="/api/openapi.json" if web.api_docs else None,
     )
+    app.state.web = web
     app.state.engine = engine
     app.state.policy = policy or AuthPolicy()
+    app.state.login_limits = LoginLimits(
+        app.state.policy.attempts_per_minute, app.state.policy.attempts_per_hour
+    )
     app.state.ai_enabled = ai_enabled  # whether to offer "propose rules" / "explain"
     # First admin from the browser, while nobody can log in yet (0.4.1).
     app.state.setup = setup or SetupState(code=None, engine=engine)
@@ -79,12 +90,17 @@ def create_app(
     app.include_router(routes.router)
     app.include_router(onboarding_routes.router)
     app.middleware("http")(_security_headers)
+    app.middleware("http")(_known_hosts_only)  # added last, so it runs first
     # Last: everything that isn't the API is the web app's own files.
     app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
 
     for errors, code in ((NOT_FOUND, 404), (CONFLICT, 409), (INVALID, 422)):
         for error in errors:
             app.add_exception_handler(error, _reply(code))
+
+    @app.exception_handler(PasswordCheckBusyError)
+    def busy(_request: Request, exc: PasswordCheckBusyError) -> JSONResponse:
+        return JSONResponse({"detail": str(exc)}, status_code=429, headers={"Retry-After": "5"})
 
     @app.exception_handler(ValidationError)
     def invalid(_request: Request, exc: ValidationError) -> JSONResponse:
@@ -99,6 +115,8 @@ async def _security_headers(
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "no-referrer")
+    if _web(request).https:
+        response.headers.setdefault("Strict-Transport-Security", HSTS)
     if not request.url.path.startswith("/api/"):
         # The web app runs only its own files: no inline scripts, nothing from elsewhere,
         # never inside another site's frame.
@@ -108,6 +126,22 @@ async def _security_headers(
         # answers 304), so after an upgrade it never mixes a new page with an old script.
         response.headers.setdefault("Cache-Control", "no-cache")
     return response
+
+
+async def _known_hosts_only(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    host = request.headers.get("host")
+    if _web(request).allows(host):
+        return await call_next(request)
+    log.warning("refused a request for host %r; see LUMIDA_ALLOWED_HOSTS", (host or "")[:100])
+    return PlainTextResponse(BAD_HOST_MESSAGE, status_code=400,
+                             headers={"X-Content-Type-Options": "nosniff"})  # fmt: skip
+
+
+def _web(request: Request) -> WebSecurity:
+    web = getattr(request.app.state, "web", None)
+    return web if isinstance(web, WebSecurity) else WebSecurity()
 
 
 def _reply(code: int) -> Callable[[Request, Exception], JSONResponse]:
@@ -132,15 +166,31 @@ def create_setup_app(state: SetupState) -> FastAPI:
                   openapi_url=None)  # fmt: skip
     app.state.setup = state
     app.state.setup_mode = True
+    app.state.web = LOCAL_ONLY  # setup is only ever reachable from this machine
     app.include_router(setup_routes.router)
     app.middleware("http")(_security_headers)
+    app.middleware("http")(_known_hosts_only)
     app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
     return app
 
 
-def api_server(app: FastAPI, host: str, port: int) -> uvicorn.Server:
-    """A uvicorn server that logs through our own logging setup (JSON in the image)."""
-    config = uvicorn.Config(app, host=host, port=port, log_config=None, access_log=True)
+def api_server(
+    app: FastAPI, host: str, port: int, *, trusted_proxies: str | None = None
+) -> uvicorn.Server:
+    """A uvicorn server that logs through our own logging setup (JSON in the image).
+
+    ``trusted_proxies`` (``LUMIDA_TRUSTED_PROXIES``): addresses of the reverse proxy whose
+    X-Forwarded-For/-Proto to believe, so logs and login limits see the real client and
+    HTTPS is recognised. Uvicorn's own default believes only 127.0.0.1."""
+    config = uvicorn.Config(
+        app,
+        host=host,
+        port=port,
+        log_config=None,
+        access_log=True,
+        proxy_headers=True,
+        forwarded_allow_ips=trusted_proxies or None,  # None: uvicorn's default, 127.0.0.1
+    )
     return uvicorn.Server(config)
 
 

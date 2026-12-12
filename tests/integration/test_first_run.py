@@ -25,13 +25,13 @@ def test_setup_mode_with_an_existing_postgres(
 ) -> None:
     monkeypatch.setattr(first_run, "ENV_FILE", tmp_path / ".env")
     for module in (first_run, setup_routes):  # pretend Docker isn't running
-        monkeypatch.setattr(module, "docker_available", lambda: False)
+        monkeypatch.setattr(module, "docker_available", lambda **_: False)
     server = make_url(make_database())  # only for its host, port, user and password
     existing = {"host": server.host, "port": server.port, "database": "lumida_fresh",
                 "user": server.username, "password": server.password}  # fmt: skip
     state = SetupState(code="1234-5678")
     code = {"X-Lumida-Setup-Code": "1234-5678"}
-    with TestClient(create_setup_app(state)) as client:
+    with TestClient(create_setup_app(state), base_url="http://127.0.0.1:8000") as client:
         status = client.get("/api/setup/status").json()
         assert status == {"ready": False, "needs_memory": True, "needs_admin": True,
                           "setup_mode": True, "docker": False}  # fmt: skip

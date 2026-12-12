@@ -10,6 +10,7 @@ from sqlalchemy import create_engine
 from lumida.accounts.passwords import WeakPasswordError, hash_password, verify_password
 from lumida.accounts.store import AccountError, Principal, normalize_email
 from lumida.api.app import create_app
+from lumida.api.limits import LoginLimits, SlidingWindowLimiter
 from lumida.graph.models import Role
 
 
@@ -41,7 +42,7 @@ def test_every_endpoint_needs_a_login(client: TestClient, method: str, path: str
 
 
 def test_the_endpoints(client: TestClient) -> None:
-    schema = client.get("/api/openapi.json").json()  # the description itself is public
+    schema = client.app.openapi()  # type: ignore[attr-defined]
     routes = {(m.upper(), p) for p, ops in schema["paths"].items() for m in ops}
     assert routes == {
         ("POST", "/api/v1/auth/login"),
@@ -74,6 +75,7 @@ def test_the_endpoints(client: TestClient) -> None:
         ("POST", "/api/v1/sources/{name}/answers"),
         ("GET", "/api/v1/about"),
         ("GET", "/api/v1/connections"),
+        ("GET", "/api/v1/webhooks"),
         ("GET", "/api/v1/setup-scripts/{kind}"),
         ("POST", "/api/v1/connection-tests"),
         ("POST", "/api/v1/sources"),
@@ -83,12 +85,15 @@ def test_the_endpoints(client: TestClient) -> None:
         ("PATCH", "/api/v1/sources/{name}"),
         ("DELETE", "/api/v1/sources/{name}"),
         ("GET", "/api/v1/sources/{name}/rules/export"),
+        ("POST", "/api/v1/sources/{name}/alerts/test"),
         ("GET", "/api/setup/status"),
         ("POST", "/api/setup/memory/test"),
         ("POST", "/api/setup/memory"),
         ("POST", "/api/setup/admin"),
     }
+    # Interactive docs are on by default (LUMIDA_API_DOCS=false turns them off).
     assert client.get("/api/docs").status_code == 200
+    assert client.get("/api/openapi.json").status_code == 200
 
 
 def test_passwords() -> None:
@@ -113,3 +118,24 @@ def test_roles_and_emails() -> None:
     assert normalize_email("  Maria@Shop.COM ") == "maria@shop.com"
     with pytest.raises(AccountError):
         normalize_email("maria")
+
+
+def test_the_login_limiter_counts_per_key_and_forgets() -> None:
+    now = [1000.0]
+    limiter = SlidingWindowLimiter(3, 60.0, clock=lambda: now[0])
+    assert [limiter.hit("a") for _ in range(3)] == [0.0, 0.0, 0.0]
+    assert limiter.hit("a") == 60.0  # the oldest attempt leaves the window in 60 s
+    assert limiter.hit("b") == 0.0  # another address is unaffected
+    now[0] += 61
+    assert limiter.hit("a") == 0.0
+    assert SlidingWindowLimiter(0, 60.0).hit("x") == 0.0  # 0 = no limit
+
+    assert limiter.wait("c") == 0.0  # looking records nothing
+    assert limiter.wait("c") == 0.0
+
+    limits = LoginLimits(per_address_per_minute=100, per_email_per_hour=2)
+    assert all(limits.check("1.2.3.4", "admin@shop.example") == 0 for _ in range(10))
+    limits.failed("1.2.3.4", "Admin@Shop.Example")  # only failures count
+    limits.failed("5.6.7.8", "admin@shop.example ")
+    assert limits.check("9.9.9.9", "ADMIN@shop.example") > 0  # same email, other machine
+    assert limits.check("9.9.9.9", "other@shop.example") == 0

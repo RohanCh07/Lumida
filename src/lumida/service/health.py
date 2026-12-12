@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
+from lumida.api.web_security import WebSecurity
 from lumida.graph.models import utcnow
 from lumida.service.runner import ServiceState
 
@@ -49,10 +50,22 @@ def health_report(
 
 
 def start_health_server(
-    state: ServiceState, host: str, port: int, tick_seconds: float
+    state: ServiceState,
+    host: str,
+    port: int,
+    tick_seconds: float,
+    allowed_hosts: frozenset[str] | None = None,
 ) -> ThreadingHTTPServer:
+    """``allowed_hosts``: host names to answer to (see ``api/web_security.py``); None for
+    any. Others get 400, so a web page can't read the database names here by pointing its
+    own domain at 127.0.0.1."""
+    web = WebSecurity(allowed_hosts=allowed_hosts)
+
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
+            if not web.allows(self.headers.get("Host")):
+                self.send_error(400, "unknown host; see LUMIDA_ALLOWED_HOSTS")
+                return
             if self.path.split("?")[0] not in ("/healthz", "/"):
                 self.send_error(404)
                 return

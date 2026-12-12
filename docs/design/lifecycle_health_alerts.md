@@ -65,10 +65,10 @@ lumida source alerts shopco --console                         # print instead (d
 | **Only new problems** | Each finding is alerted at most once (`alerted_at`). A problem that comes back after being resolved is a new finding and alerts again. |
 | **Threshold** | **medium and above** (`AlertSettings.min_severity`). Low findings (e.g. unindexed FKs) stay in `lumida findings` and the docs. |
 | **One digest per run** | *"Lumida: 19 new problems in shopco (13 high, 6 medium)"* plus up to 15 lines, most severe first, each with its numbers. **3 or more findings of the same check collapse into one line**, e.g. *"[high] 8 x volume_drop: shop.orders gained 15 rows; usually about 41 (and 7 more like it)"*, so one incident spilling into many tables doesn't push everything else out. |
-| **Retry on failure** | If Slack can't be reached, nothing is marked alerted; the next run retries. |
+| **Retry on failure** | If the webhook can't be reached, nothing is marked alerted; the next run retries. |
 | **Secrets by reference** | The source stores the *name* of the variable holding the webhook URL, never the URL. Only `https://` webhooks are accepted. |
 
-Implementation: `Notifier` protocol with `SlackNotifier` (standard-library HTTP, no new dependency) and `ConsoleNotifier`. Email and PagerDuty can be added behind the same protocol.
+Implementation: `Notifier` protocol with `WebhookNotifier` (standard-library HTTP, no new dependency) and `ConsoleNotifier`. The webhook URL's host decides the message shape: Slack, Microsoft Teams (Workflows Adaptive Card, or the older connector), Discord (mentions disabled, 2,000-character limit), Google Chat, or plain JSON `{"title", "lines", "text"}` for anything else. A source without a webhook of its own uses `LUMIDA_ALERT_WEBHOOK_URL` (older name `LUMIDA_SLACK_WEBHOOK_URL`). `lumida source alerts NAME --test` and the web app's *Send a test alert* check the route. Email can be added behind the same protocol.
 
 ## 4. `lumida run`: the nightly job
 

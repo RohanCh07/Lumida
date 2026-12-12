@@ -24,8 +24,10 @@ GRANT SELECT ON performance_schema.events_statements_summary_by_digest TO 'lumid
 ```
 `.env`:
 ```
-SHOPDB_URL=mysql+pymysql://aide:<password>@db-host:3306/shopdb
+SHOPDB_URL=mysql+pymysql://lumida:<password>@db-host:3306/shopdb
 ```
+**Stricter (recommended across a network):** use the Lumida server's address in place of `'%'`, add `REQUIRE SSL` to `CREATE USER` if the server has TLS set up, and add `?ssl_ca=/keys/mysql-ca.pem&ssl_check_hostname=true` (the server's CA certificate) to the URL, so the password and results are encrypted and the server is checked.
+
 **What Lumida does on each connection:**
 - `SET SESSION TRANSACTION READ ONLY`
 - `max_execution_time` (statement timeout)
@@ -47,7 +49,7 @@ GRANT VIEW DATABASE STATE TO lumida;  -- optional: query statistics for discover
 ```
 `.env`:
 ```
-SHOP_MSSQL_URL=mssql+pyodbc://aide:<password>@db-host:1433/shopdb?driver=ODBC+Driver+18+for+SQL+Server&ApplicationIntent=ReadOnly&Encrypt=yes
+SHOP_MSSQL_URL=mssql+pyodbc://lumida:<password>@db-host:1433/shopdb?driver=ODBC+Driver+18+for+SQL+Server&ApplicationIntent=ReadOnly&Encrypt=yes
 ```
 **Read-only and timeouts:**
 - SQL Server has no read-only transactions, so read-only comes from the login (`db_datareader` only).
@@ -62,12 +64,13 @@ This uses python-oracledb in thin mode, so no Oracle client is needed.
 ```sql
 CREATE USER lumida IDENTIFIED BY "<strong password>";
 GRANT CREATE SESSION TO lumida;
-GRANT SELECT ANY TABLE TO lumida;           -- or SELECT on each table of the app schema
+GRANT READ ANY TABLE TO lumida;             -- 12c+: reads, but can't lock rows like SELECT
+                                            -- (or READ on each table; 11g: SELECT ANY TABLE)
 GRANT SELECT ON v_$sql TO lumida;           -- optional: query statistics for discovery
 ```
 `.env`:
 ```
-SHOP_ORACLE_URL=oracle+oracledb://aide:<password>@db-host:1521/?service_name=SHOPPDB
+SHOP_ORACLE_URL=oracle+oracledb://lumida:<password>@db-host:1521/?service_name=SHOPPDB
 ```
 **Read-only and timeouts:** each transaction starts with `SET TRANSACTION READ ONLY`, and the driver's `call_timeout` cancels long calls.
 

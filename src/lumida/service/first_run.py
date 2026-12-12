@@ -183,7 +183,25 @@ def _explain(reason: str, host: str, port: int) -> str:
 # --- Lumida's memory: start a private Postgres with Docker -------------------------------
 
 
-def docker_available() -> bool:
+_DOCKER_SEEN: list[tuple[float, bool]] = []  # (when, answer): the setup page asks often
+_DOCKER_LOCK = threading.Lock()
+DOCKER_CHECK_SECONDS = 30.0
+
+
+def docker_available(*, fresh: bool = False) -> bool:
+    """Whether Docker is running here. The setup page asks on every refresh, before anyone
+    is logged in, so the answer is reused for 30 seconds instead of starting `docker info`
+    each time."""
+    with _DOCKER_LOCK:
+        now = time.monotonic()
+        if not fresh and _DOCKER_SEEN and now - _DOCKER_SEEN[0][0] < DOCKER_CHECK_SECONDS:
+            return _DOCKER_SEEN[0][1]
+        answer = _docker_info()
+        _DOCKER_SEEN[:] = [(time.monotonic(), answer)]
+        return answer
+
+
+def _docker_info() -> bool:
     if shutil.which("docker") is None:
         return False
     try:
@@ -195,7 +213,7 @@ def docker_available() -> bool:
 
 def start_docker_postgres() -> str:
     """Start a private Postgres for Lumida (its data in a Docker volume) and return its URL."""
-    if not docker_available():
+    if not docker_available(fresh=True):
         raise SetupError("Docker isn't running. Start Docker Desktop, or use a Postgres you have.")
     suffix = secrets.token_hex(3)
     name, password = f"lumida-metadata-{suffix}", secrets.token_urlsafe(18)

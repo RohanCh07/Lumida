@@ -24,6 +24,8 @@ GRANT pg_read_all_stats TO lumida_readonly;
 
 -- .env on the Lumida server:
 -- SHOP_DB_URL=postgresql+psycopg://lumida_readonly:<password>@<host>:5432/<database>
+-- Across a network, add ?sslmode=require to the URL (always encrypted), or
+-- ?sslmode=verify-full (also checks the server's certificate).
 """
 
 MYSQL = """\
@@ -31,9 +33,12 @@ CREATE USER 'lumida'@'%' IDENTIFIED BY '<strong password>';
 GRANT SELECT, SHOW VIEW ON <database>.* TO 'lumida'@'%';
 -- Optional: query statistics, which help find undocumented links between tables.
 GRANT SELECT ON performance_schema.events_statements_summary_by_digest TO 'lumida'@'%';
+-- Stricter, optional: put the Lumida server's address in place of '%', and add
+-- REQUIRE SSL to CREATE USER if this server has TLS set up.
 
 -- .env on the Lumida server:
 -- SHOP_DB_URL=mysql+pymysql://lumida:<password>@<host>:3306/<database>
+-- With TLS, add ?ssl_ca=/keys/mysql-ca.pem&ssl_check_hostname=true (the server's CA).
 """
 
 SQLSERVER = """\
@@ -50,10 +55,12 @@ GRANT VIEW DATABASE STATE TO lumida;  -- optional: query statistics
 ORACLE = """\
 CREATE USER lumida IDENTIFIED BY "<strong password>";
 GRANT CREATE SESSION TO lumida;
-GRANT SELECT ANY TABLE TO lumida;  -- or SELECT on each table of the application's schema
+-- READ (Oracle 12c+) reads but, unlike SELECT, can't lock rows or tables. Or grant
+-- READ on each table of the application's schema instead. On 11g: SELECT ANY TABLE.
+GRANT READ ANY TABLE TO lumida;
 GRANT SELECT ON v_$sql TO lumida;  -- optional: query statistics
 
--- .env on the Lumida server:
+-- .env on the Lumida server (tcps and port 2484 if the listener offers TLS):
 -- SHOP_DB_URL=oracle+oracledb://lumida:<password>@<host>:1521/?service_name=<service>
 """
 

@@ -72,8 +72,10 @@ class Settings(BaseSettings):
     # The messy test lab's own database (Stage 1.2). Never a customer database.
     lab_database_url: SecretStr | None = None
 
-    # Alerting
-    slack_webhook_url: SecretStr | None = None
+    # Alerting: where the alerts of a source without a webhook of its own go (Slack,
+    # Teams, Discord, Google Chat or any https endpoint; see alerting/notifier.py).
+    alert_webhook_url: SecretStr | None = None
+    slack_webhook_url: SecretStr | None = None  # older name for the same setting; still read
 
     # Never connect anywhere except the customer's own databases: no Slack, no AI provider,
     # whatever else is configured. For networks where nothing may leave.
@@ -102,6 +104,19 @@ class Settings(BaseSettings):
     session_hours: float = 12.0  # how long a login lasts
     login_max_failures: int = 5  # wrong passwords in a row before the account is locked
     login_lockout_minutes: float = 15.0
+    login_attempts_per_minute: int = 10  # per client address; 0 = no limit
+    login_attempts_per_hour: int = 20  # per email; 0 = no limit
+    # Stricter API keys (both off by default): ask for the password again to make one, and
+    # cap how many days a key works (0 = keys may work until revoked).
+    api_key_needs_password: bool = False
+    api_key_max_days: int = 0
+    # Where people open Lumida, e.g. https://lumida.example.com behind your TLS proxy: its
+    # host is allowed (setting it turns the host check on), and with https the login
+    # cookie is always Secure (plus HSTS).
+    public_url: str | None = None
+    allowed_hosts: str = ""  # turns the host check on; comma-separated, "*" = any host
+    trusted_proxies: str | None = None  # proxy addresses whose X-Forwarded-* to believe
+    api_docs: bool = True  # /api/docs and /api/openapi.json (false: off; Swagger uses a CDN)
 
     @property
     def ai_enabled(self) -> bool:

@@ -39,7 +39,7 @@ People work with Lumida in a browser instead of a terminal. They see how healthy
   - a change without the CSRF header is refused (403) and allowed with it
   - logging out clears the session
   - the page is served with the strict policy and no inline scripts; every asset loads
-  - `/api/docs` isn't affected
+  - `/api/docs` is on unless `LUMIDA_API_DOCS=false`; with `LUMIDA_PUBLIC_URL` or `LUMIDA_ALLOWED_HOSTS` set, an unknown `Host` gets 400 (`web_security.py`)
 - **By hand** (2026-10-18, in the browser pane, against the local store with four lab databases):
   - logging in and the overview (scores, problem counts)
   - a database's problems with the health panel (its bars work under the strict policy)

@@ -7,6 +7,7 @@ from datetime import timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from lumida.alerting.notifier import alert_destination
 from lumida.api.schemas import (
     EventOut,
     FindingDetail,
@@ -104,6 +105,8 @@ def source_out(session: Session, source: DataSource) -> SourceOut:
         name=source.name,
         kind=source.kind.value,
         connection_ref=source.connection_ref,
+        alert_webhook_ref=source.alert_webhook_ref,
+        alerts_to=alert_destination(source),
         run_at=settings.run_at,
         timezone=settings.timezone,
         include_schemas=list(settings.include_schemas),

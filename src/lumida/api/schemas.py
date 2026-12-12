@@ -24,6 +24,8 @@ class SourceOut(BaseModel):
     name: str
     kind: str
     connection_ref: str | None  # the *name* of the setting holding the URL, never the URL
+    alert_webhook_ref: str | None = None  # the *name* of its own webhook setting; None = default
+    alerts_to: str = "the console"  # where its alerts go, in words
     run_at: str | None  # local "HH:MM"; None = not scheduled
     timezone: str
     include_schemas: list[str]
@@ -231,6 +233,7 @@ class LoginOut(BaseModel):
 class PasswordChange(BaseModel):
     current_password: str = Password
     new_password: str = Password
+    keep_api_keys: bool = True  # false: your API keys stop working too
 
 
 class NewUser(BaseModel):
@@ -251,6 +254,13 @@ class PasswordReset(BaseModel):
 
 class NewApiKey(BaseModel):
     label: str = Field(min_length=1, max_length=200, description='e.g. "jira sync"')
+    password: str | None = Field(
+        default=None, max_length=1000,
+        description="your password, again (needed only where LUMIDA_API_KEY_NEEDS_PASSWORD=true)",
+    )  # fmt: skip
+    days: int | None = Field(
+        default=None, ge=1, le=365, description="how long the key works; empty = until revoked"
+    )
 
 
 class ApiKeyOut(BaseModel):
@@ -258,6 +268,7 @@ class ApiKeyOut(BaseModel):
     label: str | None
     created_at: datetime
     last_used_at: datetime | None
+    expires_at: datetime | None = None
 
 
 class NewApiKeyOut(ApiKeyOut):

@@ -1,0 +1,42 @@
+name: Bug report
+description: Something in Lumida doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Security problems: please don't report them here; see SECURITY.md."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      placeholder: "1. ...\n2. ..."
+  - type: input
+    id: version
+    attributes:
+      label: Lumida version
+      description: "`lumida version`, or the image tag"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How it's installed
+      options: [Docker compose, pip, from source]
+  - type: dropdown
+    id: database
+    attributes:
+      label: Database being watched
+      multiple: true
+      options: [PostgreSQL, MySQL / MariaDB, SQL Server, Oracle, Snowflake, Not database related]
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log lines or error messages
+      description: Remove passwords, connection URLs and data values first.
+      render: text

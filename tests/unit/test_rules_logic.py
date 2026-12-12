@@ -3,8 +3,8 @@ everything in Stage 2 that needs no database. No real LLM calls (urlopen is fake
 
 import io
 import json
-import urllib.request
 import uuid
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -222,7 +222,9 @@ def test_gemini_request_keeps_the_key_out_of_the_url(monkeypatch: pytest.MonkeyP
         }
         return _Response(json.dumps(reply).encode())
 
-    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)  # what llm.py calls
+    monkeypatch.setattr(
+        llm_module, "_OPENER", SimpleNamespace(open=fake_urlopen)
+    )  # what llm.py calls
     reply = GeminiClient("secret-key", "gemini-test").complete_json("system", "prompt")
 
     assert "secret-key" not in sent["url"]

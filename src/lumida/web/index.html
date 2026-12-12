@@ -6,6 +6,7 @@
   <title>Lumida</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="app.css">
   <script type="module" src="app.js"></script>
 </head>
@@ -22,12 +23,13 @@
         <button class="side__toggle" id="menu" type="button" aria-expanded="false" aria-controls="side-body">Menu</button>
       </div>
       <div class="side__body" id="side-body">
-        <div id="switcher"></div>
-        <div class="side__label">Monitor</div>
-        <nav class="side__nav" id="nav-monitor" aria-label="Monitor"></nav>
+        <nav class="side__nav" id="nav-monitor" aria-label="Everywhere"></nav>
+        <div class="side__db">
+          <div id="switcher"></div>
+          <nav class="side__nav side__nav--db" id="nav-db" aria-label="This database"></nav>
+        </div>
         <div class="side__spacer"></div>
-        <div class="side__label">Workspace</div>
-        <nav class="side__nav" id="nav-work" aria-label="Workspace"></nav>
+        <nav class="side__nav side__nav--work" id="nav-work" aria-label="Workspace"></nav>
         <div class="side__foot" id="side-foot"></div>
       </div>
     </aside>

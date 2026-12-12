@@ -12,7 +12,10 @@ Nothing leaves the machine: no account, no registration, no telemetry.
 
 import argparse
 import getpass
+import os
+import stat
 import sys
+import tempfile
 from pathlib import Path
 
 from sqlalchemy import select, text
@@ -106,8 +109,19 @@ def _prepare_store(url: str) -> str:
 
 
 def write_env(path: Path, values: dict[str, str]) -> None:
-    """Set ``values`` in a .env file, keeping every other line (comments included)."""
-    lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+    """Set ``values`` in a .env file, keeping every other line (comments included).
+
+    The file holds database passwords, so a new one is readable by its owner only (0600);
+    an existing one keeps its permissions (and stays a symlink if it is one). It's written
+    in one step (a new file moved into place) where it can be, so a crash never leaves half
+    a file; a file that can't be replaced, such as one bind-mounted into a container, is
+    rewritten in place."""
+    for name, value in values.items():
+        if "\n" in value or "\r" in value or "\n" in name or "=" in name:
+            raise ValueError(f"{name}: a .env value can't contain a line break")
+    target = path.resolve() if path.is_symlink() else path
+    existed = target.exists()
+    lines = target.read_text(encoding="utf-8").splitlines() if existed else []
     remaining = dict(values)
     out = []
     for line in lines:
@@ -117,4 +131,37 @@ def write_env(path: Path, values: dict[str, str]) -> None:
         else:
             out.append(line)
     out += [f"{name}={value}" for name, value in remaining.items()]
-    path.write_text("\n".join(out) + "\n", encoding="utf-8")
+    text = "\n".join(out) + "\n"
+    mode = stat.S_IMODE(target.stat().st_mode) if existed else 0o600
+    try:
+        fd, temp = tempfile.mkstemp(prefix=".env.", dir=target.parent)  # mode 0600
+    except OSError:  # the folder isn't writable: rewrite the file itself
+        _rewrite_in_place(target, text, existed)
+        return
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
+        os.chmod(temp, mode)
+        os.replace(temp, target)
+    except OSError:
+        Path(temp).unlink(missing_ok=True)
+        _rewrite_in_place(target, text, existed)  # e.g. a bind-mounted file (busy)
+    except BaseException:
+        Path(temp).unlink(missing_ok=True)
+        raise
+
+
+def _rewrite_in_place(target: Path, text: str, existed: bool) -> None:
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+    with os.fdopen(os.open(target, flags, 0o600), "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    if not existed:
+        target.chmod(0o600)
+
+
+def readable_by_others(path: Path) -> bool:
+    """Whether anyone on this machine can read a .env file (POSIX only). Group access is
+    left alone: some sites share the file with a service group on purpose."""
+    if os.name != "posix" or not path.exists():
+        return False
+    return bool(path.stat().st_mode & 0o004)

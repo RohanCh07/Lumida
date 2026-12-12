@@ -1,0 +1,113 @@
+# Changelog
+
+What changed in each version of Lumida, newest first. Upgrade notes say what to check
+before you upgrade an install that's already running.
+
+## Unreleased
+
+### Added
+
+- The website's opening light is redrawn: a lamp under the headline sweeps a beam across a table of values, the values it passes glow and fade, and the beam slows on the one wrong email while a caption says what was found.
+- The web app has a new layout. Pages sit on the night itself, with sections divided by hairlines instead of boxes. The side column is plain text with a small lit lamp on the current page, and the pages for one database are grouped under a database picker. The top bar floats.
+- The overview opens with a written briefing: a greeting, one sentence on how things stand, and what changed since the last run, followed by the four figures in one strip and the problems that need you.
+- **A redesigned website and web app.** The website opens on a lighthouse sweeping its
+  beam over a sea of data until one cell flares (the problem it found), then shows that
+  finding as the web app does, a statement that lights up as you read it, *How it works* in
+  four chapters that scroll past one picture which changes with them (a schema map with the
+  link nobody declared, the normal band, a question to answer, the morning digest), the
+  eight kinds of checks each with an example of what it reports, a picture of where your
+  data goes, and the lab results in one sentence. The web app uses the same design tokens (`tokens.css`,
+  shared by both): larger titles and figures, rounder panels and buttons, severity shown as
+  a point of light, sentence-case labels, an amber marker on the current page, evidence
+  written for people (confidences as percentages, details as a list instead of raw JSON).
+  Every page and feature works as before.
+- Fonts (Geist, JetBrains Mono) are served by Lumida and the website themselves, so
+  neither loads anything from Google Fonts; the website's content security policy now
+  allows styles and fonts from its own address only.
+- **A new logo:** a lighthouse whose beam is made of data, one cell burning white for
+  the problem Lumida found. In the web app, the browser tab, the website and the README;
+  the full set (one-colour, wordmark, PNGs) is in `website/assets/brand/`.
+- **Alerts to Slack, Microsoft Teams, Discord, Google Chat or any webhook.** The webhook's
+  address decides the message format. `LUMIDA_ALERT_WEBHOOK_URL` is the default for every
+  database; pick another per database in the web app (*Settings* tab) or with
+  `lumida source alerts NAME --webhook-ref NAME`, and send a test alert from either.
+- API: `GET /webhooks`, `alert_webhook_ref` in `PATCH /sources/{name}`,
+  `POST /sources/{name}/alerts/test`; sources say where their alerts go.
+- `LUMIDA_PUBLIC_URL`, `LUMIDA_ALLOWED_HOSTS`, `LUMIDA_TRUSTED_PROXIES`,
+  `LUMIDA_API_DOCS`, `LUMIDA_API_KEY_MAX_DAYS` and `LUMIDA_API_KEY_NEEDS_PASSWORD`
+  settings (see *Security*). Each is optional; without them Lumida behaves as before.
+- API keys can be given an end date when they're made (`days`); `GET /about` says
+  whether this install asks for the password or caps the days.
+- `make lock` and `make audit`; a weekly `pip-audit` run in CI; Dependabot.
+
+### Security
+- Failed logins are rate-limited per client address (10 a minute) and per email
+  (20 an hour); successful ones never count. The failed-login counter can no longer be
+  raced past the lockout, at most 4 password checks run at once, and a locked account
+  answers in the same time as any other failure. A wrong current password, when
+  changing it, counts towards the lockout.
+- Optional, stricter API keys: `LUMIDA_API_KEY_MAX_DAYS` caps how long a key works and
+  `LUMIDA_API_KEY_NEEDS_PASSWORD=true` asks for the password again before one is made.
+  When changing your password you can also stop all your API keys.
+- Optional host check: with `LUMIDA_PUBLIC_URL` or `LUMIDA_ALLOWED_HOSTS` set, Lumida
+  answers only to known host names and IP addresses, so a web page can't reach it by
+  pointing its own domain at the machine (DNS rebinding).
+- Behind an HTTPS proxy (`LUMIDA_PUBLIC_URL=https://...`) the login cookie is always
+  `Secure` and pages carry `Strict-Transport-Security`.
+- `LUMIDA_API_DOCS=false` turns off `/api/docs` and `/api/openapi.json` (the docs page
+  loads Swagger's script from a CDN).
+- Minimum dependency versions exclude releases with known advisories (FastAPI,
+  Starlette, h11, uvicorn, python-dotenv, PyMySQL, the Snowflake connector,
+  cryptography). The image installs exact, audited versions from
+  `deploy/requirements.lock` on digest-pinned base images.
+- A new `.env` is written readable by its owner only (an existing one keeps its
+  permissions), never half-written, and `lumida serve` warns when anyone on the machine
+  can read it. Setup form values can't add lines to `.env`.
+- AI requests don't follow redirects (which would carry the API key elsewhere), and
+  Lumida warns when an AI key would be sent over plain `http://` across the internet.
+- Setup scripts and guides show how to encrypt connections (Postgres `sslmode`, MySQL
+  `ssl_ca` and `REQUIRE SSL`, a MySQL login tied to the Lumida host) as a stricter
+  option; Oracle uses `READ ANY TABLE` (12c and later) instead of `SELECT ANY TABLE`.
+
+### Fixed
+- `LUMIDA_SLACK_WEBHOOK_URL` was documented but never read; it now works as the older
+  name of `LUMIDA_ALERT_WEBHOOK_URL`.
+- The example connection URLs for MySQL, SQL Server and Oracle used the old login name
+  `aide`; they now match the setup scripts.
+
+### Upgrade notes
+- Nothing to change: every new setting is optional and the defaults keep existing
+  installs, scripts and API keys working as before.
+- Recommended once Lumida is reachable by name: set `LUMIDA_PUBLIC_URL` (and
+  `LUMIDA_TRUSTED_PROXIES` behind a proxy). This turns on the host check; if a name you
+  use then shows *Lumida doesn't answer to this address*, add it to
+  `LUMIDA_ALLOWED_HOSTS`.
+
+## 0.4.2 (2026-11-04)
+- Web app redesign: an overview across all databases, a databases table, fleet-wide
+  problems with bulk confirm and reject, a per-database overview with charts, and a
+  problem page with evidence, a map of the table's links and a timeline.
+- API: `GET /sources/{name}/history`; `GET /sources` adds counts by kind.
+
+## 0.4.1 (2026-10-21)
+- First-run setup in the browser: Lumida's memory via Docker or an existing Postgres,
+  the first admin, protected by a one-time setup code.
+
+## 0.4.0 (2026-10-19)
+- Open source under Apache 2.0.
+- Rules as code (`lumida rules export`) and `lumida check` for CI.
+- `pip install lumida` and `lumida setup`; a compose file that pulls the published
+  image; releases to GitHub Container Registry and PyPI.
+- Bring your own AI (any OpenAI-compatible service, a local model or Gemini) and
+  offline mode.
+
+## Before 0.4.0 (2026-10-04 to 2026-10-18)
+- Onboarding from the browser: add databases, test connections, *Run now*, AI jobs.
+- The web app; personal logins, roles, API keys, an audit log and tenant isolation;
+  the HTTP API; the self-hosted Docker package with a nightly scheduler, failure
+  alerts and a health check.
+- The engine: Postgres scanning, relationship discovery, the detection engine
+  (structure, values, time series, row outliers), AI-proposed rules and explanations,
+  questions to people, the generic SQL adapter (MySQL, SQL Server, Oracle, Snowflake),
+  reconciliation, Postgres database health and the personal-data map.
+- Renamed from *AI Data Engineer* (`aide`) to Lumida on 2026-10-14.

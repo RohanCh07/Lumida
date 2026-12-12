@@ -61,7 +61,9 @@ def set_session_cookie(response: Response, request: Request, token: str, expires
         path="/",
         httponly=True,  # page scripts can't read it
         samesite="strict",  # not sent with requests started from other sites
-        secure=request.url.scheme == "https",  # behind a TLS proxy (localhost works without)
+        # Over HTTPS, or behind a TLS proxy named in LUMIDA_PUBLIC_URL (localhost works
+        # without).
+        secure=request.url.scheme == "https" or getattr(request.app.state.web, "https", False),
     )
 
 

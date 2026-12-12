@@ -9,10 +9,12 @@
 #
 #   docker build -t lumida:sqlserver --build-arg MSSQL=yes --build-arg ACCEPT_MSSQL_EULA=yes .
 
-ARG PYTHON_VERSION=3.12
+# The base image is pinned by digest, so a rebuild uses exactly the image that was tested;
+# Dependabot proposes a new digest when python:3.12-slim gets security fixes.
+ARG PYTHON_IMAGE=python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 
 # --- build the wheel ------------------------------------------------------------------
-FROM python:${PYTHON_VERSION}-slim AS build
+FROM ${PYTHON_IMAGE} AS build
 WORKDIR /src
 RUN pip install --no-cache-dir build==1.2.2
 COPY pyproject.toml README.md PACKAGE.md LICENSE ./
@@ -20,7 +22,7 @@ COPY src ./src
 RUN python -m build --wheel --outdir /wheels
 
 # --- runtime --------------------------------------------------------------------------
-FROM python:${PYTHON_VERSION}-slim
+FROM ${PYTHON_IMAGE}
 ARG EXTRAS="mysql,oracle,snowflake"
 ARG MSSQL=no
 ARG ACCEPT_MSSQL_EULA=no
@@ -55,12 +57,15 @@ RUN if [ "$MSSQL" = "yes" ]; then \
 
 RUN useradd --create-home --uid 10001 lumida
 COPY --from=build /wheels /wheels
+# Exact versions of every dependency (deploy/requirements.lock, made by `make lock`), so an
+# image built today and one built next month hold the same, audited packages.
+COPY deploy/requirements.lock /tmp/requirements.lock
 RUN wheel="$(ls /wheels/*.whl)" \
     && extras="$EXTRAS" \
     && if [ "$MSSQL" = "yes" ]; then extras="${extras:+$extras,}sqlserver"; fi \
     && if [ -n "$extras" ]; then target="${wheel}[${extras}]"; else target="$wheel"; fi \
-    && pip install --no-cache-dir "$target" \
-    && rm -rf /wheels
+    && pip install --no-cache-dir --constraint /tmp/requirements.lock "$target" \
+    && rm -rf /wheels /tmp/requirements.lock
 
 USER lumida
 WORKDIR /home/lumida
