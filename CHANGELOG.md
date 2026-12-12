@@ -7,6 +7,7 @@ before you upgrade an install that's already running.
 
 ### Added
 
+- **The website's hero is now 3D.** A modelled lighthouse (banded tower, gallery and railing, Fresnel glass around a glowing lamp, a dark dome) stands on a rock in a sea of data values, drawn in WebGL with three.js, which the site serves itself. Its beam sweeps the night and lights the values it passes. When it finds a wrong one, it slows, the value burns amber and lifts out of its row into a finding card, and the cards gather into the morning report. The headline sits on the left and the scene on the right, and on phones the scene is above the copy. As you scroll, the copy blurs away. It shows one still frame under reduced motion, pauses off screen, and falls back to the flat 2D hero without WebGL2.
 - The website's opening light is redrawn: a lamp under the headline sweeps a beam across a table of values, the values it passes glow and fade, and the beam slows on the one wrong email while a caption says what was found.
 - The web app has a new layout. Pages sit on the night itself, with sections divided by hairlines instead of boxes. The side column is plain text with a small lit lamp on the current page, and the pages for one database are grouped under a database picker. The top bar floats.
 - The overview opens with a written briefing: a greeting, one sentence on how things stand, and what changed since the last run, followed by the four figures in one strip and the problems that need you.

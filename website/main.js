@@ -24,42 +24,59 @@
     }
   });
 
-  // Hero: a lighthouse beam that reads your data (drawn by beacon.js) -------------------------
+  // Hero ------------------------------------------------------------------------------------
+  // hero3d.js (a module, loaded after this file) draws the lighthouse in WebGL. If it can't
+  // (no WebGL2, no modules, or it fails to load), it calls LumidaHeroFallback and the flat 2D
+  // version below is drawn by beacon.js instead.
   const hero = document.querySelector(".hero");
-  const canvas = document.getElementById("sea");
-  if (hero && canvas && window.LumidaBeacon) {
+  let flatStarted = false;
+  const startFlatHero = () => {
+    const canvas = document.getElementById("sea");
+    if (flatStarted || !hero || !canvas || !window.LumidaBeacon) return;
+    flatStarted = true;
+    hero.classList.remove("hero--3d");
+    hero.classList.add("hero--flat");
     const beacon = window.LumidaBeacon.create(canvas, {
       copy: document.getElementById("hero-copy"),
       found: document.getElementById("found"),
       mono: getComputedStyle(document.documentElement).getPropertyValue("--mono") || "monospace",
     });
-    if (beacon) {
-      let visible = true;
-      let frame = 0;
-      const tick = (now) => {
-        frame = 0;
-        if (!visible || document.hidden) return;
-        beacon.draw(now);
-        frame = requestAnimationFrame(tick);
-      };
-      const resume = () => { if (!frame && visible && !document.hidden && !reduceMotion) frame = requestAnimationFrame(tick); };
-      const refresh = () => { beacon.layout(); if (reduceMotion) beacon.still(); };
-      refresh();
-      resume();
-      let resizing = 0;
-      window.addEventListener("resize", () => {
-        cancelAnimationFrame(resizing);
-        resizing = requestAnimationFrame(refresh);
-      }, { passive: true });
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(refresh);
-      if (canObserve) {
-        new IntersectionObserver((entries) => {
-          visible = entries[0].isIntersecting;
-          resume();
-        }).observe(hero);
-      }
-      document.addEventListener("visibilitychange", resume);
+    if (!beacon) return;
+    let visible = true;
+    let frame = 0;
+    const tick = (now) => {
+      frame = 0;
+      if (!visible || document.hidden) return;
+      beacon.draw(now);
+      frame = requestAnimationFrame(tick);
+    };
+    const resume = () => { if (!frame && visible && !document.hidden && !reduceMotion) frame = requestAnimationFrame(tick); };
+    const refresh = () => { beacon.layout(); if (reduceMotion) beacon.still(); };
+    refresh();
+    resume();
+    let resizing = 0;
+    window.addEventListener("resize", () => {
+      cancelAnimationFrame(resizing);
+      resizing = requestAnimationFrame(refresh);
+    }, { passive: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(refresh);
+    if (canObserve) {
+      new IntersectionObserver((entries) => {
+        visible = entries[0].isIntersecting;
+        resume();
+      }).observe(hero);
     }
+    document.addEventListener("visibilitychange", resume);
+  };
+  window.LumidaHeroFallback = startFlatHero;
+  if (!("noModule" in HTMLScriptElement.prototype)) {
+    startFlatHero();
+  } else {
+    // If the 3D hero hasn't started 8 s after the page loaded (the module failed to load), draw
+    // the flat one so the hero is never empty.
+    window.addEventListener("load", () => setTimeout(() => {
+      if (hero && !hero.classList.contains("hero--3d")) startFlatHero();
+    }, 8000));
   }
 
   // The finding under the hero: confirm it, or mark it normal ------------------------------

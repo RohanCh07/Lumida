@@ -40,8 +40,11 @@
   </header>
 
   <main id="main">
-    <!-- Hero: a beam sweeps a sea of data cells; one cell is wrong, and the light finds it. -->
+    <!-- Hero: a lighthouse on a sea of data values (hero3d.js, WebGL). Its beam finds three wrong
+         values; each lifts out of its row into a finding card, and the cards gather into the
+         morning report. Without WebGL, beacon.js draws a flat version on #sea instead. -->
     <section class="hero" aria-labelledby="hero-title">
+      <div class="hero__stage" id="hero-stage" aria-hidden="true"></div>
       <canvas class="hero__sea" id="sea" aria-hidden="true"></canvas>
       <div class="hero__copy wrap" id="hero-copy">
         <h1 id="hero-title">Light on your&nbsp;data.</h1>
@@ -51,6 +54,18 @@
           <a class="btn btn--quiet" href="#how">See how it works</a>
         </div>
         <p class="hero__fine">Open source, self-hosted and read-only. Early preview for design partners.</p>
+      </div>
+      <div class="hero__cards" aria-hidden="true">
+        <div class="hreport">
+          <p class="hreport__head"><img src="assets/favicon.svg" alt="" width="22" height="22"><span><b>Lumida</b>shop, this morning at 03:00</span></p>
+          <p class="hreport__lead">3 new problems in shop. Health 73, down from 96.</p>
+          <div class="hreport__slot"></div>
+          <div class="hreport__slot"></div>
+          <div class="hreport__slot"></div>
+        </div>
+        <div class="hcard"><i class="dot dot--high"></i><span><b>312 orders point to customers that don't exist</b><em>shop, orders.customer_id</em></span></div>
+        <div class="hcard"><i class="dot dot--high"></i><span><b>32 emails differ only by letter case</b><em>shop, customers.email</em></span></div>
+        <div class="hcard"><i class="dot dot--med"></i><span><b>Empty postal codes jumped to 8.0%</b><em>shop, addresses.postal_code</em></span></div>
       </div>
       <p class="hero__found" id="found" aria-hidden="true">32 customers signed up twice<span>Their emails differ only by letter case.</span></p>
     </section>
@@ -373,5 +388,6 @@ $ lumida run shop
 
   <script src="beacon.js" defer></script>
   <script src="main.js" defer></script>
+  <script src="hero3d.js" type="module"></script>
 </body>
 </html>
