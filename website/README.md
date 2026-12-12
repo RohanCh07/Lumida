@@ -50,7 +50,7 @@ To change a colour or a font, change `tokens.css`, copy it to `src/lumida/web/to
   - canvas `#09090B`; surfaces `#131316` / `#1A1A1E` / `#232328`
   - hairlines `rgba(255,255,255,0.075)`, stronger `0.13` and `0.22`
   - text `#FAFAFA`, zinc `#E4E4E7` / `#A1A1AA` / `#71717A`
-  - daylight section (security): `#F4F4F5` with ink `#18181B`
+  - security sits in the night like everything else; the daylight tokens (`--day*`) are kept for the web app
   - **champagne `#F5D0A9`**, the one warm accent, used sparingly for labels and "found it" moments
   - **lumen amber `#F59E0B`**, only for the point of light (logo, live dots)
 - **Type:** Geist for everything people read, set large and tight in headings (sentence case, no all-caps labels); JetBrains Mono only for code, the terminal and SQL.
