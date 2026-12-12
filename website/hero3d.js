@@ -15,7 +15,7 @@
 const TAU = Math.PI * 2;
 const SPEED = TAU / 17; // radians a second while sweeping: one turn in 17 s
 const LAMP_Y = 10.15; // height of the lamp above the sea
-const BEAM_WIDTH = 0.13; // the beam's half width in radians, for lighting the values
+const BEAM_WIDTH = 0.2; // the beam's half width in radians, for lighting the values
 
 // The three wrong values, in the order the beam meets them, with the card each becomes.
 // az: direction from the lighthouse (0 = right, PI/2 = towards the viewer); r: distance.
@@ -70,7 +70,7 @@ function createScene(THREE) {
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x09090b, 0.0065);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 900);
-  const CAM = new THREE.Vector3(0, 7.2, 42);
+  const CAM = new THREE.Vector3(0, 8.8, 42);
   camera.position.copy(CAM);
   camera.lookAt(0, 5.6, 0);
 
@@ -78,17 +78,27 @@ function createScene(THREE) {
     uBeam: { value: 0 },
     uTime: { value: 0 },
     uGlare: { value: 0 },
+    uPulse: { value: null }, // set below: x, z of the value being read, progress, strength
   };
+  const pulse = new THREE.Vector4(0, 1, 0, 0);
+  shared.uPulse.value = pulse;
+  WRONG.forEach((w) => { w.x = Math.cos(w.az) * w.r; w.z = Math.sin(w.az) * w.r; });
   const BEAM_GLSL = /* glsl */ `
     uniform float uBeam;
     float wrapAngle(float a) { return a - 6.2831853 * floor((a + 3.14159265) / 6.2831853); }
     // How much light the beam gives a point at azimuth az, distance d from the lighthouse.
     // The beam turns towards larger angles; what it has just passed keeps an afterglow.
-    float beamAt(float az, float d) {
+    float beamWide(float az, float d, float width) {
       float off = wrapAngle(az - uBeam);
-      float core = exp(-off * off / (${BEAM_WIDTH.toFixed(3)} * ${BEAM_WIDTH.toFixed(3)}));
-      float trail = off < 0.0 ? exp(off / 0.5) * 0.42 : 0.0;
+      float core = exp(-off * off / (width * width));
+      float trail = off < 0.0 ? exp(off / 0.85) * 0.5 : 0.0;
       return max(core, trail) / (1.0 + d / 45.0);
+    }
+    float beamAt(float az, float d) { return beamWide(az, d, ${BEAM_WIDTH.toFixed(3)}); }
+    // The leading edge of the beam on the water: a thin bright scan line.
+    float scanAt(float az) {
+      float off = wrapAngle(az - uBeam) - 0.02;
+      return exp(-off * off / (0.028 * 0.028));
     }
   `;
   const NOISE_GLSL = /* glsl */ `
@@ -207,7 +217,7 @@ function createScene(THREE) {
         varying vec3 vW;
         void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: /* glsl */ `
-        uniform float uTime; uniform float uGlare; uniform vec3 uCam;
+        uniform float uTime; uniform float uGlare; uniform vec3 uCam; uniform vec4 uPulse;
         varying vec3 vW;
         ${BEAM_GLSL}
         ${NOISE_GLSL}
@@ -230,8 +240,20 @@ function createScene(THREE) {
           // the beam's light scattered on the water around the lighthouse
           float az = atan(vW.z, vW.x);
           float r = length(vW.xz);
-          float lit = beamAt(az, r) * smoothstep(4.0, 10.0, r) * (1.0 - smoothstep(35.0, 95.0, r));
-          col += lit * (0.05 + glint * 0.9) * vec3(0.96, 0.8, 0.6);
+          float reach = smoothstep(4.0, 9.0, r) * (1.0 - smoothstep(38.0, 100.0, r));
+          float lit = beamWide(az, r, 0.3) * reach;
+          col += lit * (0.26 + glint * 2.6) * vec3(0.96, 0.78, 0.55);
+          col += scanAt(az) * reach * (0.55 + glint * 2.0) * vec3(1.0, 0.86, 0.66) / (1.0 + r / 25.0);
+          // a found value: light runs along the water from the rock to it, then rings out
+          vec2 target = uPulse.xy;
+          float prog = uPulse.z;
+          float t = clamp(dot(vW.xz, target) / dot(target, target), 0.0, 1.0);
+          float dl = length(vW.xz - target * t);
+          float along = step(t, min(prog, 1.0)) * smoothstep(0.2, 1.0, r);
+          float spark = exp(-pow(length(vW.xz - target * min(prog, 1.0)), 2.0) / 0.35);
+          float ringR = max(0.0, prog - 1.0) * 3.2;
+          float ring = exp(-pow(length(vW.xz - target) - ringR, 2.0) / 0.06) * (1.0 - smoothstep(1.0, 2.0, prog)) * step(1.0, prog);
+          col += uPulse.w * (exp(-dl * dl / 0.03) * along * 0.35 + spark * 1.4 + ring * 0.8) * vec3(0.96, 0.62, 0.1);
           // fade into the night towards the horizon
           col = mix(col, vec3(0.06, 0.055, 0.058), smoothstep(60.0, 420.0, dist) * 0.6);
           gl_FragColor = vec4(col, 1.0);
@@ -307,7 +329,7 @@ function createScene(THREE) {
   };
   // tipped a little towards the sea, so the light visibly falls on the values it reads
   const tilt = new THREE.Group();
-  tilt.rotation.z = -0.09;
+  tilt.rotation.z = -0.24;
   beam.add(tilt);
   tilt.add(cone(78, 78 * 0.13, 0.32));
   tilt.add(cone(70, 70 * 0.045, 0.55));
@@ -437,12 +459,14 @@ function createScene(THREE) {
       }
     } else if (state === "hold") {
       burn[target] = ease(stateTime / 0.8);
+      pulse.set(WRONG[target].x, WRONG[target].z, stateTime / 0.8, 1);
       if (stateTime > 1.0) {
         state = "lift";
         stateTime = 0;
       }
     } else if (state === "lift") {
       lift[target] = ease(stateTime / 1.3);
+      pulse.set(WRONG[target].x, WRONG[target].z, 1.25 + stateTime * 0.6, Math.max(0, 1 - stateTime / 1.6));
       if (stateTime > 0.45) cards.show(target);
       if (stateTime > 2.1) {
         cards.dock(target, compact);
@@ -451,6 +475,7 @@ function createScene(THREE) {
         target += 1;
       }
     } else if (state === "release") {
+      pulse.w = 0;
       speed = ease(stateTime / 1.4) * 0.999;
       if (stateTime > 1.4) {
         state = "sweep";
@@ -903,9 +928,13 @@ function buildValues(THREE, shared, BEAM_GLSL, small) {
           lift = L.x; burn = L.y;
         }
         p.y += lift * 2.4 + sin(uTime * 0.7 + aSeed * 6.2831) * 0.035 * (1.0 - lift);
-        float light = beamAt(atan(p.z, p.x), length(p.xz));
+        float az = atan(p.z, p.x);
+        float light = beamAt(az, length(p.xz));
+        float scan = scanAt(az);
+        // being read: values in the beam brighten, grow and rise a little
+        p.y += (light * 0.22 + scan * 0.18) * (1.0 - lift);
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        float s = aScale * (1.0 + lift * 0.35);
+        float s = aScale * (1.0 + lift * 0.35 + (light * 0.4 + scan * 0.25) * (1.0 - lift));
         mv.xy += position.xy * vec2(s * 4.0, s);
         gl_Position = projectionMatrix * mv;
         float col = mod(aCell, uAtlas.x);
@@ -918,7 +947,7 @@ function buildValues(THREE, shared, BEAM_GLSL, small) {
         float c = dot(q, q);
         float calm = c >= 1.0 ? 1.0 : 0.12 + 0.88 * c * c;
         float twinkle = 0.85 + 0.15 * sin(uTime * 1.3 + aSeed * 40.0);
-        vLight = light * mix(calm, 1.0, burn) * twinkle + burn * 1.6;
+        vLight = (light * 1.3 + scan * 0.8) * mix(calm, 1.0, burn) * twinkle + burn * 1.6;
         vHot = max(burn, step(0.5, aKind) * smoothstep(0.2, 0.7, light));
         vFade *= mix(calm, 1.0, max(burn, step(0.5, aKind) * 0.6));
       }`,

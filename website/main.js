@@ -231,6 +231,38 @@
     });
   });
 
+  // One night: sections and product pictures are lit as they come into view (styles.css,
+  // "One night, top to bottom"), and the eight checks are read one row at a time by a beam
+  // that sits a little below the middle of the screen.
+  const litTargets = [...document.querySelectorAll(".section, .reveal-shot, .finding-shot, .shot, .term")];
+  if (reduceMotion || !canObserve) {
+    litTargets.forEach((el) => el.classList.add("is-lit"));
+  } else {
+    const lighter = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-lit");
+        lighter.unobserve(entry.target);
+      });
+    }, { threshold: 0.18, rootMargin: "0px 0px -12% 0px" });
+    litTargets.forEach((el) => lighter.observe(el));
+  }
+  const rows = [...document.querySelectorAll(".index li")];
+  if (rows.length) {
+    onFrame.push(() => {
+      const beam = window.innerHeight * 0.56;
+      let read = null;
+      let best = Infinity;
+      for (const row of rows) {
+        const box = row.getBoundingClientRect();
+        const d = Math.abs(box.top + box.height / 2 - beam);
+        if (d < best) { best = d; read = row; }
+      }
+      if (best > window.innerHeight * 0.3) read = null;
+      rows.forEach((row) => row.classList.toggle("is-read", row === read));
+    });
+  }
+
   queueFrame();
 
   // Reveal sections as they scroll in ---------------------------------------------------

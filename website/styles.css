@@ -333,36 +333,33 @@ html.no-js .chapters__light { display: none; }
 .shot__feed em { font-style: normal; font-family: var(--mono); font-size: 0.72rem; color: var(--faint); }
 
 /* Daylight: security, with a picture of where the data goes */
-.day { background: var(--day); color: var(--day-muted); border-radius: 40px 40px 0 0; }
-.day h2 { color: var(--day-ink); }
-.day .head__lead { color: var(--day-muted); }
-.day .head__lead a { color: var(--day-ink); text-underline-offset: 3px; }
-.day :focus-visible { outline-color: var(--day-ink); }
+/* Security: the same night, with a picture of where the data goes (the network as a lit
+   boundary, Lumida as the one light inside it) */
+.day { background: transparent; color: var(--muted); }
+.day .head__lead a { color: var(--champagne); text-underline-offset: 3px; text-decoration-color: var(--champagne-line); }
 .flow { margin: 0 0 clamp(64px, 9vw, 112px); display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 0; align-items: center; }
-.flow__inside { position: relative; border-radius: 36px; padding: 64px clamp(20px, 3vw, 40px) 40px; border: 1.5px dashed rgba(9, 9, 11, 0.22); background: rgba(255, 255, 255, 0.45); }
-.flow__tag { position: absolute; top: 20px; left: clamp(20px, 3vw, 40px); margin: 0; font-size: 0.84rem; font-weight: 500; color: var(--day-muted); }
+.flow__inside { position: relative; border-radius: 36px; padding: 64px clamp(20px, 3vw, 40px) 40px; border: 1px dashed rgba(245, 208, 169, 0.22); background: radial-gradient(60% 90% at 50% 100%, rgba(245, 158, 11, 0.06), transparent 70%), rgba(255, 255, 255, 0.015); }
+.flow__tag { position: absolute; top: 20px; left: clamp(20px, 3vw, 40px); margin: 0; font-size: 0.84rem; font-weight: 500; color: var(--champagne); }
 .flow__row { display: grid; grid-template-columns: minmax(0, 1fr) 92px minmax(0, 1.1fr) 92px minmax(0, 1fr); align-items: stretch; }
-.flow__node { display: grid; align-content: start; gap: 8px; padding: 24px; border-radius: 22px; background: #fff; box-shadow: 0 1px 0 rgba(9, 9, 11, 0.04), 0 18px 40px -24px rgba(9, 9, 11, 0.28); }
-.flow__node b { color: var(--day-ink); font-size: 1.08rem; letter-spacing: -0.02em; }
-.flow__node span { font-size: 0.88rem; line-height: 1.5; }
-.flow__node--lumida { background: #0d0d10; box-shadow: 0 20px 50px -20px rgba(245, 158, 11, 0.45); }
+.flow__node { display: grid; align-content: start; gap: 8px; padding: 24px; border-radius: 22px; background: linear-gradient(180deg, rgba(30, 30, 35, 0.7), rgba(16, 16, 19, 0.7)); border: 1px solid var(--line); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+.flow__node b { color: var(--white); font-size: 1.08rem; letter-spacing: -0.02em; }
+.flow__node span { font-size: 0.88rem; line-height: 1.5; color: var(--muted); }
+.flow__node--lumida { background: radial-gradient(120% 90% at 50% 0%, rgba(245, 208, 169, 0.14), transparent 60%), #111114; border-color: var(--champagne-line); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 30px 80px -30px rgba(245, 158, 11, 0.5); }
 .flow__node--lumida img { width: 36px; height: 36px; border-radius: 9px; margin-bottom: 4px; }
-.flow__node--lumida b { color: var(--white); }
-.flow__node--lumida span { color: var(--muted); }
 .flow__link { position: relative; display: grid; place-items: center; }
-.flow__link::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(9, 9, 11, 0.22); }
+.flow__link::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: linear-gradient(90deg, rgba(255, 255, 255, 0.08), rgba(245, 208, 169, 0.35), rgba(255, 255, 255, 0.08)); }
 .flow__link::after { content: ""; position: absolute; left: 0; top: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 10px 2px rgba(245, 158, 11, 0.6); animation: pulse-x 2.6s var(--ease) infinite; }
 @keyframes pulse-x { from { left: 0; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } to { left: calc(100% - 6px); opacity: 0; } }
-.flow__link span { position: relative; top: 26px; font-size: 0.74rem; line-height: 1.3; text-align: center; padding: 0 4px; color: var(--day-muted); }
+.flow__link span { position: relative; top: 26px; font-size: 0.74rem; line-height: 1.3; text-align: center; padding: 0 4px; color: var(--faint); }
 .flow__outside { display: grid; gap: 14px; padding-left: 28px; position: relative; }
-.flow__outside::before { content: "Leaves your network"; position: absolute; left: 28px; top: -34px; font-size: 0.84rem; font-weight: 500; color: var(--day-muted); }
-.flow__out { position: relative; display: grid; gap: 4px; padding: 18px 20px; border-radius: 18px; background: #fff; box-shadow: 0 18px 40px -26px rgba(9, 9, 11, 0.25); }
-.flow__out::before { content: ""; position: absolute; right: 100%; top: 50%; width: 28px; height: 1px; background: rgba(9, 9, 11, 0.22); }
-.flow__out b { color: var(--day-ink); font-size: 0.95rem; letter-spacing: -0.01em; }
-.flow__out span { font-size: 0.84rem; }
+.flow__outside::before { content: "Leaves your network"; position: absolute; left: 28px; top: -34px; font-size: 0.84rem; font-weight: 500; color: var(--faint); }
+.flow__out { position: relative; display: grid; gap: 4px; padding: 18px 20px; border-radius: 18px; background: rgba(255, 255, 255, 0.025); border: 1px solid var(--line); }
+.flow__out::before { content: ""; position: absolute; right: 100%; top: 50%; width: 28px; height: 1px; background: rgba(245, 208, 169, 0.3); }
+.flow__out b { color: var(--white); font-size: 0.95rem; letter-spacing: -0.01em; }
+.flow__out span { font-size: 0.84rem; color: var(--muted); }
 .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(28px, 4vw, 56px); margin: 0; }
-.facts div { border-top: 1px solid rgba(9, 9, 11, 0.14); padding-top: 24px; }
-.facts dt { color: var(--day-ink); font-weight: 600; font-size: 1.12rem; letter-spacing: -0.02em; margin-bottom: 10px; }
+.facts div { border-top: 1px solid var(--line-2); padding-top: 24px; }
+.facts dt { color: var(--white); font-weight: 600; font-size: 1.12rem; letter-spacing: -0.02em; margin-bottom: 10px; }
 .facts dd { margin: 0; }
 
 /* Install */
@@ -410,6 +407,67 @@ html.no-js .chapters__light { display: none; }
 .footer__links a { color: var(--muted); text-decoration: none; font-size: 0.88rem; white-space: nowrap; }
 .footer__links a:hover { color: var(--white); }
 .footer__copy { grid-column: 1 / -1; margin: 0; font-size: 0.82rem; color: var(--faint); }
+
+/* One night, top to bottom ------------------------------------------------------------------
+   The page below the hero continues its scene: panels are frosted night glass like the hero's
+   finding cards, each section is lit from above as it scrolls in (main.js adds .is-lit), panels
+   catch a sweep of light once, headings get a short line of light, and the eight checks are
+   read one row at a time by a passing beam. */
+@property --lit { syntax: "<number>"; inherits: false; initial-value: 0; }
+.section, .reveal-shot { isolation: isolate; --lit: 0; transition: --lit 1.6s var(--ease); background: radial-gradient(min(1100px, 120%) 620px at 50% 0%, rgba(245, 208, 169, calc(var(--lit) * 0.065)), rgba(245, 158, 11, calc(var(--lit) * 0.018)) 45%, transparent 75%) no-repeat; }
+.section.is-lit, .reveal-shot.is-lit { --lit: 1; }
+.finding-shot, .view, .shot, .term {
+  background: linear-gradient(180deg, rgba(28, 28, 33, 0.62) 0%, rgba(12, 12, 15, 0.62) 100%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  backdrop-filter: blur(22px) saturate(140%);
+  border-color: rgba(255, 255, 255, 0.08);
+  transition: box-shadow 1.2s var(--ease), border-color 1.2s var(--ease);
+}
+.finding-shot::after, .view::after, .shot::after, .term::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3;
+  background: linear-gradient(108deg, transparent 38%, rgba(245, 208, 169, 0.09) 47%, rgba(255, 244, 228, 0.14) 50%, rgba(245, 208, 169, 0.09) 53%, transparent 62%) no-repeat;
+  background-size: 260% 100%; background-position: 130% 0; opacity: 0;
+}
+.is-lit.finding-shot::after, .is-lit.view::after, .is-lit.shot::after, .is-lit.term::after,
+.chapter.is-active .view::after { animation: sheen 1.8s var(--ease) 0.15s both; }
+@keyframes sheen { 0% { opacity: 1; background-position: 130% 0; } 100% { opacity: 1; background-position: -30% 0; } }
+.is-lit.finding-shot, .is-lit.shot, .is-lit.term, .chapter.is-active .view { border-color: rgba(245, 208, 169, 0.16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 40px 100px -30px rgba(0, 0, 0, 0.85), 0 -40px 120px -60px rgba(245, 158, 11, 0.35); }
+
+/* A short line of light over each section's heading */
+.head::before { content: ""; display: block; width: 64px; height: 1px; background: linear-gradient(90deg, var(--champagne), rgba(245, 158, 11, 0)); box-shadow: 0 0 14px rgba(245, 158, 11, 0.55); transform: scaleX(0); transform-origin: left; transition: transform 1.4s var(--ease) 0.2s; }
+.head--center::before { justify-self: center; background: linear-gradient(90deg, rgba(245, 158, 11, 0), var(--champagne), rgba(245, 158, 11, 0)); transform-origin: center; width: 96px; }
+.is-lit .head::before, html.no-js .head::before { transform: none; }
+
+/* The statement: lit words glow faintly, as if in the beam */
+.js-lit .lit__text .w.on { text-shadow: 0 0 28px rgba(245, 208, 169, 0.18); }
+
+/* What it checks: the row in the beam is read */
+.index li { position: relative; }
+.index li::before { content: ""; position: absolute; inset: 0 -24px; border-radius: 14px; background: linear-gradient(90deg, rgba(245, 208, 169, 0) 0%, rgba(245, 208, 169, 0.07) 22%, rgba(245, 158, 11, 0.03) 60%, rgba(245, 208, 169, 0) 100%); opacity: 0; transition: opacity 0.6s var(--ease); pointer-events: none; z-index: -1; }
+.index { isolation: isolate; }
+.index b { transition: color 0.5s var(--ease), text-shadow 0.5s var(--ease); }
+.index li.is-read::before { opacity: 1; }
+.index li.is-read b { color: #fff; text-shadow: 0 0 30px rgba(245, 208, 169, 0.35); }
+.index li.is-read .index__eg { color: var(--white); }
+.index li.is-read .dot { opacity: 1; box-shadow: 0 0 12px currentColor; }
+.index li.is-read .dot--crit { box-shadow: 0 0 12px rgba(248, 113, 113, 0.7); }
+.index li.is-read .dot--high { box-shadow: 0 0 12px rgba(251, 146, 60, 0.7); }
+.index li.is-read .dot--med { box-shadow: 0 0 10px rgba(250, 204, 21, 0.55); }
+
+/* Proof: the numbers are the light */
+.proof__text b { text-shadow: 0 0 34px rgba(245, 208, 169, 0.25); }
+
+/* Early access: the lantern again, its beam turning slowly behind the form */
+.cta__lamp::before { content: ""; position: absolute; left: 50%; top: 223px; width: 2400px; height: 2400px; margin: -1200px 0 0 -1200px; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0deg 150deg, rgba(245, 208, 169, 0.05) 165deg, rgba(255, 236, 210, 0.13) 180deg, rgba(245, 208, 169, 0.05) 195deg, transparent 210deg 360deg); -webkit-mask: radial-gradient(closest-side, #000 20%, transparent 100%); mask: radial-gradient(closest-side, #000 20%, transparent 100%); animation: cta-sweep 16s linear infinite; }
+@keyframes cta-sweep { from { transform: rotate(-60deg); } 50% { transform: rotate(60deg); } to { transform: rotate(-60deg); } }
+.signup { background: rgba(19, 19, 22, 0.6); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .section, .reveal-shot { transition: none; }
+  .finding-shot::after, .view::after, .shot::after, .term::after { display: none; }
+  .cta__lamp::before { animation: none; transform: rotate(0deg); }
+  .head::before { transition: none; }
+}
 
 /* Product pictures rise once, when they first come into view */
 .reveal { transition: opacity var(--t-slow) var(--ease), transform var(--t-slow) var(--ease); }
