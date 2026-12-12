@@ -39,6 +39,22 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
+/* Instrument Serif (SIL OFL): an italic accent for a few words in headings and for quiet notes. */
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("fonts/instrument-serif-Italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("fonts/instrument-serif-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   /* Night: the canvas and the surfaces that sit on it. */
   --night: #09090b;
@@ -82,6 +98,7 @@
 
   /* Type. One family for everything people read; mono only for data and code. */
   --font: "Geist", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --serif: "Instrument Serif", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
   --fs-hero: clamp(3.25rem, 9.2vw, 8.25rem);
   --fs-display: clamp(2.5rem, 6.2vw, 5.25rem);

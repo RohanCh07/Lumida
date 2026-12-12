@@ -6,7 +6,7 @@ The public landing page (what Lumida is, how to install it, early-access sign-up
 |---|---|
 | `index.html` | the page |
 | `tokens.css` | the design tokens (colours, type scale, spacing, radii, motion) and the font faces. **Shared:** `src/lumida/web/tokens.css` must stay identical, and a test checks it |
-| `fonts/` | Geist and JetBrains Mono (variable, latin and latin-ext), with their SIL Open Font Licence files; also copied to `src/lumida/web/fonts/` |
+| `fonts/` | Geist and JetBrains Mono (variable, latin and latin-ext) and Instrument Serif (italic accents; latin), with their SIL Open Font Licence files; also copied to `src/lumida/web/fonts/` |
 | `styles.css` | the page's layout and components, built on `tokens.css` |
 | `hero3d.js` | the hero, in 3D (WebGL through three.js in `vendor/`): a lighthouse on a rock in a sea of data values; its beam turns and the values it passes glow and fade; it slows on each of three wrong values, which burn amber and lift out of their row into a finding card, and the cards fly into the morning report on the right. On phones the cards fade where they appear. One still frame under reduced motion; pauses off screen; `#hero-debug` in the address steps the story by hand for checks |
 | `vendor/` | three.js (MIT), the part the hero uses, bundled into one file we serve ourselves; how to regenerate it is in `vendor/README.md` |

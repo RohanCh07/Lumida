@@ -263,6 +263,21 @@
     });
   }
 
+  // Depth: product pictures straighten as they rise into view
+  const tilted = [...document.querySelectorAll(".tilt")];
+  if (tilted.length && !reduceMotion) {
+    document.documentElement.classList.add("js-tilt");
+    onFrame.push(() => {
+      const view = window.innerHeight;
+      tilted.forEach((el) => {
+        const top = el.getBoundingClientRect().top;
+        // 0 when the top is at the bottom of the screen, 1 once it has risen 55% of the way up
+        const p = Math.min(1, Math.max(0, (view - top) / (view * 0.55)));
+        el.style.setProperty("--tilt", (1 - Math.pow(1 - p, 3)).toFixed(3));
+      });
+    });
+  }
+
   queueFrame();
 
   // Reveal sections as they scroll in ---------------------------------------------------

@@ -47,7 +47,7 @@
       <div class="hero__stage" id="hero-stage" aria-hidden="true"></div>
       <canvas class="hero__sea" id="sea" aria-hidden="true"></canvas>
       <div class="hero__copy wrap" id="hero-copy">
-        <h1 id="hero-title">Light on your&nbsp;data.</h1>
+        <h1 id="hero-title">Light on your&nbsp;<em>data.</em></h1>
         <p class="hero__lede">Lumida reads your databases, learns what normal looks like, and tells you every morning what's wrong inside them, with the evidence.</p>
         <div class="hero__actions">
           <a class="btn btn--light" href="#early-access">Get early access</a>
@@ -73,7 +73,7 @@
     <!-- The finding the light just landed on, as the web app shows it ------------------------ -->
     <section class="reveal-shot" aria-label="Example: one finding from a nightly run">
       <div class="wrap">
-        <article class="finding-shot" id="finding-shot">
+        <article class="finding-shot tilt" id="finding-shot">
           <nav class="fs__crumb" aria-label="Where this finding is"><span>Problems</span><span>shop</span><span>customers.email</span></nav>
           <div class="fs__grid">
             <div class="fs__main">
@@ -124,7 +124,8 @@
     <section class="section how" id="how" aria-labelledby="how-title">
       <div class="wrap">
         <header class="head">
-          <h2 class="display" id="how-title">It learns your data. Then it watches&nbsp;it.</h2>
+          <p class="kicker"><span>01</span>How it works</p>
+          <h2 class="display" id="how-title">It learns your data. <em>Then it watches&nbsp;it.</em></h2>
           <p class="head__lead">No tests to write first. Lumida works out the rules from the data itself, and asks you only where it can't.</p>
         </header>
         <div class="chapters" id="chapters">
@@ -205,7 +206,8 @@
     <section class="section checks" id="checks" aria-labelledby="checks-title">
       <div class="wrap">
         <header class="head">
-          <h2 class="display" id="checks-title">Eight kinds of problems, every&nbsp;night.</h2>
+          <p class="kicker"><span>02</span>What it checks</p>
+          <h2 class="display" id="checks-title">Eight kinds of problems, <em>every&nbsp;night.</em></h2>
           <p class="head__lead">Each with its own evidence and severity, rolled up into a health score for every table, schema and database.</p>
         </header>
         <ul class="index">
@@ -225,10 +227,11 @@
     <section class="section app" id="app" aria-labelledby="app-title">
       <div class="wrap">
         <header class="head head--center">
-          <h2 class="display" id="app-title">Every database on one&nbsp;screen.</h2>
+          <p class="kicker"><span>03</span>The web app</p>
+          <h2 class="display" id="app-title">Every database on <em>one&nbsp;screen.</em></h2>
           <p class="head__lead">Health per database, schema and table, how it moved night by night, and what waits for a person. Served by Lumida itself, from your own server.</p>
         </header>
-        <figure class="shot reveal" aria-label="Example of the Lumida web app, with illustrative numbers">
+        <figure class="shot tilt" aria-label="Example of the Lumida web app, with illustrative numbers">
           <div class="shot__body">
             <aside class="shot__side" aria-hidden="true">
               <span class="shot__brand"><img src="assets/favicon.svg" alt="" width="18" height="18">lumida</span>
@@ -286,7 +289,8 @@
     <section class="section day" id="security" aria-labelledby="security-title">
       <div class="wrap">
         <header class="head">
-          <h2 class="display" id="security-title">Your rows never leave your&nbsp;network.</h2>
+          <p class="kicker"><span>04</span>Security</p>
+          <h2 class="display" id="security-title">Your rows never leave <em>your&nbsp;network.</em></h2>
           <p class="head__lead">Lumida runs on your machines, with its own small Postgres for what it learns. No account and no telemetry. It's <a href="https://github.com/Rohan708/Lumida" rel="noopener">open source</a>, so your security team can read every line.</p>
         </header>
         <figure class="flow" aria-label="Where data goes: inside your network, Lumida reads your databases read-only and keeps what it learns in its own Postgres. Only counts and explanations leave, to your alert channel and, if you turn it on, your AI provider.">
@@ -317,10 +321,11 @@
     <section class="section install" id="install" aria-labelledby="install-title">
       <div class="wrap">
         <header class="head head--center">
-          <h2 class="display" id="install-title">Running in&nbsp;minutes.</h2>
+          <p class="kicker"><span>05</span>Install</p>
+          <h2 class="display" id="install-title">Running in&nbsp;<em>minutes.</em></h2>
           <p class="head__lead">Add a database in the browser, test the connection and press Run now. From then on it runs by itself every night, at the time you choose.</p>
         </header>
-        <div class="term reveal">
+        <div class="term tilt">
           <div class="term__tabs" role="tablist" aria-label="How to install">
             <button type="button" role="tab" id="tab-docker" aria-selected="true" aria-controls="terminal" data-tab="docker">On a server</button>
             <button type="button" role="tab" id="tab-pip" aria-selected="false" aria-controls="terminal" data-tab="pip">On a laptop</button>
@@ -344,6 +349,7 @@ $ lumida run shop
     <section class="section proof" aria-labelledby="proof-title">
       <div class="wrap">
         <h2 class="visually-hidden" id="proof-title">Results in the test lab</h2>
+        <p class="kicker" aria-hidden="true"><span>06</span>In the test lab</p>
         <p class="proof__text">In the test lab, Lumida found <b>15 of 15</b> hidden relationships without inventing one, caught <b>13 of 13</b> planted problems, proposed <b>12 of 13</b> hidden business rules, and raised <b>0</b> false alarms across 13 quiet nights.</p>
         <p class="proof__note">Measured on a simulated e-commerce and billing database with undeclared links, legacy naming and planted problems. These aren't customer results yet; that's what the beta is for.</p>
       </div>
@@ -353,7 +359,7 @@ $ lumida run shop
     <section class="cta" id="early-access" aria-labelledby="cta-title">
       <div class="cta__lamp" aria-hidden="true"></div>
       <div class="wrap cta__inner">
-        <h2 class="display" id="cta-title">Find out what your database is&nbsp;hiding.</h2>
+        <h2 class="display" id="cta-title">Find out what your database is&nbsp;<em>hiding.</em></h2>
         <p class="head__lead">We're looking for a few teams with a messy Postgres, MySQL or SQL Server behind their app to use Lumida first, free during the beta.</p>
         <!-- Netlify Forms collects these when the site is hosted on Netlify (no backend). -->
         <form class="signup" id="signup" name="early-access" method="POST" data-netlify="true" netlify-honeypot="company_url" novalidate>
