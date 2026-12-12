@@ -158,78 +158,51 @@
     result.textContent = outcomes[button.dataset.answer];
   });
 
-  // Install: two ways, one terminal that types the run out ------------------------------------
-  const terminal = document.getElementById("terminal");
-  const scripts = {
-    docker: terminal.textContent.split("\n"),
-    pip: [
-      "$ pip install lumida",
-      "$ lumida serve",
-      "  web app     http://127.0.0.1:8000",
-      "  setup       finish in the browser, with the one-time code shown here",
-      "  nightly     every database at the time you choose",
-    ],
-  };
-  let termLines = scripts.docker;
-  let typing = 0;
-  const renderTerminal = (count, caret) => {
-    const html = termLines
-      .slice(0, count)
-      .map((line) =>
-        line.startsWith("$")
-          ? `<span class="prompt">$</span>${escapeHtml(line.slice(2))}`
-          : escapeHtml(line).replace(/\b(ok|healthy)\b/, '<span class="ok">$1</span>'),
-      )
-      .join("\n");
-    terminal.innerHTML = `<code>${html}${caret ? '<span class="caret"></span>' : ""}</code>`;
-  };
-  const typeOut = () => {
-    clearTimeout(typing);
-    if (reduceMotion) { renderTerminal(termLines.length, false); return; }
-    let shown = 0;
-    const next = () => {
-      shown += 1;
-      renderTerminal(shown, shown < termLines.length);
-      if (shown < termLines.length) {
-        const isCommand = termLines[shown] && termLines[shown].startsWith("$");
-        typing = setTimeout(next, isCommand ? 900 : 260);
-      }
+  // Install: from lumida serve to the first morning, six steps. While the walkthrough is on
+  // screen it moves on by itself every 7 s, until someone picks a step.
+  const demo = document.getElementById("demo");
+  if (demo) {
+    const tabs = [...demo.querySelectorAll("[role=tab]")];
+    const panels = tabs.map((t) => document.getElementById(t.getAttribute("aria-controls")));
+    let current = 0;
+    let timer = 0;
+    let auto = !reduceMotion;
+    let inView = false;
+    const show = (i, focus) => {
+      current = (i + tabs.length) % tabs.length;
+      tabs.forEach((t, k) => {
+        const on = k === current;
+        t.setAttribute("aria-selected", String(on));
+        t.tabIndex = on ? 0 : -1;
+        panels[k].hidden = !on;
+        panels[k].classList.toggle("is-on", on);
+      });
+      if (focus) tabs[current].focus();
+      schedule();
     };
-    renderTerminal(0, true);
-    typing = setTimeout(next, 300);
-  };
-  if (reduceMotion || !canObserve) {
-    renderTerminal(termLines.length, false);
-  } else {
-    renderTerminal(0, true);
-    const watch = new IntersectionObserver((entries) => {
-      if (!entries.some((e) => e.isIntersecting)) return;
-      watch.disconnect();
-      typeOut();
-    }, { threshold: 0.5 });
-    watch.observe(terminal);
+    const schedule = () => {
+      clearTimeout(timer);
+      demo.classList.toggle("is-auto", auto && inView);
+      if (auto && inView) timer = setTimeout(() => show(current + 1), 7000);
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener("click", () => { auto = false; show(i); });
+      tab.addEventListener("keydown", (event) => {
+        const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+        if (!step) return;
+        event.preventDefault();
+        auto = false;
+        show(current + step, true);
+      });
+    });
+    if (canObserve) {
+      new IntersectionObserver((entries) => {
+        inView = entries[0].isIntersecting;
+        schedule();
+      }, { threshold: 0.35 }).observe(demo);
+    }
+    show(0);
   }
-  const tabs = [...document.querySelectorAll(".term__tabs [role=tab]")];
-  const selectTab = (tab) => {
-    tabs.forEach((t) => {
-      const on = t === tab;
-      t.setAttribute("aria-selected", String(on));
-      t.tabIndex = on ? 0 : -1;
-    });
-    terminal.setAttribute("aria-labelledby", tab.id);
-    termLines = scripts[tab.dataset.tab];
-    typeOut();
-  };
-  tabs.forEach((tab, i) => {
-    tab.tabIndex = i === 0 ? 0 : -1;
-    tab.addEventListener("click", () => selectTab(tab));
-    tab.addEventListener("keydown", (event) => {
-      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-      const next = tabs[(i + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
-      next.focus();
-      selectTab(next);
-    });
-  });
 
   // One night: sections and product pictures are lit as they come into view (styles.css,
   // "One night, top to bottom"), and the eight checks are read one row at a time by a beam
@@ -344,8 +317,4 @@
   });
 
   document.getElementById("year").textContent = String(new Date().getFullYear());
-
-  function escapeHtml(text) {
-    return text.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
-  }
 })();

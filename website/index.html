@@ -120,11 +120,45 @@
       </div>
     </section>
 
+    <!-- What Lumida is, at a glance: the four things that make it different ------------------- -->
+    <section class="section what" id="what" aria-labelledby="what-title">
+      <div class="wrap">
+        <header class="head">
+          <p class="kicker"><span>01</span>What it is</p>
+          <h2 class="display" id="what-title">Your monitors watch the database. <em>Lumida reads the&nbsp;data.</em></h2>
+          <p class="head__lead">A quality check for the data inside your databases, which runs every night on your own machines and tells you each morning what changed, with the numbers to prove it.</p>
+        </header>
+        <ul class="usp">
+          <li class="usp__item">
+            <span class="usp__n">On your machines</span>
+            <h3>Nothing reaches&nbsp;us.</h3>
+            <p>A Docker image or <span class="mono">pip install lumida</span>. No account, no telemetry, and your AI key is yours, or no AI at all.</p>
+          </li>
+          <li class="usp__item">
+            <span class="usp__n">Read-only, in place</span>
+            <h3>Counts where the data&nbsp;lives.</h3>
+            <p>Read-only login, read-only transactions, a time limit on every query. Only counts, statistics and row IDs come back.</p>
+          </li>
+          <li class="usp__item">
+            <span class="usp__n">No tests to write</span>
+            <h3>Learns normal by&nbsp;itself.</h3>
+            <p>It maps the links nobody declared, learns every column's usual from its own history, and checks eight kinds of problems.</p>
+          </li>
+          <li class="usp__item">
+            <span class="usp__n">Evidence, then you</span>
+            <h3>A person has the last&nbsp;word.</h3>
+            <p>Every finding quotes its numbers. AI only proposes rules; nothing is checked until someone approves it.</p>
+          </li>
+        </ul>
+        <p class="works"><span>Works with</span><b>PostgreSQL</b><b>MySQL</b><b>SQL Server</b><b>Oracle</b><b>Snowflake</b><span class="works__lic">Open source, Apache&nbsp;2.0</span></p>
+      </div>
+    </section>
+
     <!-- How it works: four chapters, each with its own picture ---------------------------- -->
     <section class="section how" id="how" aria-labelledby="how-title">
       <div class="wrap">
         <header class="head">
-          <p class="kicker"><span>01</span>How it works</p>
+          <p class="kicker"><span>02</span>How it works</p>
           <h2 class="display" id="how-title">It learns your data. <em>Then it watches&nbsp;it.</em></h2>
           <p class="head__lead">No tests to write first. Lumida works out the rules from the data itself, and asks you only where it can't.</p>
         </header>
@@ -206,7 +240,7 @@
     <section class="section checks" id="checks" aria-labelledby="checks-title">
       <div class="wrap">
         <header class="head">
-          <p class="kicker"><span>02</span>What it checks</p>
+          <p class="kicker"><span>03</span>What it checks</p>
           <h2 class="display" id="checks-title">Eight kinds of problems, <em>every&nbsp;night.</em></h2>
           <p class="head__lead">Each with its own evidence and severity, rolled up into a health score for every table, schema and database.</p>
         </header>
@@ -227,7 +261,7 @@
     <section class="section app" id="app" aria-labelledby="app-title">
       <div class="wrap">
         <header class="head head--center">
-          <p class="kicker"><span>03</span>The web app</p>
+          <p class="kicker"><span>04</span>The web app</p>
           <h2 class="display" id="app-title">Every database on <em>one&nbsp;screen.</em></h2>
           <p class="head__lead">Health per database, schema and table, how it moved night by night, and what waits for a person. Served by Lumida itself, from your own server.</p>
         </header>
@@ -289,7 +323,7 @@
     <section class="section day" id="security" aria-labelledby="security-title">
       <div class="wrap">
         <header class="head">
-          <p class="kicker"><span>04</span>Security</p>
+          <p class="kicker"><span>05</span>Security</p>
           <h2 class="display" id="security-title">Your rows never leave <em>your&nbsp;network.</em></h2>
           <p class="head__lead">Lumida runs on your machines, with its own small Postgres for what it learns. No account and no telemetry. It's <a href="https://github.com/Rohan708/Lumida" rel="noopener">open source</a>, so your security team can read every line.</p>
         </header>
@@ -320,28 +354,116 @@
     <!-- Install ------------------------------------------------------------------------------ -->
     <section class="section install" id="install" aria-labelledby="install-title">
       <div class="wrap">
-        <header class="head head--center">
-          <p class="kicker"><span>05</span>Install</p>
+        <header class="head">
+          <p class="kicker"><span>06</span>Install</p>
           <h2 class="display" id="install-title">Running in&nbsp;<em>minutes.</em></h2>
-          <p class="head__lead">Add a database in the browser, test the connection and press Run now. From then on it runs by itself every night, at the time you choose.</p>
+          <p class="head__lead">Here is everything after <span class="mono">lumida serve</span>, step by step, as you'll see it: from the first command to the first morning report.</p>
         </header>
-        <div class="term tilt">
-          <div class="term__tabs" role="tablist" aria-label="How to install">
-            <button type="button" role="tab" id="tab-docker" aria-selected="true" aria-controls="terminal" data-tab="docker">On a server</button>
-            <button type="button" role="tab" id="tab-pip" aria-selected="false" aria-controls="terminal" data-tab="pip">On a laptop</button>
+        <div class="demo" id="demo">
+          <ol class="demo__steps" role="tablist" aria-label="From install to the first morning">
+            <li><button type="button" role="tab" id="demo-t1" aria-controls="demo-p1" aria-selected="true"><span class="demo__n">1</span><b>Start it</b><span class="demo__d">One command on a laptop or a server.</span><i class="demo__bar" aria-hidden="true"></i></button></li>
+            <li><button type="button" role="tab" id="demo-t2" aria-controls="demo-p2" aria-selected="false"><span class="demo__n">2</span><b>Set it up in the browser</b><span class="demo__d">A one-time code, where to keep what it learns, your admin login.</span><i class="demo__bar" aria-hidden="true"></i></button></li>
+            <li><button type="button" role="tab" id="demo-t3" aria-controls="demo-p3" aria-selected="false"><span class="demo__n">3</span><b>Add a database</b><span class="demo__d">Pick its connection by name, test it, choose the night.</span><i class="demo__bar" aria-hidden="true"></i></button></li>
+            <li><button type="button" role="tab" id="demo-t4" aria-controls="demo-p4" aria-selected="false"><span class="demo__n">4</span><b>The first run</b><span class="demo__d">It maps, profiles and learns what's normal.</span><i class="demo__bar" aria-hidden="true"></i></button></li>
+            <li><button type="button" role="tab" id="demo-t5" aria-controls="demo-p5" aria-selected="false"><span class="demo__n">5</span><b>Review</b><span class="demo__d">Confirm findings, approve the rules AI proposes.</span><i class="demo__bar" aria-hidden="true"></i></button></li>
+            <li><button type="button" role="tab" id="demo-t6" aria-controls="demo-p6" aria-selected="false"><span class="demo__n">6</span><b>Every morning</b><span class="demo__d">One digest with only what changed.</span><i class="demo__bar" aria-hidden="true"></i></button></li>
+          </ol>
+
+          <div class="demo__screen tilt">
+            <!-- 1: the terminal -->
+            <div class="demo__panel is-on" role="tabpanel" id="demo-p1" aria-labelledby="demo-t1">
+              <p class="demo__bar-top"><i></i><span>Terminal</span></p>
+              <pre class="demo__term"><code><span class="prompt">$</span>pip install lumida
+<span class="prompt">$</span>lumida serve
+
+Lumida isn't set up yet. Finish in your browser:
+  open   <span class="hl">http://127.0.0.1:8000</span>
+  code   <span class="hl">4821-0937</span>
+<span class="dim">(The code proves it's you. Setup is only reachable from this machine.)</span></code></pre>
+              <p class="demo__note">On a server it's <span class="mono">docker compose up -d</span>, and the code is in <span class="mono">docker compose logs lumida</span>.</p>
+            </div>
+
+            <!-- 2: first-run setup in the browser -->
+            <div class="demo__panel" role="tabpanel" id="demo-p2" aria-labelledby="demo-t2" hidden>
+              <p class="demo__bar-top"><i></i><span>127.0.0.1:8000</span></p>
+              <div class="demo__page">
+                <p class="demo__title">Set up Lumida</p>
+                <label class="demo__field"><span>Setup code</span><b class="mono">4821-0937</b><em>Printed where Lumida was started.</em></label>
+                <p class="demo__q">Where should Lumida keep what it learns?</p>
+                <div class="demo__choice is-picked"><i></i><span><b>Start one for me</b>Recommended. Lumida starts a private Postgres in Docker (about 20 seconds).</span></div>
+                <div class="demo__choice"><i></i><span><b>Use a Postgres I already have</b>Any Postgres you can reach, e.g. a spare database on an existing server.</span></div>
+                <p class="demo__fine">Then your admin account. Everything stays on this machine. Nothing is sent to Lumida's makers.</p>
+              </div>
+            </div>
+
+            <!-- 3: add a database -->
+            <div class="demo__panel" role="tabpanel" id="demo-p3" aria-labelledby="demo-t3" hidden>
+              <p class="demo__bar-top"><i></i><span>Databases / Add a database</span></p>
+              <div class="demo__page">
+                <p class="demo__title">Add a database</p>
+                <div class="demo__grid2">
+                  <label class="demo__field"><span>Name in Lumida</span><b>shop</b></label>
+                  <label class="demo__field"><span>Only these schemas</span><b class="mono">public, billing</b></label>
+                </div>
+                <label class="demo__field"><span>Connection (a name from this server's .env)</span><b class="mono">SHOP_DATABASE_URL</b><em>Lumida never shows or stores the connection URL here.</em></label>
+                <div class="demo__grid2">
+                  <label class="demo__field"><span>Run every night at</span><b class="mono">03:00</b></label>
+                  <label class="demo__field"><span>Time zone</span><b>Europe/Berlin</b></label>
+                </div>
+                <p class="demo__ok"><i class="dot dot--ok"></i>Connected read-only.</p>
+                <p class="demo__fine">Need a login for it? Lumida gives you the SQL for a read-only user, for each kind of database.</p>
+              </div>
+            </div>
+
+            <!-- 4: the first run -->
+            <div class="demo__panel" role="tabpanel" id="demo-p4" aria-labelledby="demo-t4" hidden>
+              <p class="demo__bar-top"><i></i><span>shop / Runs</span></p>
+              <pre class="demo__term"><code><span class="dim">Run now, shop</span>
+  scan        <span class="ok">ok</span>   15 tables
+  discover    <span class="ok">ok</span>   15 relationships <span class="hl">(11 undeclared)</span>
+  profile     <span class="ok">ok</span>   counts, ranges and usual values
+  rules       <span class="ok">ok</span>   22 rules checked
+  detect      <span class="ok">ok</span>   19 findings
+  health      74 / 100</code></pre>
+              <p class="demo__note">The first run learns what's normal and doesn't alert. From the next night on, it tells you only what changed.</p>
+            </div>
+
+            <!-- 5: review -->
+            <div class="demo__panel" role="tabpanel" id="demo-p5" aria-labelledby="demo-t5" hidden>
+              <p class="demo__bar-top"><i></i><span>shop / Problems</span></p>
+              <div class="demo__page">
+                <div class="demo__item">
+                  <p class="demo__sev"><i class="dot dot--high"></i>High, new tonight</p>
+                  <b>312 orders point to customers that don't exist</b>
+                  <span class="mono">orders.customer_id → customers.id, no foreign key declared</span>
+                  <div class="demo__btns"><span class="btn btn--light btn--small">Confirm</span><span class="btn btn--quiet btn--small">Not a problem</span></div>
+                </div>
+                <div class="demo__item">
+                  <p class="demo__sev"><i class="dot dot--ai"></i>Rule proposed by AI, waiting for you</p>
+                  <b>An order ships on or after the day it's placed</b>
+                  <span class="mono">shipped_at &gt;= ordered_at</span>
+                  <div class="demo__btns"><span class="btn btn--light btn--small">Approve</span><span class="btn btn--quiet btn--small">Reject</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 6: every morning -->
+            <div class="demo__panel" role="tabpanel" id="demo-p6" aria-labelledby="demo-t6" hidden>
+              <p class="demo__bar-top"><i></i><span>#data-alerts</span></p>
+              <div class="demo__page">
+                <div class="digest__head"><img src="assets/favicon.svg" alt="" width="28" height="28"><div><b>Lumida</b><span>shop, this morning at 03:00</span></div></div>
+                <p class="digest__lead">3 new problems in shop. Health 73, down from 96.</p>
+                <ul class="digest__list">
+                  <li><i class="dot dot--high"></i>312 orders point to customers that don't exist</li>
+                  <li><i class="dot dot--high"></i>32 emails differ only by letter case</li>
+                  <li><i class="dot dot--med"></i>Empty postal codes jumped to 8.0%</li>
+                </ul>
+                <p class="demo__fine">To Slack, Microsoft Teams, Discord, Google Chat or any webhook. Approved rules can also run in your CI with <span class="mono">lumida check</span>.</p>
+              </div>
+            </div>
           </div>
-          <pre class="term__body" id="terminal" role="tabpanel" aria-labelledby="tab-docker"><code>$ docker compose up -d
-  metadata    healthy
-  lumida      healthy   web app on 127.0.0.1:8000
-$ lumida run shop
-  scan        ok   15 tables
-  discover    ok   15 relationships (11 undeclared)
-  rules       ok   22 rules checked
-  detect      ok   19 new findings
-  health      74 / 100
-  alert       ok   1 digest sent</code></pre>
         </div>
-        <p class="caption caption--center"><a class="textlink" href="https://github.com/Rohan708/Lumida/blob/main/docs/setup/install.md" rel="noopener">Read the install guide</a></p>
+        <p class="caption"><a class="textlink" href="https://github.com/Rohan708/Lumida/blob/main/docs/setup/install.md" rel="noopener">Read the install guide</a></p>
       </div>
     </section>
 
@@ -349,7 +471,7 @@ $ lumida run shop
     <section class="section proof" aria-labelledby="proof-title">
       <div class="wrap">
         <h2 class="visually-hidden" id="proof-title">Results in the test lab</h2>
-        <p class="kicker" aria-hidden="true"><span>06</span>In the test lab</p>
+        <p class="kicker" aria-hidden="true"><span>07</span>In the test lab</p>
         <p class="proof__text">In the test lab, Lumida found <b>15 of 15</b> hidden relationships without inventing one, caught <b>13 of 13</b> planted problems, proposed <b>12 of 13</b> hidden business rules, and raised <b>0</b> false alarms across 13 quiet nights.</p>
         <p class="proof__note">Measured on a simulated e-commerce and billing database with undeclared links, legacy naming and planted problems. These aren't customer results yet; that's what the beta is for.</p>
       </div>
