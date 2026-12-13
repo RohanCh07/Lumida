@@ -9,7 +9,7 @@ Scripts send a token; the web app (Stage 4.4) is logged in by an HttpOnly cookie
 """
 
 from collections.abc import Callable, Iterator
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, Response
@@ -57,7 +57,9 @@ def set_session_cookie(response: Response, request: Request, token: str, expires
     response.set_cookie(
         SESSION_COOKIE,
         token,
-        expires=expires,
+        # Starlette formats the date with usegmt, which needs tzinfo to be exactly
+        # timezone.utc; a time read back from Postgres carries the server's zone.
+        expires=expires.astimezone(UTC),
         path="/",
         httponly=True,  # page scripts can't read it
         samesite="strict",  # not sent with requests started from other sites

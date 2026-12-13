@@ -76,6 +76,7 @@ before you upgrade an install that's already running.
   option; Oracle uses `READ ANY TABLE` (12c and later) instead of `SELECT ANY TABLE`.
 
 ### Fixed
+- **Logging in to the web app no longer fails with an error 500** when Lumida's Postgres reads times back in a zone other than Python's own UTC (for example `Etc/UTC`, the default in the official Postgres image). The login cookie's expiry date is now always written in UTC.
 - `LUMIDA_SLACK_WEBHOOK_URL` was documented but never read; it now works as the older
   name of `LUMIDA_ALERT_WEBHOOK_URL`.
 - The example connection URLs for MySQL, SQL Server and Oracle used the old login name

@@ -5,6 +5,12 @@
   </picture>
 </p>
 
+<p align="center">
+  <a href="https://pypi.org/project/lumida/"><img alt="PyPI" src="https://img.shields.io/pypi/v/lumida"></a>
+  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
+  <a href="https://lumida.rohanchauhan.in"><img alt="Website" src="https://img.shields.io/badge/website-lumida.rohanchauhan.in-black"></a>
+</p>
+
 # Lumida
 
 **Light on your data.** Point Lumida at your databases, read-only. It finds the relationships nobody documented, learns what normal looks like for every table and column, and tells you every morning what's wrong, what it breaks and why, with the evidence.
@@ -13,6 +19,14 @@ It runs entirely on your own machines: no account, no sign-up, no telemetry. You
 
 Works with **PostgreSQL, MySQL / MariaDB, SQL Server, Oracle and Snowflake**. Open source under Apache 2.0.
 
+```bash
+pip install "lumida[all]" && lumida serve     # then open http://127.0.0.1:8000
+```
+
+![Lumida's overview: health score, open problems by severity, and the problems that need you today](docs/assets/overview.png)
+
+<sub>Screenshots come from Lumida's built-in test lab (a simulated shop database with planted problems), not customer data.</sub>
+
 ## Why teams use it
 - **No rules to write first.** Lumida reads the schema, discovers the joins your application actually uses, and learns each table's normal shape and rhythm. Useful findings arrive after the first night.
 - **Evidence, not alarms.** Every problem comes with the numbers, the SQL and the IDs of the rows involved. Confirm or dismiss it, and Lumida remembers.
@@ -20,6 +34,9 @@ Works with **PostgreSQL, MySQL / MariaDB, SQL Server, Oracle and Snowflake**. Op
 - **AI that proposes, people who approve.** Bring any OpenAI-compatible service, a local model (Ollama, LM Studio, vLLM) or Gemini, with your own key. It suggests business rules and explains problems; nothing takes effect without a reviewer. Or leave AI off.
 - **Data checks in CI.** Keep approved rules in git and fail the build when data breaks them.
 - **A semantic layer, drafted.** Lumida turns the keys, joins and column profiles it found into entities, dimensions and metrics. You approve each one, and it writes them as dbt files.
+
+## Every problem comes with its evidence
+![A problem page: the measured numbers, the threshold, and the tables the problem touches](docs/assets/problem.png)
 
 ## What it finds
 | Kind | Examples |

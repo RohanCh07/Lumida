@@ -25,7 +25,7 @@ Then open http://localhost:8765.
 
 ## Going live (Netlify, free)
 `netlify.toml` at the repository root has everything needed: it publishes `website/` with no build step, and sets the security headers.
-1. Sign up at https://netlify.com with GitHub, then *Add new site → Import an existing project → GitHub → Rohan708/Lumida*. The settings come from `netlify.toml`, so just press **Deploy**.
+1. Sign up at https://netlify.com with GitHub, then *Add new site → Import an existing project → GitHub → RohanCh07/Lumida*. The settings come from `netlify.toml`, so just press **Deploy**.
 2. The site is live at `https://<name>.netlify.app`, and every push to `main` updates it.
 3. **Sign-ups:** in Netlify, go to *Site configuration → Forms → Enable form detection*, then redeploy. "Request early access" emails then appear under **Forms → early-access**; you can get an email per sign-up under *Form notifications*. A hidden honeypot field keeps most spam out.
 4. **Domain (optional):** buy one (check `lumida.dev`, `lumida.io` or `getlumida.com`), then *Domain management → Add a domain*. Netlify sets up HTTPS by itself.

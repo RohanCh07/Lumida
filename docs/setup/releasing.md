@@ -11,7 +11,7 @@ A release publishes two things from one git tag. Customers install either one; n
 2. Check the name is free: https://pypi.org/project/lumida shows "Not Found". If it's taken, change `name` in `pyproject.toml` (e.g. `lumida-data`); the command stays `lumida`.
 3. Go to https://pypi.org/manage/account/publishing/ → *Add a new pending publisher*:
    - PyPI project name: `lumida`
-   - Owner: `Rohan708` · Repository: `Lumida`
+   - Owner: `RohanCh07` · Repository: `Lumida`
    - Workflow name: `release.yml` · Environment name: `pypi`
 4. On GitHub, go to the repo → *Settings → Environments → New environment* and name it `pypi`. Optionally require your approval before each publish.
 
