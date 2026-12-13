@@ -19,6 +19,7 @@ EXPECTED_TABLES = {
     "relationship",
     "relationship_column",
     "rule",
+    "semantic_element",
     "finding",
     "query_join",
     "finding_event",

@@ -31,6 +31,7 @@
       <nav id="nav-links" class="nav__links" aria-label="Main">
         <a href="#how">How it works</a>
         <a href="#checks">What it checks</a>
+        <a href="#semantic">Semantic layer</a>
         <a href="#security">Security</a>
         <a href="#install">Install</a>
         <a href="https://github.com/Rohan708/Lumida" rel="noopener">GitHub</a>
@@ -257,11 +258,51 @@
       </div>
     </section>
 
+    <!-- The semantic layer, drafted -------------------------------------------------------- -->
+    <section class="section sem" id="semantic" aria-labelledby="sem-title">
+      <div class="wrap">
+        <header class="head">
+          <p class="kicker"><span>04</span>Semantic layer</p>
+          <h2 class="display" id="sem-title">It already knows your joins. <em>So it drafts the&nbsp;meaning.</em></h2>
+          <p class="head__lead">BI tools and AI agents need to know what an order is, how it joins to a customer and how revenue is counted. Lumida drafts that semantic layer from what it found, you approve each piece, and it writes dbt files you keep in git.</p>
+        </header>
+        <div class="sem__body">
+          <ul class="sem__list">
+            <li><b>Entities</b><span>From keys and the relationships you confirmed, including the ones nobody declared.</span></li>
+            <li><b>Dimensions</b><span>The date a row happened, and short values that repeat: status, channel, country.</span></li>
+            <li><b>Metrics</b><span>How many rows, and the sum or average of amounts and prices. Each with the reason it was drafted.</span></li>
+            <li><b>Left out</b><span>Keys, free text and personal data. Those columns don't even reach dbt.</span></li>
+          </ul>
+          <figure class="sem__shot demo__screen">
+            <p class="demo__bar-top"><i></i><span>Terminal</span></p>
+            <pre class="demo__term"><code><span class="prompt">$</span>lumida semantic draft shop
+draft: <span class="hl">22 entities, 21 dimensions, 18 metrics</span> in 13 tables
+<span class="prompt">$</span>lumida semantic approve shop --all-proposed
+<span class="prompt">$</span>lumida semantic export shop --out analytics
+wrote 13 semantic models, 18 metrics, 17 files
+
+<span class="dim"># models/lumida/_lumida__semantic_models.yml</span>
+- name: stg_shop_orders
+  semantic_model: {enabled: true}
+  agg_time_dimension: <span class="hl">order_date</span>
+  columns:
+  - {name: order_id, entity: {type: primary, name: order}}
+  - {name: <span class="hl">cust_no</span>, entity: {type: foreign, name: customer}}
+  - {name: channel, dimension: {type: categorical}}
+  metrics:
+  - {name: order_count, type: simple, agg: count, expr: 1}
+  - {name: total_amount, type: simple, agg: sum, expr: total_amount}</code></pre>
+            <figcaption class="demo__note">From the test lab, shortened. The files pass dbt's and MetricFlow's own checks (dbt&nbsp;1.12 and later).</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
     <!-- The web app ------------------------------------------------------------------------- -->
     <section class="section app" id="app" aria-labelledby="app-title">
       <div class="wrap">
         <header class="head head--center">
-          <p class="kicker"><span>04</span>The web app</p>
+          <p class="kicker"><span>05</span>The web app</p>
           <h2 class="display" id="app-title">Every database on <em>one&nbsp;screen.</em></h2>
           <p class="head__lead">Health per database, schema and table, how it moved night by night, and what waits for a person. Served by Lumida itself, from your own server.</p>
         </header>
@@ -323,7 +364,7 @@
     <section class="section day" id="security" aria-labelledby="security-title">
       <div class="wrap">
         <header class="head">
-          <p class="kicker"><span>05</span>Security</p>
+          <p class="kicker"><span>06</span>Security</p>
           <h2 class="display" id="security-title">Your rows never leave <em>your&nbsp;network.</em></h2>
           <p class="head__lead">Lumida runs on your machines, with its own small Postgres for what it learns. No account and no telemetry. It's <a href="https://github.com/Rohan708/Lumida" rel="noopener">open source</a>, so your security team can read every line.</p>
         </header>
@@ -355,7 +396,7 @@
     <section class="section install" id="install" aria-labelledby="install-title">
       <div class="wrap">
         <header class="head">
-          <p class="kicker"><span>06</span>Install</p>
+          <p class="kicker"><span>07</span>Install</p>
           <h2 class="display" id="install-title">Running in&nbsp;<em>minutes.</em></h2>
           <p class="head__lead">Here is everything after <span class="mono">lumida serve</span>, step by step, as you'll see it: from the first command to the first morning report.</p>
         </header>
@@ -471,7 +512,7 @@ Lumida isn't set up yet. Finish in your browser:
     <section class="section proof" aria-labelledby="proof-title">
       <div class="wrap">
         <h2 class="visually-hidden" id="proof-title">Results in the test lab</h2>
-        <p class="kicker" aria-hidden="true"><span>07</span>In the test lab</p>
+        <p class="kicker" aria-hidden="true"><span>08</span>In the test lab</p>
         <p class="proof__text">In the test lab, Lumida found <b>15 of 15</b> hidden relationships without inventing one, caught <b>13 of 13</b> planted problems, proposed <b>12 of 13</b> hidden business rules, and raised <b>0</b> false alarms across 13 quiet nights.</p>
         <p class="proof__note">Measured on a simulated e-commerce and billing database with undeclared links, legacy naming and planted problems. These aren't customer results yet; that's what the beta is for.</p>
       </div>
@@ -506,6 +547,7 @@ Lumida isn't set up yet. Finish in your browser:
       <nav class="footer__links" aria-label="Footer">
         <a href="#how">How it works</a>
         <a href="#checks">What it checks</a>
+        <a href="#semantic">Semantic layer</a>
         <a href="#security">Security</a>
         <a href="https://github.com/Rohan708/Lumida/blob/main/docs/setup/install.md" rel="noopener">Install guide</a>
         <a href="https://github.com/Rohan708/Lumida" rel="noopener">GitHub</a>

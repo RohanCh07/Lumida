@@ -25,6 +25,7 @@ from lumida.graph.models.enums import (
     Role,
     RuleStatus,
     RunStatus,
+    SemanticKind,
     Severity,
     SourceKind,
     TokenKind,
@@ -42,6 +43,7 @@ from lumida.graph.models.relationships import (
     relationship_signature,
 )
 from lumida.graph.models.rules import Rule
+from lumida.graph.models.semantic_layer import SemanticElement
 from lumida.graph.models.sources import DataSource, IngestionRun, Tenant
 
 __all__ = [
@@ -81,6 +83,8 @@ __all__ = [
     "Rule",
     "RuleStatus",
     "RunStatus",
+    "SemanticElement",
+    "SemanticKind",
     "Severity",
     "SourceKind",
     "StrEnumType",

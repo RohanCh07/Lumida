@@ -7,6 +7,8 @@ before you upgrade an install that's already running.
 
 ### Added
 
+- **Lumida drafts a semantic layer.** `lumida semantic draft SOURCE` turns what Lumida already knows into entities (keys and confirmed relationships), dimensions (the time a row happened, short repeating values) and metrics (row counts, sums of amounts, averages of prices), each with the reason it was drafted. Keys, free text and personal data are left out. A person approves, rejects or renames each piece (`lumida semantic list|show|approve|reject|rename`); drafting again never undoes a decision. `lumida semantic export SOURCE --out DIR` writes the approved part as dbt files in dbt's latest YAML spec (dbt 1.12+ / v2): sources, one small model per table with only the columns used, the semantic models and metrics, and a time spine. Design: `docs/design/semantic_layer.md`.
+
 - **The website says plainly what Lumida is and walks through using it.** A new *What it is* section ("Your monitors watch the database. Lumida reads the data.") gives the four things that make it different (on your machines, read-only in place, no tests to write, a person has the last word) and the databases it works with. *Install* is now a six-step walkthrough of what happens after `lumida serve`: the setup code in the terminal, first-run setup in the browser, adding a database by its `.env` name, the first run, reviewing findings and AI-proposed rules, and the morning digest. It moves on by itself while on screen, until you pick a step.
 - **A second typeface and an editorial layout for the website.** Instrument Serif italic (SIL OFL, served by Lumida, also in the web app's `fonts/`) gives a few words in each heading a second voice (*data.*, *every night.*, *hiding.*) and sets the quiet notes and the statement. Headings sit in an editorial grid with a numbered name in the margin and a line of light, the eight checks are numbered, the lab results are lit serif numbers, and the product pictures arrive tilted back in the dark and straighten as they rise into view.
 - **The rest of the website now matches the 3D hero.** In the hero, the beam falls onto the water and sweeps a bright scan line across the sea of values, which brighten, grow and rise as they're read. Before a wrong value lifts, a line of light runs to it across the water. Below the hero, the page is one night: frosted glass panels like the finding cards, each section lit from above as it scrolls in, a sweep of light across each product picture, a short line of light over each heading, and the eight checks read one row at a time. Security is no longer a white section, and the sign-up has the lantern's beam turning behind it.
@@ -86,6 +88,8 @@ before you upgrade an install that's already running.
   `LUMIDA_TRUSTED_PROXIES` behind a proxy). This turns on the host check; if a name you
   use then shows *Lumida doesn't answer to this address*, add it to
   `LUMIDA_ALLOWED_HOSTS`.
+- The metadata store gains one table, `semantic_element` (migration 0008). `lumida serve`
+  applies it on start; with `lumida api` alone, run `lumida migrate` first.
 
 ## 0.4.2 (2026-11-04)
 - Web app redesign: an overview across all databases, a databases table, fleet-wide

@@ -19,6 +19,7 @@ Works with **PostgreSQL, MySQL / MariaDB, SQL Server, Oracle and Snowflake**. Op
 - **Alerts where you already look.** Slack, Microsoft Teams, Discord, Google Chat or any webhook, one default or one per database, with a *Send a test alert* button.
 - **AI that proposes, people who approve.** Bring any OpenAI-compatible service, a local model (Ollama, LM Studio, vLLM) or Gemini, with your own key. It suggests business rules and explains problems; nothing takes effect without a reviewer. Or leave AI off.
 - **Data checks in CI.** Keep approved rules in git and fail the build when data breaks them.
+- **A semantic layer, drafted.** Lumida turns the keys, joins and column profiles it found into entities, dimensions and metrics. You approve each one, and it writes them as dbt files.
 
 ## What it finds
 | Kind | Examples |
@@ -52,6 +53,14 @@ Open **http://127.0.0.1:8000**. The first time, the browser walks you through se
 lumida rules export shop -o lumida-rules.yaml
 lumida check --rules lumida-rules.yaml --connection-ref STAGING_DB_URL
 ```
+
+## Semantic layer
+```bash
+lumida semantic draft shop                     # entities, dimensions, metrics, each with its reason
+lumida semantic list shop --status proposed    # review, then approve / reject / rename
+lumida semantic export shop --out ../analytics # dbt files (latest spec): dbt parse, mf validate-configs
+```
+Design: [`docs/design/semantic_layer.md`](docs/design/semantic_layer.md).
 
 ## Security
 - **Read-only by design:** a read-only login, read-only transactions, statement and lock timeouts on every query. The counting happens inside your database; only counts, statistics and row IDs come back.

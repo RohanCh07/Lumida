@@ -67,6 +67,8 @@ from lumida.rules.cli import (
 )
 from lumida.rules.store import InvalidRuleError
 from lumida.semantic.cli import add_semantic_parser, run_pii_command
+from lumida.semantic_layer.cli import add_semantic_layer_parser, run_semantic_layer_command
+from lumida.semantic_layer.store import InvalidSemanticChangeError
 from lumida.service.cli import (
     add_service_parsers,
     run_api_command,
@@ -87,6 +89,7 @@ USER_ERRORS = (
     UnsupportedSourceError,
     InvalidTransitionError,
     InvalidRuleError,
+    InvalidSemanticChangeError,
     LLMError,
     PairNotFoundError,
     PairConfigError,
@@ -150,6 +153,7 @@ _COMMANDS: dict[str, Callable[[argparse.Namespace], int]] = {
     "rule": run_rule_command,
     "reconcile": run_reconcile_command,
     "pii": run_pii_command,
+    "semantic": run_semantic_layer_command,
     "ask": run_ask_command,
     "questions": run_questions_command,
     "answer": run_answer_command,
@@ -175,6 +179,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     add_rule_parsers(subcommands)
     add_reconcile_parser(subcommands)
     add_semantic_parser(subcommands)
+    add_semantic_layer_parser(subcommands)
     add_context_parsers(subcommands)
     add_service_parsers(subcommands)
     add_user_parsers(subcommands)

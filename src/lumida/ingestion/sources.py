@@ -24,6 +24,7 @@ from lumida.graph.models import (
     ReconciliationPair,
     Relationship,
     Rule,
+    SemanticElement,
     SourceKind,
     Tenant,
 )
@@ -135,6 +136,10 @@ def remove_source(session: Session, source: DataSource) -> dict[str, int]:
         (
             "health_snapshot",
             delete(HealthSnapshot).where(HealthSnapshot.data_source_id == source.id),
+        ),
+        (
+            "semantic_element",
+            delete(SemanticElement).where(SemanticElement.data_source_id == source.id),
         ),
         ("rule", delete(Rule).where(Rule.data_source_id == source.id)),
         ("query_join", delete(QueryJoin).where(QueryJoin.data_source_id == source.id)),

@@ -39,6 +39,8 @@ Every number on the page comes from the test lab and says so (15/15 relationship
 - integrations that aren't built (only Slack is)
 - demo, docs or pricing links before those pages exist
 
+The *Semantic layer* section (`#semantic`) shows real output from the test lab (seed 23, tiny, relationships confirmed), shortened; its caption says so. Update it if the draft's rules change.
+
 The *Every database on one screen* section (`#app`) is a picture of the web app built in HTML and CSS, with **illustrative** numbers; its caption says so. Keep it close to the real app when the app changes.
 
 The hero animation pauses when it is off screen or the tab is hidden, and shows a still frame (the beam resting on the bright cell) when the visitor asks for reduced motion.
