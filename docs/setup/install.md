@@ -16,7 +16,7 @@ There are two ways to install it. Neither needs the source code.
 - A **read-only login** on each of those databases: [`databases.md`](databases.md) (MySQL, SQL Server, Oracle, Snowflake) and `scripts/postgres/create_readonly_user.sql` (Postgres)
 
 ## 2. Configure
-Put two files in an empty folder: [`docker-compose.yml`](https://github.com/Rohan708/Lumida/blob/main/deploy/docker-compose.yml) and [`.env.example`](https://github.com/Rohan708/Lumida/blob/main/deploy/.env.example). Then:
+Put two files in an empty folder: [`docker-compose.yml`](https://github.com/RohanCh07/Lumida/blob/main/deploy/docker-compose.yml) and [`.env.example`](https://github.com/RohanCh07/Lumida/blob/main/deploy/.env.example). Then:
 ```bash
 cp .env.example .env        # Windows: copy .env.example .env
 ```

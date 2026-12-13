@@ -77,10 +77,10 @@ dev = [
 lumida = "lumida.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/Rohan708/Lumida"
-Documentation = "https://github.com/Rohan708/Lumida/blob/main/docs/setup/install.md"
-Source = "https://github.com/Rohan708/Lumida"
-Issues = "https://github.com/Rohan708/Lumida/issues"
+Homepage = "https://github.com/RohanCh07/Lumida"
+Documentation = "https://github.com/RohanCh07/Lumida/blob/main/docs/setup/install.md"
+Source = "https://github.com/RohanCh07/Lumida"
+Issues = "https://github.com/RohanCh07/Lumida/issues"
 
 [tool.setuptools.dynamic]
 version = { attr = "lumida.__version__" }

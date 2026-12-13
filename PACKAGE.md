@@ -25,7 +25,7 @@ Connection URLs stay in `.env` on your machine, under a name you choose:
 SHOP_DB_URL=postgresql+psycopg://readonly_user:<password>@db-host:5432/shop
 ```
 
-**Prefer Docker?** One `docker compose up -d` brings Lumida and its own Postgres. See the [install guide](https://github.com/Rohan708/Lumida/blob/main/docs/setup/install.md).
+**Prefer Docker?** One `docker compose up -d` brings Lumida and its own Postgres. See the [install guide](https://github.com/RohanCh07/Lumida/blob/main/docs/setup/install.md).
 
 ## What it finds
 - **Structure:** missing keys, dropped columns, changed types, unindexed links.
@@ -53,4 +53,4 @@ lumida check --rules lumida-rules.yaml --connection-ref STAGING_DB_URL
 
 Supports PostgreSQL, MySQL/MariaDB, SQL Server, Oracle and Snowflake.
 
-Open source under the Apache 2.0 licence: https://github.com/Rohan708/Lumida
+Open source under the Apache 2.0 licence: https://github.com/RohanCh07/Lumida
