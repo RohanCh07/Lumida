@@ -1,7 +1,7 @@
 """``lumida run``: the whole nightly job for one source, in order:
 
     scan -> discover -> rules -> rows -> semantic -> dbhealth -> detect -> reconcile
-    -> health -> alert
+    -> incidents -> health -> alert
 
 Each step commits on its own, so a later failure never loses earlier work. If the scan
 fails, the remaining steps are skipped (they would only re-judge yesterday's data). Every
@@ -22,6 +22,7 @@ from lumida.detection.runner import detect
 from lumida.discovery.discover import discover
 from lumida.graph.models import DataSource, RunStatus, utcnow
 from lumida.health_score.engine import compute_health
+from lumida.incidents.grouping import group_findings
 from lumida.ingestion.scan import AdapterFactory, open_adapter, scan_source
 from lumida.reconcile.run import pairs_of, reconcile
 from lumida.rules.checks import check_rules
@@ -36,6 +37,7 @@ STEPS = (
     "dbhealth",
     "detect",
     "reconcile",
+    "incidents",
     "health",
     "alert",
 )
@@ -135,6 +137,9 @@ def run_pipeline(
             or "no reconciliation pairs"
         ),
     ):
+        return result
+    # Related problems become one incident to fix, with an owner (0.5).
+    if not step("incidents", lambda: group_findings(session, source, now).summary()):
         return result
     if not step("health", lambda: compute_health(session, source, now).summary().splitlines()[0]):
         return result

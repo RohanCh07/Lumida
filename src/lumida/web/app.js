@@ -203,6 +203,8 @@ const ICONS = {
   lock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
   search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",
   play: "M7 5l12 7-12 7z",
+  incidents: "M4 6h16v4H4zM4 14h10v4H4zM17 14l3 2-3 2",
+  download: "M12 4v11M7 10l5 5 5-5M5 20h14",
 };
 const icon = (name, size = 16) => s("svg", { viewBox: "0 0 24 24", width: size, height: size, class: "icon", "aria-hidden": "true" },
   s("path", { d: ICONS[name] }));
@@ -282,6 +284,7 @@ function frame(section, crumbs = [], actions = []) {
     ["#/", "Overview", "overview", "overview"],
     ["#/databases", "Databases", "databases", "database"],
     ["#/problems", "Problems", "problems", "problems"],
+    ["#/incidents", "Incidents", "incidents", "incidents"],
   ].map(link));
   document.getElementById("nav-db").hidden = !db;
   document.getElementById("nav-db").replaceChildren(...[
@@ -738,7 +741,10 @@ async function sourcePage(name, tab, query) {
       h("div", {}, h("div", { class: "kicker" }, "Health"),
         h("div", { class: "muted small" }, source.health_score === null ? "after the first run"
           : source.health_score >= 85 ? "healthy" : source.health_score >= 60 ? "needs attention" : "unhealthy"))),
-    h("div", { class: "dbhead__actions" }, h("div", { class: "row" }, ...runControls.slice(0, 1), propose), status));
+    h("div", { class: "dbhead__actions" }, h("div", { class: "row" }, ...runControls.slice(0, 1), propose,
+      h("a", { class: "btn", href: `${API}/sources/${enc(source.name)}/audit`, download: "",
+        title: "A report of this database's health to share: open it in a browser, or print it to PDF" },
+      icon("download", 14), "Audit report")), status));
   show(head, tabs, body);
 }
 
@@ -1018,11 +1024,108 @@ async function findingPage(id) {
       h("h1", {}, f.title),
       h("div", { class: "row" }, h("a", { class: "chip", href: `#/s/${enc(f.source)}` }, icon("database", 12), f.source),
         f.table ? h("span", { class: "chip mono" }, f.column ? `${f.table}.${f.column}` : f.table) : null,
-        h("span", { class: "chip mono" }, f.check_name))),
+        h("span", { class: "chip mono" }, f.check_name),
+        f.incident ? h("a", { class: "chip", href: `#/i/${f.incident}` }, icon("incidents", 12), `Incident ${f.incident}`) : null)),
     review,
     h("div", { class: "grid-detail" },
-      h("div", { class: "stack-lg" }, evidence, impact),
+      h("div", { class: "stack-lg" }, evidence, changesPanel(f.changes_before, "Changes Lumida saw before this problem was first found"), impact),
       h("div", { class: "stack-lg" }, explanation, explainButton, history)));
+}
+
+// --- what changed, incidents --------------------------------------------------------------
+
+const CHANGE_KIND = { schema: "Structure", rows: "Row count", scan: "Scan", deploy: "Deploy", etl: "ETL", migration: "Migration",
+  config: "Config", other: "Change" };
+
+function changesPanel(found, sub) {
+  if (!found) return null;
+  const list = found.changes || [];
+  return panel("What changed just before", sub,
+    list.length ? h("ol", { class: "timeline" }, list.map((c) => h("li", {},
+      h("div", { class: "row between" }, h("strong", {}, c.title), h("span", { class: "mono small muted" }, when(c.at))),
+      h("div", { class: "small muted" }, CHANGE_KIND[c.kind] || c.kind,
+        c.scope !== "database" ? ` · ${c.scope}` : "", c.details?.recorded_by ? ` · recorded by ${c.details.recorded_by}` : ""))))
+      : h("div", { class: "empty" }, `No schema change, row-count jump, failed scan or recorded deploy since ${date(found.since)}.`),
+    found.more ? h("p", { class: "muted small" }, `… and ${plural(found.more, "earlier change")}.`) : null);
+}
+
+const INCIDENT_TABS = [["open", "Open"], ["resolved", "Resolved"], ["all", "All"]];
+
+async function incidentsPage(query) {
+  await loadSources();
+  const status = query.get("status") || "open";
+  frame("incidents", [["Incidents"]]);
+  const list = await api("/incidents", { params: { status } });
+  const tabs = h("div", { class: "seg" }, INCIDENT_TABS.map(([k, label]) =>
+    h("button", { type: "button", class: k === status ? "on" : "", onclick: () => { location.hash = `#/incidents?status=${k}`; } }, label)));
+  const rows = list.map((i) => [
+    h("span", { class: "mono" }, `#${i.number}`),
+    sevBadge(i.severity),
+    h("a", { href: `#/i/${i.number}` }, i.title),
+    h("a", { class: "chip", href: `#/s/${enc(i.source)}` }, i.source),
+    h("span", { class: "mono small" }, i.status === "open" ? `${i.active_problems} of ${i.problems}` : `${i.problems}`),
+    i.owner ? h("span", { class: "small" }, i.owner) : h("span", { class: "muted small" }, "nobody"),
+    i.ticket_url ? h("a", { href: i.ticket_url, target: "_blank", rel: "noopener noreferrer", class: "mono small" }, i.ticket_key) : "",
+    h("span", { class: "muted small" }, ago(i.updated_at)),
+  ]);
+  show(heading("Incidents", { kicker: plural(list.length, `${status === "all" ? "" : `${status} `}incident`),
+    lead: "Related problems, grouped by each run: the same table, or tables linked to each other. Give each an owner, fix it once." }),
+  h("div", { class: "filters" }, tabs),
+  panel(null, null, table(["#", "Severity", "Incident", "Database", "Problems", "Owner", "Ticket", "Updated"], rows,
+    status === "open" ? "No open incidents. Problems rated medium or worse are grouped here after each run." : "None.")));
+}
+
+const INCIDENT_WORDS = { opened: "Opened", grouped: "Problems added", assigned: "Assigned", unassigned: "Owner removed",
+  renamed: "Renamed", resolved: "Resolved", reopened: "Reopened", ticket: "Ticket opened" };
+
+async function incidentPage(number) {
+  await loadSources();
+  const i = await api(`/incidents/${enc(number)}`);
+  remember(i.source);
+  frame("incidents", [["Incidents", "#/incidents"], [i.source, `#/s/${enc(i.source)}`], [`#${i.number}`]]);
+  const call = (button, body, done) => act(button, () => api(`/incidents/${i.number}`, { method: "POST", body }), done);
+  let controls;
+  if (can("reviewer")) {
+    const owner = h("input", { id: "owner", type: "email", placeholder: "Owner's email", value: i.owner || "", "aria-label": "Owner's email", maxlength: 320 });
+    const note = h("input", { id: "inote", placeholder: "Note (kept in the history)", maxlength: 2000, "aria-label": "Note" });
+    const assignBtn = h("button", { type: "button", class: "btn", onclick: () => call(assignBtn, { action: "assign", owner: owner.value }, "Owner set") }, "Assign");
+    const meBtn = h("button", { type: "button", class: "btn btn--small", onclick: () => call(meBtn, { action: "assign", owner: me.email }, "It's yours") }, "Assign to me");
+    const resolveBtn = i.status === "open"
+      ? h("button", { type: "button", class: "btn btn--primary", onclick: () => call(resolveBtn, { action: "resolve", note: note.value || null }, "Resolved, with its problems") }, "Resolve incident")
+      : h("button", { type: "button", class: "btn", onclick: () => call(resolveBtn, { action: "reopen", note: note.value || null }, "Reopened") }, "Reopen");
+    const ticketBtn = about.tickets && !i.ticket_url
+      ? h("button", { type: "button", class: "btn", onclick: () => act(ticketBtn, () => api(`/incidents/${i.number}/ticket`, { method: "POST" }), "Ticket opened") },
+        about.tickets === "github" ? "Open a GitHub issue" : "Open a Jira issue")
+      : null;
+    controls = h("section", { class: "panel review" },
+      h("div", { class: "review__top" }, h("div", {}, h("h2", {}, "Who fixes it"),
+        h("p", { class: "muted small" }, "Resolving the incident resolves its open problems too. If one comes back, Lumida opens a new incident.")),
+      h("div", { class: "row" }, resolveBtn, ticketBtn)),
+      h("div", { class: "row" }, h("div", { class: "searchbox" }, owner), assignBtn, meBtn),
+      h("div", { class: "searchbox" }, note));
+  } else {
+    controls = h("section", { class: "panel muted small" }, "Assigning and resolving need the reviewer role.");
+  }
+  const problems = panel("Problems", `${i.active_problems} of ${plural(i.problems, "problem")} ${i.active_problems === 1 ? "still needs" : "still need"} attention`,
+    h("div", { class: "feed" }, i.findings.map((f) => problemRow(f))));
+  const history = panel("History", plural(i.history.length, "event"),
+    h("ol", { class: "timeline" }, i.history.map((ev) => h("li", {},
+      h("div", { class: "row between" }, h("strong", {}, INCIDENT_WORDS[ev.action] || sentence(ev.action)), h("span", { class: "mono small muted" }, when(ev.at))),
+      h("div", { class: "small muted" }, ev.by, ev.note ? `: “${ev.note}”` : "")))));
+  show(
+    h("div", { class: "fhead" },
+      h("div", { class: "row" }, sevBadge(i.severity), stBadge(i.status),
+        h("span", { class: "mono small muted" }, `Opened ${when(i.created_at)}, updated ${ago(i.updated_at)}`)),
+      h("h1", {}, i.title),
+      h("div", { class: "row" }, h("span", { class: "chip mono" }, `Incident #${i.number}`),
+        h("a", { class: "chip", href: `#/s/${enc(i.source)}` }, icon("database", 12), i.source),
+        h("span", { class: "chip" }, icon("account", 12), i.owner || "No owner yet"),
+        i.ticket_url ? h("a", { class: "chip", href: i.ticket_url, target: "_blank", rel: "noopener noreferrer" }, i.ticket_key) : null,
+        ...i.tables.slice(0, 6).map((t) => h("span", { class: "chip mono" }, t)))),
+    controls,
+    h("div", { class: "grid-detail" },
+      h("div", { class: "stack-lg" }, problems, changesPanel(i.changes_before, "Across its tables and the tables linked to them")),
+      h("div", { class: "stack-lg" }, history)));
 }
 
 // --- rules, relationships, questions, runs ---------------------------------------------------
@@ -1521,6 +1624,8 @@ async function route() {
     if (parts[0] === "problems") return await problemsPage(query);
     if (parts[0] === "s" && parts[1]) return await sourcePage(parts[1], parts[2] || "", query);
     if (parts[0] === "f" && parts[1]) return await findingPage(parts[1]);
+    if (parts[0] === "incidents") return await incidentsPage(query);
+    if (parts[0] === "i" && parts[1]) return await incidentPage(parts[1]);
     if (parts[0] === "people" && can("admin")) return await peoplePage();
     if (parts[0] === "audit" && can("admin")) return await auditPage(query);
     if (parts[0] === "me") return await mePage();

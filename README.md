@@ -32,6 +32,9 @@ pip install "lumida[all]" && lumida serve     # then open http://127.0.0.1:8000
 - **Evidence, not alarms.** Every problem comes with the numbers, the SQL and the IDs of the rows involved. Confirm or dismiss it, and Lumida remembers.
 - **Alerts where you already look.** Slack, Microsoft Teams, Discord, Google Chat or any webhook, one default or one per database, with a *Send a test alert* button.
 - **AI that proposes, people who approve.** Bring any OpenAI-compatible service, a local model (Ollama, LM Studio, vLLM) or Gemini, with your own key. It suggests business rules and explains problems; nothing takes effect without a reviewer. Or leave AI off.
+- **Incidents, not a pile of alerts.** Related problems (the same table, or tables linked to it) become one incident with an owner, and a GitHub or Jira issue in one click if you want one.
+- **What changed just before.** Each problem shows the schema changes, row-count jumps, failed scans and recorded deploys that came right before it.
+- **A health audit you can hand over.** `lumida audit shop` writes a one-page report (health, problems, hidden links, personal data, recent changes) to share or print to PDF.
 - **Data checks in CI.** Keep approved rules in git and fail the build when data breaks them.
 - **A semantic layer, drafted.** Lumida turns the keys, joins and column profiles it found into entities, dimensions and metrics. You approve each one, and it writes them as dbt files.
 
@@ -64,6 +67,16 @@ Open **http://127.0.0.1:8000**. The first time, the browser walks you through se
 - Full install guide, upgrades and reverse proxies: [`docs/setup/install.md`](docs/setup/install.md)
 - Read-only logins for each database: [`docs/setup/databases.md`](docs/setup/databases.md)
 - How it works, in plain words: [`docs/guide/how_it_works.md`](docs/guide/how_it_works.md)
+
+## Audit, incidents and changes
+```bash
+lumida audit shop                          # lumida-audit-shop-DATE.html: open it, or print to PDF
+lumida incidents shop                      # related problems, grouped after each run
+lumida incident assign 3 dana@example.com  # or in the web app: Incidents, then the incident
+lumida incident ticket 3                   # a GitHub or Jira issue (LUMIDA_TICKETS)
+lumida change add shop "deployed billing 2.3" --kind deploy   # or POST it from CI
+```
+Design: [`docs/design/incidents_changes_audit.md`](docs/design/incidents_changes_audit.md).
 
 ## In CI
 ```bash

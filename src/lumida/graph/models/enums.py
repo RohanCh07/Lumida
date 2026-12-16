@@ -103,6 +103,11 @@ class FindingStatus(StrEnum):
     RESOLVED = "resolved"
 
 
+class IncidentStatus(StrEnum):
+    OPEN = "open"
+    RESOLVED = "resolved"
+
+
 class HealthScope(StrEnum):
     ASSET = "asset"
     SCHEMA = "schema"

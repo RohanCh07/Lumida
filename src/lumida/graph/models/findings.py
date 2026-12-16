@@ -52,6 +52,10 @@ class Finding(TenantScoped, Base):
     column_key: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("asset_column.column_key"))
     relationship_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("relationship.id"))
     rule_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("rule.id"))
+    # The incident this problem was grouped into (0.5); None = on its own.
+    incident_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("incident.id", ondelete="SET NULL")
+    )
 
     title: Mapped[str] = mapped_column(String(500))
     description: Mapped[str] = mapped_column(Text)
@@ -83,4 +87,5 @@ class Finding(TenantScoped, Base):
         ),
         Index("ix_finding_status_category", "tenant_id", "status", "category"),
         Index("ix_finding_asset", "tenant_id", "asset_key"),
+        Index("ix_finding_incident", "incident_id"),
     )

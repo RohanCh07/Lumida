@@ -17,6 +17,7 @@ from lumida.graph.models.enums import (
     FindingCategory,
     FindingStatus,
     HealthScope,
+    IncidentStatus,
     JobKind,
     JobStatus,
     Origin,
@@ -33,6 +34,7 @@ from lumida.graph.models.enums import (
 )
 from lumida.graph.models.findings import Finding, finding_fingerprint
 from lumida.graph.models.history import FindingEvent, HealthSnapshot
+from lumida.graph.models.incidents import ChangeEvent, Incident
 from lumida.graph.models.jobs import Job
 from lumida.graph.models.profiles import AssetProfile, ColumnProfile
 from lumida.graph.models.querylog import QueryJoin
@@ -58,6 +60,7 @@ __all__ = [
     "AuditEvent",
     "AuthToken",
     "Base",
+    "ChangeEvent",
     "ColumnProfile",
     "ContextNote",
     "DataSource",
@@ -67,6 +70,8 @@ __all__ = [
     "FindingStatus",
     "HealthScope",
     "HealthSnapshot",
+    "Incident",
+    "IncidentStatus",
     "IngestionRun",
     "Job",
     "JobKind",

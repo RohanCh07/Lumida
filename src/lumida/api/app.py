@@ -26,13 +26,16 @@ from sqlalchemy import Engine
 from lumida import __version__
 from lumida.accounts.passwords import PasswordCheckBusyError, WeakPasswordError
 from lumida.accounts.store import AccountError, AccountNotFoundError, AuthPolicy
-from lumida.api import account_routes, onboarding_routes, routes, setup_routes
+from lumida.api import account_routes, incident_routes, onboarding_routes, routes, setup_routes
 from lumida.api.limits import LoginLimits
 from lumida.api.views import NotFoundError
 from lumida.api.web_security import BAD_HOST_MESSAGE, HSTS, LOCAL_ONLY, WebSecurity
+from lumida.changes.store import ChangeError
 from lumida.context.questions import AnswerError
 from lumida.context.store import ContextError
 from lumida.detection.recording import InvalidTransitionError
+from lumida.incidents.store import IncidentError, IncidentNotFoundError
+from lumida.incidents.tickets import TicketError
 from lumida.ingestion.sources import SourceExistsError, SourceNotFoundError
 from lumida.rules.store import InvalidRuleError
 from lumida.service.first_run import SetupState
@@ -41,7 +44,7 @@ log = logging.getLogger("lumida.api")
 
 # A request that can't be done as asked (the CLI prints these as one line): the API returns
 # {"detail": "..."} with 404, 409 or 422. Anything else is a bug and stays a 500.
-NOT_FOUND = (SourceNotFoundError, NotFoundError, AccountNotFoundError)
+NOT_FOUND = (SourceNotFoundError, NotFoundError, AccountNotFoundError, IncidentNotFoundError)
 CONFLICT = (
     InvalidTransitionError,
     InvalidRuleError,
@@ -49,8 +52,12 @@ CONFLICT = (
     ContextError,
     AccountError,
     SourceExistsError,
+    IncidentError,
+    ChangeError,
 )
 INVALID = (WeakPasswordError,)
+# The team's tracker (GitHub, Jira) refused or couldn't be reached: not our bug, not theirs.
+BAD_GATEWAY = (TicketError,)
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 WEB_CSP = (
@@ -89,12 +96,13 @@ def create_app(
     app.include_router(account_routes.router)
     app.include_router(routes.router)
     app.include_router(onboarding_routes.router)
+    app.include_router(incident_routes.router)
     app.middleware("http")(_security_headers)
     app.middleware("http")(_known_hosts_only)  # added last, so it runs first
     # Last: everything that isn't the API is the web app's own files.
     app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
 
-    for errors, code in ((NOT_FOUND, 404), (CONFLICT, 409), (INVALID, 422)):
+    for errors, code in ((NOT_FOUND, 404), (CONFLICT, 409), (INVALID, 422), (BAD_GATEWAY, 502)):
         for error in errors:
             app.add_exception_handler(error, _reply(code))
 

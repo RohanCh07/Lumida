@@ -32,6 +32,7 @@
         <a href="#how">How it works</a>
         <a href="#checks">What it checks</a>
         <a href="#semantic">Semantic layer</a>
+        <a href="#incidents">Incidents</a>
         <a href="#security">Security</a>
         <a href="#install">Install</a>
         <a href="https://github.com/RohanCh07/Lumida" rel="noopener">GitHub</a>
@@ -298,11 +299,46 @@ wrote 13 semantic models, 18 metrics, 17 files
       </div>
     </section>
 
+    <!-- Incidents, what changed, the audit report --------------------------------------- -->
+    <section class="section sem" id="incidents" aria-labelledby="inc-title">
+      <div class="wrap">
+        <header class="head">
+          <p class="kicker"><span>05</span>For the team</p>
+          <h2 class="display" id="inc-title">One incident, one owner. <em>And what changed just&nbsp;before.</em></h2>
+          <p class="head__lead">A bad night can raise ten problems on five tables. Lumida files them as one incident, shows the schema change or deploy that came right before, and writes a health report you can hand to anyone.</p>
+        </header>
+        <div class="sem__body">
+          <ul class="sem__list">
+            <li><b>Incidents</b><span>Problems on the same table, or on tables linked to it, become one incident. Give it an owner, resolve it once, and it closes itself when its problems are gone.</span></li>
+            <li><b>What changed</b><span>Every problem lists the columns retyped or dropped, keys removed, row counts that jumped, failed scans, and the deploys your CI told Lumida about.</span></li>
+            <li><b>Tickets</b><span>One click opens a GitHub or Jira issue with the problems and the changes. Off unless you turn it on.</span></li>
+            <li><b>Audit report</b><span>One page with the health score, the worst tables, hidden links and where personal data lives. Print it to PDF and share it.</span></li>
+          </ul>
+          <figure class="sem__shot demo__screen">
+            <p class="demo__bar-top"><i></i><span>Terminal</span></p>
+            <pre class="demo__term"><code><span class="prompt">$</span>lumida incident show 3
+incident 3: <span class="hl">14 rows in shop.orders point</span>
+<span class="hl">  to missing shop.customers rows</span>
+  open · medium · owner: nobody
+
+  what changed just before:
+  01-25 03:00  schema  shop.orders.channel
+               varchar(20) to varchar(50)
+  01-24 15:00  <span class="hl">deploy</span>  Deployed checkout 4.2
+<span class="prompt">$</span>lumida incident assign 3 dana@shop.example
+<span class="prompt">$</span>lumida audit shop
+wrote lumida-audit-shop-2026-01-25.html</code></pre>
+            <figcaption class="demo__note">From the test lab, shortened. The deploy was recorded by CI with one <span class="mono">POST</span>.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
     <!-- The web app ------------------------------------------------------------------------- -->
     <section class="section app" id="app" aria-labelledby="app-title">
       <div class="wrap">
         <header class="head head--center">
-          <p class="kicker"><span>05</span>The web app</p>
+          <p class="kicker"><span>06</span>The web app</p>
           <h2 class="display" id="app-title">Every database on <em>one&nbsp;screen.</em></h2>
           <p class="head__lead">Health per database, schema and table, how it moved night by night, and what waits for a person. Served by Lumida itself, from your own server.</p>
         </header>
@@ -364,7 +400,7 @@ wrote 13 semantic models, 18 metrics, 17 files
     <section class="section day" id="security" aria-labelledby="security-title">
       <div class="wrap">
         <header class="head">
-          <p class="kicker"><span>06</span>Security</p>
+          <p class="kicker"><span>07</span>Security</p>
           <h2 class="display" id="security-title">Your rows never leave <em>your&nbsp;network.</em></h2>
           <p class="head__lead">Lumida runs on your machines, with its own small Postgres for what it learns. No account and no telemetry. It's <a href="https://github.com/RohanCh07/Lumida" rel="noopener">open source</a>, so your security team can read every line.</p>
         </header>
@@ -396,7 +432,7 @@ wrote 13 semantic models, 18 metrics, 17 files
     <section class="section install" id="install" aria-labelledby="install-title">
       <div class="wrap">
         <header class="head">
-          <p class="kicker"><span>07</span>Install</p>
+          <p class="kicker"><span>08</span>Install</p>
           <h2 class="display" id="install-title">Running in&nbsp;<em>minutes.</em></h2>
           <p class="head__lead">Here is everything after <span class="mono">lumida serve</span>, step by step, as you'll see it: from the first command to the first morning report.</p>
         </header>
@@ -548,6 +584,7 @@ Lumida isn't set up yet. Finish in your browser:
         <a href="#how">How it works</a>
         <a href="#checks">What it checks</a>
         <a href="#semantic">Semantic layer</a>
+        <a href="#incidents">Incidents</a>
         <a href="#security">Security</a>
         <a href="https://github.com/RohanCh07/Lumida/blob/main/docs/setup/install.md" rel="noopener">Install guide</a>
         <a href="https://github.com/RohanCh07/Lumida" rel="noopener">GitHub</a>

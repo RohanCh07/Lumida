@@ -9,12 +9,17 @@ from sqlalchemy.orm import Session
 
 from lumida.alerting.notifier import alert_destination
 from lumida.api.schemas import (
+    ChangeOut,
+    ChangesOut,
     EventOut,
     FindingDetail,
     FindingOut,
     HealthOut,
     HealthPoint,
     HistoryOut,
+    IncidentDetail,
+    IncidentEvent,
+    IncidentOut,
     RelationshipOut,
     RowCountPoint,
     RuleOut,
@@ -24,6 +29,7 @@ from lumida.api.schemas import (
     TableHistory,
     TableScoreOut,
 )
+from lumida.changes.timeline import ChangeList, changes_before, changes_for
 from lumida.graph.models import (
     ACTIVE_FINDING_STATUSES,
     Asset,
@@ -34,11 +40,13 @@ from lumida.graph.models import (
     FindingEvent,
     HealthScope,
     HealthSnapshot,
+    Incident,
     IngestionRun,
     Relationship,
     Rule,
     utcnow,
 )
+from lumida.incidents.grouping import incident_findings
 from lumida.ingestion.sources import scan_settings
 
 
@@ -227,7 +235,21 @@ def finding_out(session: Session, f: Finding, source_name: str) -> FindingOut:
         severity=f.severity.value, status=f.status.value, origin=f.origin.value, title=f.title,
         table=table_ref(session, f.asset_key), column=column_name(session, f.column_key),
         confidence=f.confidence, first_detected_at=f.first_detected_at,
-        last_detected_at=f.last_detected_at,
+        last_detected_at=f.last_detected_at, incident=_incident_number(session, f),
+    )  # fmt: skip
+
+
+def _incident_number(session: Session, f: Finding) -> int | None:
+    if f.incident_id is None:
+        return None
+    return session.get_one(Incident, f.incident_id).number
+
+
+def changes_out(found: ChangeList) -> ChangesOut:
+    return ChangesOut(
+        since=found.since, until=found.until, more=found.more,
+        changes=[ChangeOut(at=c.at, kind=c.kind, title=c.title, table=c.table, scope=c.scope,
+                           details=c.details) for c in found.changes],
     )  # fmt: skip
 
 
@@ -246,6 +268,7 @@ def finding_detail(session: Session, f: Finding) -> FindingDetail:
         reviewed_at=f.reviewed_at,
         review_note=f.review_note,
         history=[_event(e) for e in events],
+        changes_before=changes_out(changes_before(session, f)),
     )
 
 
@@ -287,3 +310,31 @@ def relationship_out(session: Session, rel: Relationship) -> RelationshipOut:
         ai_review=rel.evidence.get("ai_review"),
         reviewed_by=rel.reviewed_by,
     )
+
+
+# --- incidents -----------------------------------------------------------------------------
+
+
+def incident_out(session: Session, i: Incident) -> IncidentOut:
+    findings = incident_findings(session, i)
+    tables = sorted({t for f in findings if (t := table_ref(session, f.asset_key))})
+    return IncidentOut(
+        number=i.number, source=session.get_one(DataSource, i.data_source_id).name,
+        title=i.title, status=i.status.value, severity=i.severity.value, owner=i.owner,
+        problems=len(findings),
+        active_problems=sum(f.status in ACTIVE_FINDING_STATUSES for f in findings),
+        tables=tables, created_at=i.created_at, updated_at=i.updated_at,
+        resolved_at=i.resolved_at, ticket_key=i.ticket_key, ticket_url=i.ticket_url,
+    )  # fmt: skip
+
+
+def incident_detail(session: Session, i: Incident) -> IncidentDetail:
+    findings = incident_findings(session, i)
+    source = session.get_one(DataSource, i.data_source_id).name
+    return IncidentDetail(
+        **incident_out(session, i).model_dump(),
+        findings=[finding_out(session, f, source) for f in findings],
+        changes_before=changes_out(found) if (found := changes_for(session, findings)) else None,
+        history=[IncidentEvent(at=h["at"], by=h["by"], action=h["action"], note=h.get("note"))
+                 for h in i.history],
+    )  # fmt: skip
