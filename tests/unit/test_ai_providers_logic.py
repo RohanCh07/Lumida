@@ -32,6 +32,7 @@ SRC = Path(__file__).resolve().parents[2] / "src" / "lumida"
 OUTBOUND_ALLOWED = {
     "alerting/notifier.py": "alerts to a chat webhook, when one is configured",
     "reasoning/llm.py": "the customer's own AI provider, when one is configured",
+    "incidents/tickets.py": "a ticket in the team's own GitHub or Jira, when a person asks",
 }
 OUTBOUND_PATTERN = re.compile(
     r"^\s*(import|from)\s+(urllib\.request|http\.client|socket|requests|httpx|aiohttp|"
@@ -47,7 +48,7 @@ def _settings(**values: Any) -> Settings:
     return Settings.model_validate({**base, **values})
 
 
-def test_only_two_files_can_reach_the_internet() -> None:
+def test_only_three_files_can_reach_the_internet() -> None:
     """If this fails, new code opens connections: decide whether that's acceptable for a
     product whose promise is that customer data never leaves, then update the list."""
     found = {

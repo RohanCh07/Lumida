@@ -90,6 +90,13 @@ def test_the_endpoints(client: TestClient) -> None:
         ("POST", "/api/setup/memory/test"),
         ("POST", "/api/setup/memory"),
         ("POST", "/api/setup/admin"),
+        ("GET", "/api/v1/incidents"),
+        ("GET", "/api/v1/incidents/{number}"),
+        ("POST", "/api/v1/incidents/{number}"),
+        ("POST", "/api/v1/incidents/{number}/ticket"),
+        ("GET", "/api/v1/sources/{name}/changes"),
+        ("POST", "/api/v1/sources/{name}/changes"),
+        ("GET", "/api/v1/sources/{name}/audit"),
     }
     # Interactive docs are on by default (LUMIDA_API_DOCS=false turns them off).
     assert client.get("/api/docs").status_code == 200

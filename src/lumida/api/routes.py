@@ -61,6 +61,7 @@ from lumida.graph.models import (
     Severity,
     utcnow,
 )
+from lumida.incidents.grouping import after_review
 from lumida.ingestion.sources import get_source, list_sources
 from lumida.rules.spec import parse_spec
 from lumida.rules.store import add_user_rule, review_rule, rules_of
@@ -173,8 +174,10 @@ def review_finding(
 ) -> FindingDetail:
     f = owned(session, Finding, finding_id, me.tenant_id)
     before = f.status
-    change_status(session, f, FINDING_ACTIONS[body.action], actor=me.email, now=utcnow(),
+    now = utcnow()
+    change_status(session, f, FINDING_ACTIONS[body.action], actor=me.email, now=now,
                   note=body.note)  # fmt: skip
+    after_review(session, f, now, me.email)
     audit(session, me.tenant_id, me.email, "finding.review", f,
           {"from": before.value, "to": f.status.value, "note": body.note})  # fmt: skip
     session.commit()

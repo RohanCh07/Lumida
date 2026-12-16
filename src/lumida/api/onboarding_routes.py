@@ -23,6 +23,7 @@ from lumida.alerting.notifier import (
     sample_alert,
 )
 from lumida.api.auth import DB, Admin, Reviewer, Viewer
+from lumida.api.incident_routes import tickets_offered
 from lumida.api.schemas import SourceOut
 from lumida.api.views import NotFoundError, owned, source_out
 from lumida.context.store import ContextError
@@ -43,6 +44,7 @@ class About(BaseModel):
     ai_enabled: bool  # whether "propose rules" and "explain" can be offered
     key_needs_password: bool = False  # whether "create API key" asks for the password
     key_max_days: int = 0  # 0: keys may work until revoked
+    tickets: str | None = None  # "github" / "jira": incidents can open a ticket there
 
 
 class Connection(BaseModel):
@@ -123,6 +125,7 @@ def about(request: Request, me: Viewer) -> About:
         ai_enabled=request.app.state.ai_enabled,
         key_needs_password=policy.key_needs_password,
         key_max_days=policy.key_max_days,
+        tickets=tickets_offered(),
     )
 
 

@@ -98,6 +98,7 @@ class FindingOut(BaseModel):
     confidence: float | None
     first_detected_at: datetime
     last_detected_at: datetime
+    incident: int | None = None  # the number of the incident it was grouped into
 
 
 class FindingPage(BaseModel):
@@ -113,6 +114,22 @@ class EventOut(BaseModel):
     note: str | None
 
 
+class ChangeOut(BaseModel):
+    at: datetime
+    kind: str  # schema, rows, scan, or a recorded kind (deploy, etl, migration, config, other)
+    title: str
+    table: str | None
+    scope: str  # this table, linked table, database
+    details: dict[str, Any]
+
+
+class ChangesOut(BaseModel):
+    since: datetime
+    until: datetime
+    changes: list[ChangeOut]  # most recent first
+    more: int  # found beyond the ones listed
+
+
 class FindingDetail(FindingOut):
     description: str
     evidence: dict[str, Any]
@@ -122,6 +139,53 @@ class FindingDetail(FindingOut):
     reviewed_at: datetime | None
     review_note: str | None
     history: list[EventOut]
+    changes_before: ChangesOut | None = None  # what changed just before it was first seen
+
+
+class NewChange(BaseModel):
+    """A deploy, ETL change or migration, sent by CI or a person."""
+
+    title: str = Field(min_length=1, max_length=500)
+    kind: Literal["deploy", "etl", "migration", "config", "other"] = "deploy"
+    at: datetime | None = None  # with a time zone; default now
+    details: dict[str, str | int | float] = Field(default_factory=dict)
+
+
+class IncidentOut(BaseModel):
+    number: int
+    source: str
+    title: str
+    status: str
+    severity: str
+    owner: str | None
+    problems: int  # all of them
+    active_problems: int  # open + confirmed
+    tables: list[str]
+    created_at: datetime
+    updated_at: datetime
+    resolved_at: datetime | None
+    ticket_key: str | None
+    ticket_url: str | None
+
+
+class IncidentEvent(BaseModel):
+    at: datetime
+    by: str
+    action: str
+    note: str | None
+
+
+class IncidentDetail(IncidentOut):
+    findings: list[FindingOut]
+    changes_before: ChangesOut | None
+    history: list[IncidentEvent]
+
+
+class IncidentAction(BaseModel):
+    action: Literal["assign", "unassign", "rename", "resolve", "reopen"]
+    owner: str | None = Field(default=None, max_length=320)  # assign: an email
+    title: str | None = Field(default=None, max_length=500)  # rename
+    note: str | None = Field(default=None, max_length=2000)  # resolve / reopen
 
 
 class RuleOut(BaseModel):

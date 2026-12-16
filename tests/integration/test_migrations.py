@@ -31,6 +31,8 @@ EXPECTED_TABLES = {
     "auth_token",
     "audit_event",
     "job",
+    "incident",
+    "change_event",
 }
 
 
