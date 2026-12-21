@@ -453,3 +453,49 @@ class PersonalDataOut(BaseModel):
     logins: list[str]
     changes: list[AccessChangeOut]
     previous_at: datetime | None
+
+
+# --- migration checks (0.6) ------------------------------------------------------------------
+
+
+class NewMigrationCheck(BaseModel):
+    ignore_columns: list[str] = Field(default_factory=list, max_length=200)
+    trim_strings: bool = True
+
+
+class TableCheckOut(BaseModel):
+    left: str
+    right: str
+    key: list[str]
+    columns: list[str]
+    rows_left: int
+    rows_right: int
+    matched: int
+    missing: int
+    extra: int
+    changed: int
+    sample_missing: list[str]
+    sample_extra: list[str]
+    sample_changed: list[str]
+    note: str | None
+    complete: bool
+    identical: bool
+
+
+class MigrationCheckOut(BaseModel):
+    id: uuid.UUID
+    started_at: datetime
+    finished_at: datetime | None
+    status: str
+    requested_by: str
+    safe: bool
+    error: str | None
+    tables: list[TableCheckOut]
+
+
+class PairOut(BaseModel):
+    name: str
+    left: str
+    right: str
+    settings: dict[str, Any]
+    last_check: MigrationCheckOut | None

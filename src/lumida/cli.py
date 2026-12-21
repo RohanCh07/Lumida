@@ -65,6 +65,8 @@ from lumida.ingestion.cli import (
 from lumida.ingestion.connections import ConnectionRefError
 from lumida.ingestion.scan import UnsupportedSourceError
 from lumida.ingestion.sources import SourceExistsError, SourceNotFoundError
+from lumida.ingestion.sql.hashing import HashingNotSupportedError
+from lumida.migration.cli import add_migration_parser, run_migration_command
 from lumida.pipeline_cli import (
     add_pipeline_parsers,
     run_health_command,
@@ -112,6 +114,7 @@ USER_ERRORS = (
     TableNotFoundError,
     LLMError,
     PairNotFoundError,
+    HashingNotSupportedError,
     PairConfigError,
     ContextError,
     AnswerError,
@@ -186,6 +189,7 @@ _COMMANDS: dict[str, Callable[[argparse.Namespace], int]] = {
     "user": run_user_command,
     "check": run_check_command,
     "audit": run_audit_command,
+    "migration": run_migration_command,
     "incidents": run_incidents_command,
     "incident": run_incident_command,
     "changes": run_changes_command,
@@ -204,6 +208,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     add_discovery_parsers(subcommands)
     add_detection_parsers(subcommands)
     add_incident_parsers(subcommands)
+    add_migration_parser(subcommands)
     add_audit_parser(subcommands)
     add_rule_parsers(subcommands)
     add_reconcile_parser(subcommands)

@@ -152,6 +152,8 @@ def run_job(
             ok, result = outcome
         elif kind is JobKind.TEST_CONNECTION:
             ok, result = True, _test(engine, source_id, payload, adapter_factory)
+        elif kind is JobKind.MIGRATION_CHECK:
+            ok, result = _migration(engine, payload, adapter_factory)
         else:
             if llm_factory is None:
                 raise RuntimeError(
@@ -198,6 +200,25 @@ def _run(
     if not ok:
         result["error"] = scrub(failed or lines[0])
     return ok, result
+
+
+def _migration(
+    engine: Engine, payload: dict[str, Any], adapter_factory: AdapterFactory
+) -> tuple[bool, dict[str, Any]]:
+    """Every row of a reconciliation pair, by key. Stored as a migration check."""
+    from lumida.graph.models import ReconciliationPair
+    from lumida.migration.check import MigrationSettings, run_migration_check
+
+    with Session(engine) as session:
+        pair = session.get_one(ReconciliationPair, uuid.UUID(payload["pair_id"]))
+        settings = MigrationSettings.model_validate(payload.get("settings", {}))
+        by = payload.get("by", "lumida")
+        record, result = run_migration_check(
+            session, pair, by=by, settings=settings, adapter_factory=adapter_factory
+        )
+        session.commit()
+        return True, {"summary": [result.summary()], "check_id": str(record.id),
+                      "safe": result.safe}  # fmt: skip
 
 
 def _test(

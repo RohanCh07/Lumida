@@ -91,6 +91,13 @@ lumida audit shop --pii        # where personal data lives, which logins can rea
 ```
 In the web app: *Personal data*, then *Access report*. Postgres first.
 
+## Checking a migration before cut-over
+```bash
+lumida reconcile add cutover --left old-db --right new-db
+lumida migration check cutover --ignore etl_loaded_at   # every row, by key; exit 1 if any differ
+lumida migration report cutover                          # an HTML page for the cut-over decision
+```
+
 ## In CI
 ```bash
 lumida rules export shop -o lumida-rules.yaml

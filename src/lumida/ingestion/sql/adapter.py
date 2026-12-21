@@ -30,7 +30,7 @@ from lumida.ingestion.base import (
     TableMeasurement,
 )
 from lumida.ingestion.settings import ScanSettings
-from lumida.ingestion.sql import catalog, pii, queries
+from lumida.ingestion.sql import catalog, hashing, pii, queries
 from lumida.ingestion.sql.dialects import call_timeout_hook, profile_for
 from lumida.rules.spec import RuleSpec
 
@@ -164,6 +164,20 @@ class SqlAdapter:
             raise pii.RegexNotSupportedError(f"no regular expressions on {self.dialect.name}")
         with self.read_only() as conn:
             return pii.count_pii(conn, table, patterns, sample_rows, self.dialect.name)
+
+    def bucket_hashes(
+        self, table: hashing.HashTable, prefixes: list[str], width: int
+    ) -> dict[str, tuple[int, str]]:
+        """Rows and a combined hash per key bucket (the migration check, 0.6)."""
+        with self.read_only() as conn:
+            return hashing.bucket_hashes(conn, table, prefixes, width)
+
+    def row_hashes(
+        self, table: hashing.HashTable, prefixes: list[str], limit: int
+    ) -> dict[str, str]:
+        """Key text and row hash of each row in the buckets ``prefixes``."""
+        with self.read_only() as conn:
+            return hashing.row_hashes(conn, table, prefixes, limit)
 
     def read_grants(self, tables: list[str]) -> GrantReading:
         """Not yet for these databases (Postgres first): the report says "unknown"."""

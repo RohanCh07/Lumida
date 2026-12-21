@@ -36,6 +36,7 @@ from lumida.graph.models.findings import Finding, finding_fingerprint
 from lumida.graph.models.history import FindingEvent, HealthSnapshot
 from lumida.graph.models.incidents import AccessSnapshot, ChangeEvent, Incident
 from lumida.graph.models.jobs import Job
+from lumida.graph.models.migration import MigrationCheck
 from lumida.graph.models.profiles import AssetProfile, ColumnProfile
 from lumida.graph.models.querylog import QueryJoin
 from lumida.graph.models.reconciliation import ReconciliationPair
@@ -77,6 +78,7 @@ __all__ = [
     "Job",
     "JobKind",
     "JobStatus",
+    "MigrationCheck",
     "Origin",
     "QueryJoin",
     "QuestionAnswer",

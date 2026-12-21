@@ -34,6 +34,7 @@ EXPECTED_TABLES = {
     "incident",
     "change_event",
     "access_snapshot",
+    "migration_check",
 }
 
 

@@ -205,6 +205,7 @@ const ICONS = {
   play: "M7 5l12 7-12 7z",
   incidents: "M4 6h16v4H4zM4 14h10v4H4zM17 14l3 2-3 2",
   download: "M12 4v11M7 10l5 5 5-5M5 20h14",
+  migrate: "M4 7h11M12 4l3 3-3 3M20 17H9M12 14l-3 3 3 3",
 };
 const icon = (name, size = 16) => s("svg", { viewBox: "0 0 24 24", width: size, height: size, class: "icon", "aria-hidden": "true" },
   s("path", { d: ICONS[name] }));
@@ -285,6 +286,7 @@ function frame(section, crumbs = [], actions = []) {
     ["#/databases", "Databases", "databases", "database"],
     ["#/problems", "Problems", "problems", "problems"],
     ["#/incidents", "Incidents", "incidents", "incidents"],
+    ["#/migrations", "Migrations", "migrations", "migrate"],
   ].map(link));
   document.getElementById("nav-db").hidden = !db;
   document.getElementById("nav-db").replaceChildren(...[
@@ -1337,6 +1339,44 @@ async function personalTab(source) {
       table(["Column", "Holds", "Logins", "Row security", ""], rows)), changes);
 }
 
+const sampleKeys = (t) => [...t.sample_missing.slice(0, 3).map((k) => `−${k}`), ...t.sample_extra.slice(0, 3).map((k) => `+${k}`),
+  ...t.sample_changed.slice(0, 3).map((k) => `~${k}`)].join("  ");
+
+async function migrationsPage() {
+  frame("migrations", [["Migrations"]]);
+  const pairs = await api("/pairs");
+  const head = heading("Migrations", { kicker: "Before cut-over",
+    lead: "Did every row of the old database arrive, unchanged, in the new one? Each database hashes its own rows; only the keys of rows that differ are read." });
+  if (!pairs.length) {
+    return show(head, h("div", { class: "panel empty" }, "No pairs yet. Pair the old database with the new one first: ",
+      h("code", {}, "lumida reconcile add cutover --left old --right new"), ", then check it here or with ",
+      h("code", {}, "lumida migration check cutover"), "."));
+  }
+  const cards = pairs.map((p) => {
+    const c = p.last_check;
+    const status = h("span", { class: "small" });
+    const start = can("reviewer") ? h("button", { type: "button", class: "btn btn--primary", onclick: async () => {
+      start.disabled = true;
+      try {
+        const job = await api(`/pairs/${enc(p.name)}/migration-checks`, { method: "POST", body: {} });
+        watchJob(job, status, () => route());
+      } catch (err) { toast(err.message, true); start.disabled = false; }
+    } }, icon("play", 14), c ? "Check again" : "Check now") : null;
+    const verdict = !c ? h("p", { class: "muted" }, "Not checked yet.")
+      : c.status !== "done" ? h("p", {}, badge(c.status, "badge--warn"), " ", c.error || "")
+        : c.safe ? h("p", {}, badge("safe to cut over", "badge--soft"), ` Every row matched, checked ${when(c.finished_at)}.`)
+          : h("p", {}, badge("rows differ", "badge--warn"), ` Checked ${when(c.finished_at)}.`);
+    const rows = (c?.tables || []).map((t) => [h("code", {}, t.left), `${compact(t.rows_left)} → ${compact(t.rows_right)}`,
+      compact(t.matched), t.missing ? h("b", {}, t.missing.toLocaleString()) : "0", t.extra ? h("b", {}, t.extra.toLocaleString()) : "0",
+      t.changed ? h("b", {}, t.changed.toLocaleString()) : "0",
+      t.note ? h("span", { class: "small muted" }, t.note) : h("span", { class: "mono small" }, sampleKeys(t))]);
+    return panel(p.name, `${p.left} → ${p.right}`, verdict,
+      h("div", { class: "row" }, start, c ? h("a", { class: "btn", href: `${API}/migration-checks/${c.id}/report`, download: "" }, icon("download", 14), "Report") : null, status),
+      rows.length ? table(["Table", "Rows (old → new)", "Matched", "Missing", "Extra", "Changed", "Keys (− missing, + extra, ~ changed)"], rows) : null);
+  });
+  show(head, ...cards);
+}
+
 async function questionsTab(source) {
   const questions = await api(`/sources/${enc(source.name)}/questions`, { params: { limit: 20 } });
   if (!questions.length) return h("div", { class: "panel empty" }, "No open questions: everything useful has been answered.");
@@ -1771,6 +1811,7 @@ async function route() {
     if (parts[0] === "s" && parts[1]) return await sourcePage(parts[1], parts[2] || "", query);
     if (parts[0] === "f" && parts[1]) return await findingPage(parts[1]);
     if (parts[0] === "incidents") return await incidentsPage(query);
+    if (parts[0] === "migrations") return await migrationsPage();
     if (parts[0] === "i" && parts[1]) return await incidentPage(parts[1]);
     if (parts[0] === "people" && can("admin")) return await peoplePage();
     if (parts[0] === "audit" && can("admin")) return await auditPage(query);

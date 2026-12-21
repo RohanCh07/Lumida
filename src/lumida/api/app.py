@@ -30,6 +30,7 @@ from lumida.api import (
     account_routes,
     incident_routes,
     map_routes,
+    migration_routes,
     onboarding_routes,
     routes,
     setup_routes,
@@ -112,6 +113,7 @@ def create_app(
     app.include_router(onboarding_routes.router)
     app.include_router(incident_routes.router)
     app.include_router(map_routes.router)
+    app.include_router(migration_routes.router)
     app.middleware("http")(_security_headers)
     app.middleware("http")(_known_hosts_only)  # added last, so it runs first
     # Last: everything that isn't the API is the web app's own files.
