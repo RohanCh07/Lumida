@@ -99,6 +99,7 @@ def test_the_endpoints(client: TestClient) -> None:
         ("GET", "/api/v1/sources/{name}/audit"),
         ("GET", "/api/v1/sources/{name}/map"),
         ("GET", "/api/v1/pairs"),
+        ("POST", "/api/v1/sources/{name}/ask"),
         ("GET", "/api/v1/pairs/{name}/migration-checks"),
         ("POST", "/api/v1/pairs/{name}/migration-checks"),
         ("GET", "/api/v1/migration-checks/{check_id}/report"),

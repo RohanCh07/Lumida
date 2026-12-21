@@ -91,6 +91,12 @@ lumida audit shop --pii        # where personal data lives, which logins can rea
 ```
 In the web app: *Personal data*, then *Access report*. Postgres first.
 
+## Asking in plain English
+```bash
+lumida question shop "what's wrong with orders?"   # from what Lumida knows; never reads data
+```
+With AI on it answers in sentences and cites its sources; without AI it searches.
+
 ## Checking a migration before cut-over
 ```bash
 lumida reconcile add cutover --left old-db --right new-db

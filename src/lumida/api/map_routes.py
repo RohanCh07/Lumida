@@ -2,11 +2,13 @@
 Read-only and viewer role: they show what earlier scans stored."""
 
 from dataclasses import asdict
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
+from pydantic import BaseModel
 
 from lumida.api.auth import DB, Viewer
+from lumida.api.onboarding_routes import JobOut, job_out
 from lumida.api.schemas import (
     ColumnHistoryOut,
     ColumnOut,
@@ -14,6 +16,8 @@ from lumida.api.schemas import (
     MapEdgeOut,
     MapNodeOut,
     MapOut,
+    NewQuestion,
+    QuestionAnswerOut,
     TableOut,
 )
 from lumida.discovery.catalog import load_catalog
@@ -24,8 +28,10 @@ from lumida.discovery.map import (
     column_history,
     database_map,
 )
-from lumida.graph.models import utcnow
+from lumida.graph.models import JobKind, utcnow
 from lumida.ingestion.sources import get_source
+from lumida.onboarding.jobs import enqueue
+from lumida.reasoning.answers import search
 
 router = APIRouter(prefix="/api/v1")
 
@@ -87,3 +93,26 @@ def column_history_route(
     points = column_history(session, src, table, column, days=days, now=utcnow())
     return ColumnHistoryOut(table=table, column=column, days=days,
                             points=[ColumnPointOut(**asdict(p)) for p in points])  # fmt: skip
+
+
+# --- plain-English questions (0.6) ------------------------------------------------------------
+
+
+class AskOut(BaseModel):
+    mode: Literal["ai", "search"]
+    answer: QuestionAnswerOut | None = None  # search: right away
+    job: JobOut | None = None  # ai: poll /jobs/{id}; its result holds the answer
+
+
+@router.post("/sources/{name}/ask")
+def ask(name: str, body: NewQuestion, request: Request, session: DB, me: Viewer) -> AskOut:
+    """A question in plain English, answered from what Lumida knows about the database
+    (never from its data). With AI on, a job answers it in sentences; otherwise a search."""
+    src = get_source(session, name, me.tenant_id)
+    if body.ai and request.app.state.ai_enabled:
+        job, _ = enqueue(session, tenant_id=me.tenant_id, kind=JobKind.QUESTION, by=me.email,
+                         payload={"source_id": str(src.id), "question": body.question})  # fmt: skip
+        session.commit()
+        return AskOut(mode="ai", job=job_out(session, job))
+    found = search(session, src, body.question)
+    return AskOut(mode="search", answer=QuestionAnswerOut(**asdict(found)))

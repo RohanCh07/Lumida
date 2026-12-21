@@ -139,6 +139,7 @@ class JobKind(StrEnum):
     PROPOSE_RULES = "propose_rules"  # AI
     EXPLAIN = "explain"  # AI
     MIGRATION_CHECK = "migration_check"  # every row of a pair, by key (0.6)
+    QUESTION = "question"  # a plain-English question, answered by AI (0.6)
 
 
 class JobStatus(StrEnum):

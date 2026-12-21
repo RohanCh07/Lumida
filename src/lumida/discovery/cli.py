@@ -54,6 +54,13 @@ def add_discovery_parsers(
     p.add_argument("name")
     p.add_argument("--out", type=Path, default=None, help="write to this file (default: print)")
 
+    p = subcommands.add_parser(
+        "question", help="ask about a database in plain English (from what Lumida knows)"
+    )
+    p.add_argument("name", help="data source name")
+    p.add_argument("text", help='e.g. "what broke in orders this week?"')
+    p.add_argument("--no-ai", action="store_true", help="search only, even if AI is on")
+
     p = subcommands.add_parser("column", help="a column's measurements over time")
     p.add_argument("name", help="data source name")
     p.add_argument("table", help="schema.table")
@@ -183,4 +190,27 @@ def run_column_command(args: argparse.Namespace) -> int:
         rate = "-" if p.null_rate is None else f"{p.null_rate:.2%}"
         print(f"{p.at:%Y-%m-%d %H:%M}  {_num(p.row_count):>12}  {rate:>9}  "
               f"{_num(p.distinct_count):>10}  {_num(p.mean, 2):>12}")  # fmt: skip
+    return 0
+
+
+def run_question_command(args: argparse.Namespace) -> int:
+    from lumida.config import get_settings
+    from lumida.reasoning.answers import ask_llm, search
+    from lumida.reasoning.llm import LLMNotConfiguredError, llm_from_settings
+
+    with store_session() as session:
+        src = get_source(session, args.name)
+        llm = None
+        if not args.no_ai:
+            try:
+                llm = llm_from_settings(get_settings())
+            except LLMNotConfiguredError:
+                llm = None
+        answer = ask_llm(session, src, args.text, llm) if llm else search(session, src, args.text)
+    print(answer.text)
+    for c in answer.cites:
+        ref = c.ref[:8] if c.kind == "problem" else c.ref
+        print(f"  {c.kind:8} {ref:24} {c.label if c.label != c.ref else ''}")
+    if answer.by != "search":
+        print(f"(answered by {answer.by} from what Lumida knows; no data was sent)")
     return 0

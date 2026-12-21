@@ -517,3 +517,9 @@ body.bare { background: radial-gradient(60% 50% at 50% -5%, rgba(245, 158, 11, 0
 .takeaways { margin: 0 0 14px; padding-left: 18px; color: var(--text); line-height: 1.7; }
 .readers { margin: 6px 0 0; padding-left: 16px; color: var(--muted); }
 .readers b { color: var(--text); font-weight: 500; }
+
+/* plain-English questions (0.6) */
+.ask .row { flex-wrap: nowrap; }
+.ask input[type=search] { flex: 1; min-width: 0; }
+.ask__out p { margin: 12px 0 0; max-width: 72ch; line-height: 1.6; }
+.ask__cites { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }

@@ -212,7 +212,7 @@ const icon = (name, size = 16) => s("svg", { viewBox: "0 0 24 24", width: size, 
 
 // --- jobs ("run now", connection tests, AI work) ---------------------------------------
 
-const JOB_WORDS = { run: "Run", test_connection: "Connection test", propose_rules: "Rule proposals", explain: "Explanations" };
+const JOB_WORDS = { question: "Answering", migration_check: "Migration check", run: "Run", test_connection: "Connection test", propose_rules: "Rule proposals", explain: "Explanations" };
 const ACTIVE = new Set(["queued", "running"]);
 
 // Follow a job until it's done, showing its state in `line`; stops if the page changes.
@@ -810,7 +810,7 @@ async function sourceOverview(source) {
       h("div", { class: "row between muted small" }, h("span", {}, `${plural(sum(sc.open_findings), "open problem")}`),
         sc.worst_table !== null && sc.worst_table !== undefined ? h("span", {}, `worst table ${Math.round(sc.worst_table)}`) : null))))
       : h("div", { class: "empty" }, "No score yet."));
-  return h("div", { class: "stack-lg" },
+  return h("div", { class: "stack-lg" }, askBox(source),
     h("div", { class: "grid2" }, healthPanel, problemsPanel),
     h("section", {}, h("div", { class: "section-head" }, h("div", {}, h("div", { class: "kicker" }, "Row counts"),
       h("h2", {}, "The biggest tables")), h("p", { class: "muted small" }, "Shaded: where each run was expected to land, from the table's usual change per run. Orange: the latest change was unusual.")),
@@ -1337,6 +1337,41 @@ async function personalTab(source) {
   return h("div", {}, intro,
     panel("Where it lives and who can read it", "Logins that can read each column, superusers aside",
       table(["Column", "Holds", "Logins", "Row security", ""], rows)), changes);
+}
+
+function citeLink(source, c) {
+  const href = c.kind === "problem" ? `#/f/${c.ref}` : c.kind === "incident" ? `#/i/${enc(c.ref)}`
+    : `#/s/${enc(source.name)}/t/${enc(c.ref)}`;
+  return h("li", {}, h("span", { class: "chip chip--small" }, c.kind), " ", h("a", { href }, c.label));
+}
+
+function askBox(source) {
+  const out = h("div", { class: "ask__out", "aria-live": "polite" });
+  const input = h("input", { type: "search", maxlength: 500, "aria-label": "Ask about this database",
+    placeholder: `Ask about ${source.name}, e.g. "what's wrong with orders?" or "which tables hold emails?"` });
+  const render = (a) => out.replaceChildren(h("p", {}, a.text),
+    a.cites.length ? h("ul", { class: "ask__cites" }, a.cites.map((c) => citeLink(source, c))) : null,
+    h("p", { class: "muted small" }, a.by === "search" ? "Search over what Lumida knows. No data was read."
+      : `Answered by ${a.by} from what Lumida knows about this database. Its data was never sent.`));
+  const go = async () => {
+    const question = input.value.trim();
+    if (!question) return;
+    out.replaceChildren(h("p", { class: "muted small" }, "Thinking…"));
+    try {
+      const r = await api(`/sources/${enc(source.name)}/ask`, { method: "POST", body: { question } });
+      if (r.mode === "search") return render(r.answer);
+      const line = h("span", { class: "small" });
+      out.replaceChildren(h("p", { class: "muted small" }, "Thinking…"), line);
+      watchJob(r.job, line, async () => {
+        const job = await api(`/jobs/${r.job.id}`);
+        if (job.status === "succeeded") render(job.result.answer);
+        else out.replaceChildren(h("p", { class: "muted" }, job.error || "No answer this time. Try rephrasing."));
+      });
+    } catch (err) { out.replaceChildren(h("p", { class: "muted" }, err.message)); }
+  };
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+  return h("section", { class: "ask" }, h("div", { class: "row" }, input,
+    h("button", { type: "button", class: "btn btn--primary", onclick: go }, "Ask")), out);
 }
 
 const sampleKeys = (t) => [...t.sample_missing.slice(0, 3).map((k) => `−${k}`), ...t.sample_extra.slice(0, 3).map((k) => `+${k}`),

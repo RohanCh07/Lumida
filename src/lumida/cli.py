@@ -45,6 +45,7 @@ from lumida.discovery.cli import (
     run_discover_command,
     run_docs_command,
     run_map_command,
+    run_question_command,
     run_relationships_command,
 )
 from lumida.discovery.map import TableNotFoundError
@@ -72,6 +73,7 @@ from lumida.pipeline_cli import (
     run_health_command,
     run_run_command,
 )
+from lumida.reasoning.answers import QuestionError
 from lumida.reasoning.llm import LLMError
 from lumida.reconcile.cli import add_reconcile_parser, run_reconcile_command
 from lumida.reconcile.run import PairConfigError, PairNotFoundError
@@ -112,6 +114,7 @@ USER_ERRORS = (
     TicketError,
     ChangeError,
     TableNotFoundError,
+    QuestionError,
     LLMError,
     PairNotFoundError,
     HashingNotSupportedError,
@@ -168,6 +171,7 @@ _COMMANDS: dict[str, Callable[[argparse.Namespace], int]] = {
     "docs": run_docs_command,
     "map": run_map_command,
     "column": run_column_command,
+    "question": run_question_command,
     "detect": run_detect_command,
     "findings": run_findings_command,
     "finding": run_finding_command,

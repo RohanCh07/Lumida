@@ -3,6 +3,7 @@ pipeline, then what the new features make of it: incidents grouped from related 
 "what changed just before" a problem, recorded deploys, the audit report, and all of it
 through the API as a reviewer."""
 
+import json
 from collections.abc import Callable, Iterator
 from datetime import date, timedelta
 from typing import Any
@@ -390,3 +391,56 @@ def test_map_and_table_pages_through_the_api(api: TestClient) -> None:
                           params={"days": 365}))  # fmt: skip
     assert len(history["points"]) >= 4
     assert api.get("/api/v1/sources/shop/tables/shop.nope").status_code == 404
+
+
+# --- plain-English questions (0.6) -----------------------------------------------------------
+
+
+class FakeLLM:
+    provider, model = "fake", "fake-1"
+
+    def __init__(self, reply: Callable[[dict[str, Any]], dict[str, Any]]) -> None:
+        self.reply = reply
+        self.seen: list[str] = []
+
+    def complete_json(self, system: str, prompt: str) -> Any:
+        from lumida.reasoning.llm import LLMReply
+
+        self.seen.append(prompt)
+        return LLMReply(json.dumps(self.reply(json.loads(prompt)["summary"])), "fake", "fake-1")
+
+
+def test_questions_are_answered_from_what_lumida_knows(db: Session) -> None:
+    from lumida.reasoning.answers import ask_llm, search
+    from lumida.reasoning.llm import LLMError
+
+    source = get_source(db, "shop")
+    found = search(db, source, "anything wrong with addresses?")
+    assert any(c.kind == "table" and c.ref == "shop.addresses" for c in found.cites)
+    assert any(c.kind == "problem" for c in found.cites)
+
+    def good(summary: dict[str, Any]) -> dict[str, Any]:
+        p = next(p for p in summary["problems"] if p["table"] == "shop.addresses")
+        t = next(t for t in summary["tables"] if t["id"] == "t:shop.addresses")
+        return {"answer": f"shop.addresses has {t['open_problems']} open problems: {p['title']}",
+                "cites": [p["id"], t["id"], "p:nonexist"]}  # fmt: skip
+
+    llm = FakeLLM(good)
+    answer = ask_llm(db, source, "what's wrong with addresses?", llm)  # type: ignore[arg-type]
+    assert answer.by == "fake/fake-1"
+    assert [c.kind for c in answer.cites] == ["problem", "table"]  # the made-up one dropped
+    assert len(answer.cites[0].ref) == 36  # the full finding id
+    assert "_problem_ids" not in llm.seen[0]  # bookkeeping isn't sent
+
+    def invented(summary: dict[str, Any]) -> dict[str, Any]:
+        return {"answer": "About 98765 rows are broken.", "cites": []}
+
+    with pytest.raises(LLMError, match="98765"):
+        ask_llm(db, source, "how many rows are broken?", FakeLLM(invented))  # type: ignore[arg-type]
+
+
+def test_asking_through_the_api_without_ai_searches(api: TestClient) -> None:
+    reply = _ok(api.post("/api/v1/sources/shop/ask", json={"question": "orders problems"}))
+    assert reply["mode"] == "search"
+    assert reply["answer"]["cites"]
+    assert api.post("/api/v1/sources/shop/ask", json={"question": ""}).status_code == 422

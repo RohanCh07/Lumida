@@ -499,3 +499,24 @@ class PairOut(BaseModel):
     right: str
     settings: dict[str, Any]
     last_check: MigrationCheckOut | None
+
+
+# --- plain-English questions (0.6) -----------------------------------------------------------
+
+
+class NewQuestion(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
+    ai: bool = True  # False = search only, even when AI is on
+
+
+class CiteOut(BaseModel):
+    kind: str
+    ref: str
+    label: str
+
+
+class QuestionAnswerOut(BaseModel):
+    question: str
+    text: str
+    cites: list[CiteOut]
+    by: str

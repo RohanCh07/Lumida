@@ -46,6 +46,7 @@ from lumida.discovery.map import TableNotFoundError
 from lumida.incidents.store import IncidentError, IncidentNotFoundError
 from lumida.incidents.tickets import TicketError
 from lumida.ingestion.sources import SourceExistsError, SourceNotFoundError
+from lumida.reasoning.answers import QuestionError
 from lumida.rules.store import InvalidRuleError
 from lumida.service.first_run import SetupState
 
@@ -70,7 +71,7 @@ CONFLICT = (
     IncidentError,
     ChangeError,
 )
-INVALID = (WeakPasswordError,)
+INVALID = (WeakPasswordError, QuestionError)
 # The team's tracker (GitHub, Jira) refused or couldn't be reached: not our bug, not theirs.
 BAD_GATEWAY = (TicketError,)
 
