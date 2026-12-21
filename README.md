@@ -104,6 +104,18 @@ lumida migration check cutover --ignore etl_loaded_at   # every row, by key; exi
 lumida migration report cutover                          # an HTML page for the cut-over decision
 ```
 
+## Signing in with Google or your company's SSO
+```bash
+# .env: a Google Cloud OAuth client (web application), redirect URI
+#   <LUMIDA_PUBLIC_URL>/api/v1/auth/sso/callback
+LUMIDA_SSO_PROVIDER=google            # or oidc + LUMIDA_SSO_ISSUER (Okta, Entra ID, Keycloak)
+LUMIDA_SSO_CLIENT_ID=...
+LUMIDA_SSO_CLIENT_SECRET=...
+LUMIDA_SSO_ALLOWED_DOMAINS=acme.com   # add gmail.com for personal Gmail accounts
+LUMIDA_SSO_NEW_USER_ROLE=viewer       # optional: first sign-in creates the account
+```
+Without `LUMIDA_SSO_NEW_USER_ROLE`, only people who already have a Lumida account can sign in this way.
+
 ## In CI
 ```bash
 lumida rules export shop -o lumida-rules.yaml
@@ -121,7 +133,7 @@ Design: [`docs/design/semantic_layer.md`](docs/design/semantic_layer.md).
 ## Security
 - **Read-only by design:** a read-only login, read-only transactions, statement and lock timeouts on every query. The counting happens inside your database; only counts, statistics and row IDs come back.
 - **Connection URLs stay in your `.env`**, written readable by its owner only. Lumida stores only the setting's name.
-- **Logins:** scrypt-hashed passwords, lockout and rate limits, an HttpOnly SameSite=Strict session cookie with a CSRF header, API keys that expire, roles (viewer, reviewer, admin) and an audit log.
+- **Logins:** scrypt-hashed passwords, lockout and rate limits, an HttpOnly SameSite=Strict session cookie with a CSRF header, API keys that expire, roles (viewer, reviewer, admin), an audit log, and optional sign-in with Google or any OpenID Connect provider (PKCE, verified email only).
 - **Web app:** strict Content Security Policy; behind your HTTPS proxy (`LUMIDA_PUBLIC_URL`), a Secure cookie, HSTS and answers only to known host names.
 - **Supply chain:** the image installs pinned, audited dependencies on a digest-pinned base image; CI runs `pip-audit` every week.
 - **Offline mode:** `LUMIDA_OFFLINE=true` blocks every outside connection.

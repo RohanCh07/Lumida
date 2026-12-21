@@ -371,11 +371,19 @@ function problemsOverTime(histories) {
 
 // --- pages ---------------------------------------------------------------------------------
 
-function loginPage() {
+async function loginPage(query) {
   frame();
+  const sso = await fetch(`${API}/auth/sso`, { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const email = h("input", { id: "email", type: "email", autocomplete: "username", required: true });
   const password = h("input", { id: "password", type: "password", autocomplete: "current-password", required: true });
-  const error = h("p", { class: "bad small", role: "alert" });
+  const error = h("p", { class: "bad small", role: "alert" }, query?.get("sso_error") || "");
+  const ssoButton = sso ? h("a", { class: `btn btn--wide${sso.only ? " btn--primary" : ""}`, href: `${API}/auth/sso/start` },
+    sso.provider === "google" ? h("img", { src: "google.svg", alt: "", width: 16, height: 16 }) : icon("lock", 14), sso.label) : null;
+  const passwordPart = sso?.only ? [] : [
+    ssoButton ? h("div", { class: "or" }, h("span", {}, "or with your password")) : null,
+    field("email", "Email", email),
+    field("password", "Password", password),
+    h("button", { class: "btn btn--primary btn--wide", type: "submit" }, "Log in")];
   const form = h("form", { class: "panel stack", onsubmit: async (event) => {
     event.preventDefault();
     error.textContent = "";
@@ -389,16 +397,15 @@ function loginPage() {
     }
   } },
     h("h1", {}, "Log in"),
-    field("email", "Email", email),
-    field("password", "Password", password),
+    ssoButton,
+    ...passwordPart,
     error,
-    h("button", { class: "btn btn--primary btn--wide", type: "submit" }, "Log in"),
     h("p", { class: "muted small" }, "No account? Ask your Lumida admin."));
   show(h("div", { class: "login" },
     h("div", { class: "brand brand--big" }, h("img", { src: "mark.svg", alt: "", width: 34, height: 34 }), "lumida"),
     form,
     h("p", { class: "login__foot" }, icon("lock", 13), " Runs on your machines. Nothing leaves them.")));
-  email.focus();
+  if (!sso?.only) email.focus();
 }
 
 // Overview: every database at a glance.
@@ -1828,7 +1835,7 @@ async function route() {
     if (!status.ready) return setupPage(status);
     setupDone = true;
   }
-  if (parts[0] === "login") return loginPage();
+  if (parts[0] === "login") return loginPage(query);
   if (!me) {
     try {
       me = await api("/auth/me");

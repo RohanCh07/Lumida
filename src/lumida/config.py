@@ -28,6 +28,8 @@ LogFormat = Literal["text", "json"]
 LLMProvider = Literal["none", "openai", "gemini"]
 # Where "open a ticket" for an incident goes (0.5). "none" = the button isn't offered.
 TicketService = Literal["none", "github", "jira"]
+# Sign in with an identity provider (0.6). "none" = email and password only.
+SsoProvider = Literal["none", "google", "oidc"]
 
 ENV_PREFIX = "LUMIDA_"
 LEGACY_ENV_PREFIX = "AIDE_"  # the product's working name until 2026-10-14
@@ -103,6 +105,21 @@ class Settings(BaseSettings):
     jira_email: str | None = None  # Jira Cloud: with an API token; empty = a Server/DC PAT
     jira_api_token: SecretStr | None = None
     jira_issue_type: str = "Bug"
+
+    # Single sign-on (0.6): "Sign in with Google" (Google Workspace or personal Gmail) or
+    # any OpenID Connect provider (Okta, Microsoft Entra ID, Keycloak, Auth0, ...).
+    sso_provider: SsoProvider = "none"
+    sso_client_id: str | None = None
+    sso_client_secret: SecretStr | None = None
+    sso_issuer: str | None = None  # "oidc": e.g. https://login.example.com/realms/acme
+    sso_label: str | None = None  # the button's text; default "Sign in with Google" / "SSO"
+    # Only these email domains may sign in (comma-separated, e.g. "acme.com,gmail.com");
+    # empty = any domain, for people who already have a Lumida account.
+    sso_allowed_domains: str = ""
+    # "viewer"/"reviewer": a first sign-in from an allowed domain creates the account with
+    # this role. "none" (default): only people an admin added can sign in.
+    sso_new_user_role: Literal["none", "viewer", "reviewer"] = "none"
+    sso_only: bool = False  # true: no password logins in the web app (API keys still work)
 
     # The self-hosted service (`lumida serve`, Stage 4.1).
     scheduler_tick_seconds: float = 60.0  # how often it checks what's due

@@ -426,7 +426,7 @@ def test_questions_are_answered_from_what_lumida_knows(db: Session) -> None:
                 "cites": [p["id"], t["id"], "p:nonexist"]}  # fmt: skip
 
     llm = FakeLLM(good)
-    answer = ask_llm(db, source, "what's wrong with addresses?", llm)  # type: ignore[arg-type]
+    answer = ask_llm(db, source, "what's wrong with addresses?", llm)
     assert answer.by == "fake/fake-1"
     assert [c.kind for c in answer.cites] == ["problem", "table"]  # the made-up one dropped
     assert len(answer.cites[0].ref) == 36  # the full finding id
@@ -436,7 +436,7 @@ def test_questions_are_answered_from_what_lumida_knows(db: Session) -> None:
         return {"answer": "About 98765 rows are broken.", "cites": []}
 
     with pytest.raises(LLMError, match="98765"):
-        ask_llm(db, source, "how many rows are broken?", FakeLLM(invented))  # type: ignore[arg-type]
+        ask_llm(db, source, "how many rows are broken?", FakeLLM(invented))
 
 
 def test_asking_through_the_api_without_ai_searches(api: TestClient) -> None:
