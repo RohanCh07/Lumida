@@ -213,8 +213,11 @@ class MigrationResult:
                 f"{sum(t.extra for t in self.tables):,} extra, "
                 f"{sum(t.changed for t in self.tables):,} changed")  # fmt: skip
         if self.unmatched:
-            text += f"; {len(self.unmatched)} tables have no copy"
-        return text + ("; safe to cut over" if self.safe else f"; {len(bad)} tables differ")
+            n = len(self.unmatched)
+            text += f"; {n} table{' has' if n == 1 else 's have'} no copy"
+        if self.safe:
+            return text + "; safe to cut over"
+        return text + f"; {len(bad)} table{' differs' if len(bad) == 1 else 's differ'}"
 
 
 def run_migration_check(

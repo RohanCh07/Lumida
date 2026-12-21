@@ -1,6 +1,8 @@
 # Plan: migration check, personal-data and access report, whole-database map
 
-**Status:** plan for review, 2026-12-16. No code yet. Each part keeps Lumida's rules:
+**Status:** built 2026-12-21 (on the PR branch, awaiting review), in the order 6, 5, 4,
+followed by plain-English questions and single sign-on (see *What was built* at the end).
+The plan below is kept as written on 2026-12-16. Each part keeps Lumida's rules:
 read-only against customer databases, compute inside them, only names, numbers and IDs
 come out, deterministic checks, AI only proposes. Effort assumes one developer who knows
 the codebase; each part ends with "done when" and passing tests, as usual.
@@ -114,3 +116,29 @@ are visible as dashed lines, reviewing a link from the map works, and a column p
 the planted NULL spike as a jump in its null-rate line.
 
 **Out of scope:** editing relationships by drawing; lineage to dbt models or dashboards.
+
+---
+
+## What was built (2026-12-21)
+
+- **6. Map and column history:** `discovery/map.py` (`database_map`, `column_history`,
+  `to_mermaid`), `GET /sources/{name}/map`, `GET /sources/{name}/tables/{table}`,
+  `.../columns/{column}/history`, `lumida map`, `lumida column`; an SVG map in
+  `web/charts.js` (layered layout, pan and zoom, capped at 150 tables) and a table page.
+- **5. Personal data and access:** grants read from `pg_roles`, `pg_auth_members` and
+  `aclexplode` (`ingestion/postgres/grants.py`); `semantic/access.py` with the checks
+  `pii_public_access` and `pii_wide_access` and a snapshot per run (`access_snapshot`,
+  migration 0010); the report (`lumida audit --pii`, `GET .../personal-data[/report]`) and a
+  *Personal data* tab. Postgres only; other databases say access is unknown.
+- **4. Migration check:** per-dialect normalised row hashing (`ingestion/sql/hashing.py`,
+  Postgres and MySQL), bucket splitting in `migration/check.py`, results in
+  `migration_check` (migration 0011), `lumida migration check|report`, a job kind, `GET/POST
+  /pairs/{name}/migration-checks` and a *Migrations* page. Needs Postgres 13+ (`trim_scale`).
+- **7. Plain-English questions:** `reasoning/answers.py` builds a context from names and
+  numbers only; the customer's LLM answers with citations, and answers with unknown numbers
+  or citations are refused; without AI, a deterministic search. `POST /sources/{name}/ask`,
+  `lumida question`.
+- **8. Single sign-on:** `accounts/sso.py`, OpenID Connect authorization code + PKCE for
+  Google (incl. personal Gmail) or any issuer; existing accounts by default, allowed domains,
+  optional auto-created viewer/reviewer, SSO-only mode. The fourth file allowed to open
+  outbound connections. No SAML; Google is off in offline mode.
