@@ -488,3 +488,26 @@ body.bare { background: radial-gradient(60% 50% at 50% -5%, rgba(245, 158, 11, 0
 .details-list dt { color: var(--muted); font-size: 0.86rem; }
 .details-list dd { margin: 0; color: var(--text); font-size: 0.9rem; overflow-wrap: anywhere; }
 .details-list dd .code { margin: 0; }
+
+/* the whole-database map (0.6) */
+.graph { width: 100%; height: auto; min-height: 240px; max-height: 640px; cursor: grab; touch-action: none; background: rgba(255, 255, 255, 0.015); border-radius: 10px; }
+.graph:active { cursor: grabbing; }
+.graph__node { cursor: pointer; }
+.graph__node:hover .map__box, .graph__node:focus .map__box { fill: #18181b; }
+.graph__node:focus { outline: none; }
+.graph__node--outside .map__box { stroke-dasharray: 3 3; opacity: 0.7; }
+.graph__count { fill: #0a0a0a; font: 700 9px var(--font); }
+.graph__link { cursor: pointer; }
+.graph__hit { fill: none; stroke: transparent; stroke-width: 10; }
+.graph__link:hover .map__edge { opacity: 1; stroke-width: 2.2; }
+.map__edge--proposed { stroke: var(--muted); }
+.mapwrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+.mapside { border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-height: 120px; }
+.mapside h3 { margin: 0 0 6px; font-size: 0.95rem; word-break: break-all; }
+.mapwrap + .legend { margin-top: 10px; }
+.colrow { cursor: pointer; }
+.colrow.on td { background: rgba(245, 208, 169, 0.06); }
+@media (max-width: 900px) { .mapwrap { grid-template-columns: 1fr; } }
+.graph__box--good { stroke: #4ade80; }
+.graph__box--fair { stroke: #f5d0a9; }
+.graph__box--bad { stroke: #f87171; }

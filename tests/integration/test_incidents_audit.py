@@ -21,6 +21,15 @@ from lumida.audit.report import build_audit
 from lumida.changes.store import ChangeError, record_change
 from lumida.changes.timeline import changes_before, recent_changes
 from lumida.db import create_db_engine
+from lumida.discovery.catalog import load_catalog
+from lumida.discovery.map import (
+    TableNotFoundError,
+    column_history,
+    database_map,
+    find_table,
+    to_mermaid,
+)
+from lumida.discovery.store import current_relationships
 from lumida.graph.models import (
     ACTIVE_FINDING_STATUSES,
     DataSource,
@@ -28,6 +37,7 @@ from lumida.graph.models import (
     FindingStatus,
     Incident,
     IncidentStatus,
+    RelationshipStatus,
     Role,
     Severity,
     SourceKind,
@@ -331,3 +341,52 @@ def test_changes_and_audit_through_the_api(api: TestClient) -> None:
     md = api.get("/api/v1/sources/shop/audit", params={"format": "md"})
     assert md.text.startswith("# Database health audit: shop")
     assert _ok(api.get("/api/v1/about"))["tickets"] is None
+
+
+# --- the database map and column history (0.6) -----------------------------------------------
+
+
+def test_map_has_every_table_and_link(db: Session) -> None:
+    source = get_source(db, "shop")
+    found = database_map(db, source)
+    catalog = load_catalog(db, source)
+    assert {n.table for n in found.nodes if n.in_source} == set(catalog.tables)
+    links = [r for r in current_relationships(db, catalog)
+             if r.status is not RelationshipStatus.REJECTED]  # fmt: skip
+    assert len(found.edges) == len(links)
+    kinds = {e.kind for e in found.edges}
+    assert kinds == {"declared", "inferred"}  # the lab hides some links
+    tables = {n.table for n in found.nodes}
+    assert all(e.child in tables and e.parent in tables for e in found.edges)
+    assert any(n.problems for n in found.nodes)
+    assert all(n.rows is not None for n in found.nodes if n.in_source)
+    mermaid = to_mermaid(found)
+    assert mermaid.startswith("flowchart LR")
+    assert "-.->" in mermaid
+
+
+def test_column_history_shows_the_planted_null_spike(db: Session) -> None:
+    source = get_source(db, "shop")
+    points = column_history(db, source, "shop.addresses", "postal_code", days=365, now=utcnow())
+    rates = [p.null_rate for p in points if p.null_rate is not None]
+    assert len(rates) >= 4
+    assert max(rates[:3]) == 0  # complete on the clean nights
+    assert rates[-1] > 0.05  # then the planted spike
+    with pytest.raises(TableNotFoundError):
+        column_history(db, source, "shop.addresses", "nope", days=30, now=utcnow())
+    with pytest.raises(TableNotFoundError):
+        find_table(db, source, "shop.nope")
+
+
+def test_map_and_table_pages_through_the_api(api: TestClient) -> None:
+    found = _ok(api.get("/api/v1/sources/shop/map"))
+    assert found["nodes"]
+    assert found["edges"]
+    page = _ok(api.get("/api/v1/sources/shop/tables/shop.addresses"))
+    assert any(c["name"] == "postal_code" for c in page["columns"])
+    assert page["links"]
+    assert page["rows"]
+    history = _ok(api.get("/api/v1/sources/shop/tables/shop.addresses/columns/postal_code/history",
+                          params={"days": 365}))  # fmt: skip
+    assert len(history["points"]) >= 4
+    assert api.get("/api/v1/sources/shop/tables/shop.nope").status_code == 404

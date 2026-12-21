@@ -78,6 +78,13 @@ lumida change add shop "deployed billing 2.3" --kind deploy   # or POST it from 
 ```
 Design: [`docs/design/incidents_changes_audit.md`](docs/design/incidents_changes_audit.md).
 
+## Map and column history
+```bash
+lumida map shop --out shop-map.mmd           # every table and link, as a Mermaid diagram
+lumida column shop shop.addresses postal_code   # empty rate, distinct values, mean per run
+```
+In the web app: *Relationships* → *Map*, then a table → *Columns and history*.
+
 ## In CI
 ```bash
 lumida rules export shop -o lumida-rules.yaml

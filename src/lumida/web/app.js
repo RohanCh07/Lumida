@@ -7,8 +7,8 @@
 // - Pages are chosen by the address after "#", e.g. #/s/shop/rules.
 // - Layout and look follow the "Luminous Void" screens from Stitch (2026-11-04).
 
-import { SERIES, SEVERITIES, SEV_COLOR, compact, linkMap, lineChart, ring, s, scoreColor, sparkline,
-  stackedArea, stackedBars } from "./charts.js";
+import { MAP_MAX_TABLES, SERIES, SEVERITIES, SEV_COLOR, compact, graphMap, linkMap, lineChart, ring, s, scoreColor,
+  sparkline, stackedArea, stackedBars } from "./charts.js";
 
 const API = "/api/v1";
 const main = document.getElementById("main");
@@ -1170,6 +1170,12 @@ async function rulesTab(source) {
 
 async function relationshipsTab(source, query) {
   const all = query.get("all") === "1";
+  const view = query.get("view") === "list" ? "list" : "map";
+  const base = `#/s/${enc(source.name)}/relationships`;
+  const go = (params) => { location.hash = `${base}?${new URLSearchParams(params)}`; };
+  const seg = h("div", { class: "seg" }, [["map", "Map"], ["list", "List"]].map(([k, label]) =>
+    h("button", { type: "button", class: k === view ? "on" : "", onclick: () => go({ view: k, ...(all ? { all: 1 } : {}) }) }, label)));
+  if (view === "map") return h("div", {}, h("div", { class: "filters" }, seg), await mapPanel(source, all));
   const rels = await api(`/sources/${enc(source.name)}/relationships`, { params: { include_rejected: all } });
   const proposed = rels.filter((r) => r.status === "proposed").length;
   const rows = rels.map((r) => [
@@ -1188,8 +1194,119 @@ async function relationshipsTab(source, query) {
     })) : "",
   ]);
   return panel("Relationships", `${plural(rels.length, "link")} between tables${proposed ? ` · ${proposed} waiting for review` : ""}: declared foreign keys, and links Lumida found from names, values and queries`,
-    h("a", { class: "small", href: `#/s/${enc(source.name)}/relationships${all ? "" : "?all=1"}` }, all ? "Hide rejected" : "Show rejected"),
+    h("div", { class: "filters" }, seg,
+      h("a", { class: "small", href: `${base}?view=list${all ? "" : "&all=1"}` }, all ? "Hide rejected" : "Show rejected")),
     table(["Link", "Confidence", "Found by", "Status", ""], rows, "No relationships found yet."));
+}
+
+const linkText = (e) => `${e.child}(${e.child_columns.join(", ")}) → ${e.parent}(${e.parent_columns.join(", ")})`;
+
+function reviewButtons(edge) {
+  if (!can("reviewer") || edge.status !== "proposed") return null;
+  return h("div", { class: "row" }, [["confirm", "Confirm"], ["reject", "Reject"]].map(([action, label]) => {
+    const button = h("button", { type: "button", class: `btn btn--small${action === "confirm" ? " btn--primary" : ""}`, onclick: () => act(button,
+      () => api(`/relationships/${edge.id}/review`, { method: "POST", body: { action } }), `${label}ed`) }, label);
+    return button;
+  }));
+}
+
+async function mapPanel(source, all) {
+  const found = await api(`/sources/${enc(source.name)}/map`, { params: { include_rejected: all } });
+  let { nodes, edges } = found;
+  let note = null;
+  if (nodes.length > MAP_MAX_TABLES) {
+    // Too many to read at once: keep the most linked tables, list the rest.
+    const degree = new Map(nodes.map((n) => [n.table, 0]));
+    for (const e of edges) { degree.set(e.child, (degree.get(e.child) || 0) + 1); degree.set(e.parent, (degree.get(e.parent) || 0) + 1); }
+    const keep = new Set([...nodes].sort((a, b) => degree.get(b.table) - degree.get(a.table) || a.table.localeCompare(b.table))
+      .slice(0, MAP_MAX_TABLES).map((n) => n.table));
+    note = `Showing the ${MAP_MAX_TABLES} most linked of ${nodes.length} tables. Use the List view for the rest.`;
+    nodes = nodes.filter((n) => keep.has(n.table));
+    edges = edges.filter((e) => keep.has(e.child) && keep.has(e.parent));
+  }
+  const side = h("aside", { class: "mapside" }, h("p", { class: "muted small" },
+    "Click a table to see its health and problems, or a line to see how Lumida found that link. Drag to move, scroll to zoom."));
+  const showNode = (n) => {
+    const open = sum(n.problems);
+    side.replaceChildren(h("div", { class: "kicker" }, "Table"), h("h3", {}, n.table),
+      n.in_source ? h("ul", { class: "facts" },
+        h("li", {}, `${compact(n.rows)} rows`),
+        h("li", {}, n.health === null ? "No health score yet" : `Health ${Math.round(n.health)}`),
+        h("li", {}, open ? plural(open, "open problem") : "No open problems"),
+        h("li", {}, plural(found.edges.filter((e) => e.child === n.table || e.parent === n.table).length, "link")))
+        : h("p", { class: "muted small" }, "A table in another database that this one points to."),
+      n.in_source ? h("div", { class: "row" },
+        h("a", { class: "btn btn--small btn--primary", href: `#/s/${enc(source.name)}/t/${enc(n.table)}` }, "Columns and history"),
+        open ? h("a", { class: "btn btn--small", href: `#/s/${enc(source.name)}/problems?q=${enc(n.table)}` }, "Problems") : null) : null);
+  };
+  const showEdge = (e) => {
+    side.replaceChildren(h("div", { class: "kicker" }, e.kind === "declared" ? "Foreign key" : "Link Lumida found"),
+      h("p", {}, h("code", {}, linkText(e))),
+      h("ul", { class: "facts" }, h("li", {}, `Status: ${e.status}`),
+        e.confidence === null ? null : h("li", {}, `Confidence ${e.confidence.toFixed(2)}`)),
+      reviewButtons(e));
+  };
+  const svg = graphMap(nodes, edges, (kind, item) => (kind === "node" ? showNode(item) : showEdge(item)));
+  if (!svg) return panel("Map", "", h("div", { class: "empty" }, "No tables yet: the map comes with the first run."));
+  const proposed = found.edges.filter((e) => e.status === "proposed").length;
+  return panel("Map", `${plural(found.nodes.filter((n) => n.in_source).length, "table")} and ${plural(found.edges.length, "link")}${proposed ? ` · ${proposed} waiting for review` : ""}. Parents on the left, the tables that point at them on the right`,
+    note ? h("p", { class: "muted small" }, note) : null,
+    h("div", { class: "mapwrap" }, svg, side),
+    h("div", { class: "legend" }, h("span", {}, h("i", { class: "line" }), "foreign key"), h("span", {}, h("i", { class: "line line--dash" }), "found by Lumida"),
+      h("span", {}, "border colour = health, dot = open problems")));
+}
+
+const pct = (v) => (v === null || v === undefined ? "—" : `${(v * 100).toFixed(v < 0.01 && v > 0 ? 2 : 1)}%`);
+
+async function tablePage(name, ref, query) {
+  await loadSources();
+  const n = enc(name);
+  const t = await api(`/sources/${n}/tables/${enc(ref)}`);
+  frame("source", [["Databases", "#/databases"], [name, `#/s/${n}`], ["Relationships", `#/s/${n}/relationships`], [ref]]);
+  const picked = query.get("c") || t.columns.find((c) => (c.null_rate || 0) > 0)?.name || t.columns[0]?.name;
+  const chartBox = h("div", {});
+  const drawColumn = async (column) => {
+    chartBox.replaceChildren(h("p", { class: "muted small" }, "Loading…"));
+    const hist = await api(`/sources/${n}/tables/${enc(ref)}/columns/${enc(column)}/history`, { params: { days: 365 } });
+    const pts = hist.points.map((p) => ({ ...p, at: new Date(p.at) }));
+    const distinct = pts.filter((p) => p.distinct_count !== null);
+    const dMax = Math.max(1, ...distinct.map((p) => p.distinct_count));
+    chartBox.replaceChildren(...[
+      h("h3", {}, column),
+      h("div", { class: "grid2" },
+        h("div", {}, h("div", { class: "kicker" }, "Empty values (NULL), % of rows"),
+          lineChart([{ name: "null rate", color: SERIES[0], points: pts.filter((p) => p.null_rate !== null).map((p) => ({ at: p.at, y: p.null_rate * 100 })) }],
+            { height: 180, yMax: Math.min(100, Math.max(5, Math.ceil(Math.max(0, ...pts.map((p) => (p.null_rate || 0) * 100)) * 1.3))),
+              label: `null rate of ${column}`, area: true })),
+        h("div", {}, h("div", { class: "kicker" }, "Distinct values"),
+          lineChart([{ name: "distinct", color: SERIES[4], points: distinct.map((p) => ({ at: p.at, y: p.distinct_count })) }],
+            { height: 180, yMax: dMax * 1.1, label: `distinct values of ${column}` }))),
+      pts.length ? h("p", { class: "muted small" }, `${plural(pts.length, "measurement")} in the last year. Latest: min ${pts.at(-1).min_repr ?? "—"}, max ${pts.at(-1).max_repr ?? "—"}${pts.at(-1).mean === null ? "" : `, mean ${compact(pts.at(-1).mean)}`}.`) : null].filter(Boolean));
+  };
+  const rows = t.columns.map((c) => {
+    const tr = h("tr", { class: `colrow${c.name === picked ? " on" : ""}`, tabindex: 0, onclick: () => {
+      tr.parentNode.querySelectorAll("tr").forEach((r) => r.classList.remove("on"));
+      tr.classList.add("on");
+      history.replaceState(null, "", `#/s/${n}/t/${enc(ref)}?c=${enc(c.name)}`);
+      drawColumn(c.name);
+    } },
+    h("td", {}, h("code", {}, c.name), c.in_primary_key ? [" ", h("span", { class: "chip chip--small" }, "key")] : null),
+    h("td", { class: "mono small" }, c.type), h("td", {}, c.nullable ? "yes" : "no"),
+    h("td", { class: "mono" }, pct(c.null_rate)), h("td", { class: "mono" }, compact(c.distinct)),
+    h("td", { class: "mono small" }, c.min ?? "—"), h("td", { class: "mono small" }, c.max ?? "—"));
+    return tr;
+  });
+  const links = t.links.map((e) => ({ from: e.child, to: e.parent, kind: e.kind }));
+  const open = sum(t.problems);
+  show(heading(ref, { kicker: `${name} · ${t.kind}`,
+    lead: `${compact(t.rows)} rows · ${t.health === null ? "no health score yet" : `health ${Math.round(t.health)}`} · ${open ? plural(open, "open problem") : "no open problems"}`,
+    actions: open ? [h("a", { class: "btn", href: `#/s/${n}/problems?q=${enc(ref)}` }, "See problems")] : [] }),
+  panel("Columns", "Latest measurements. Click a column to see its history", h("div", { class: "table-wrap" }, h("table", {},
+    h("thead", {}, h("tr", {}, ["Column", "Type", "Can be empty", "Empty", "Distinct", "Min", "Max"].map((c) => h("th", {}, c)))),
+    h("tbody", {}, rows)))),
+  panel("History", "", chartBox),
+  links.length ? panel("Links", plural(links.length, "link"), linkMap(ref, links)) : null);
+  if (picked) drawColumn(picked);
 }
 
 async function questionsTab(source) {
@@ -1622,6 +1739,7 @@ async function route() {
     if (parts[0] === "databases") return await databasesPage(parts[1] === "add" && can("admin"));
     if (parts[0] === "add" && can("admin")) return await databasesPage(true);
     if (parts[0] === "problems") return await problemsPage(query);
+    if (parts[0] === "s" && parts[1] && parts[2] === "t" && parts[3]) return await tablePage(parts[1], parts[3], query);
     if (parts[0] === "s" && parts[1]) return await sourcePage(parts[1], parts[2] || "", query);
     if (parts[0] === "f" && parts[1]) return await findingPage(parts[1]);
     if (parts[0] === "incidents") return await incidentsPage(query);

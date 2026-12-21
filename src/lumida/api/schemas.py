@@ -346,3 +346,73 @@ class AuditOut(BaseModel):
     target_type: str | None
     target_id: str | None
     details: dict[str, Any]
+
+
+# --- the database map and column history (0.6) ---------------------------------------------
+
+
+class MapNodeOut(BaseModel):
+    table: str
+    schema_name: str
+    rows: int | None
+    health: float | None
+    problems: dict[str, int]
+    in_source: bool
+
+
+class MapEdgeOut(BaseModel):
+    id: uuid.UUID
+    child: str
+    child_columns: list[str]
+    parent: str
+    parent_columns: list[str]
+    kind: str
+    status: str
+    confidence: float | None
+
+
+class MapOut(BaseModel):
+    nodes: list[MapNodeOut]
+    edges: list[MapEdgeOut]
+
+
+class ColumnOut(BaseModel):
+    name: str
+    type: str
+    family: str
+    nullable: bool
+    in_primary_key: bool
+    rows: int | None
+    null_rate: float | None
+    distinct: int | None
+    min: str | None
+    max: str | None
+
+
+class TableOut(BaseModel):
+    table: str
+    kind: str
+    rows: int | None
+    health: float | None
+    problems: dict[str, int]
+    primary_key: list[str]
+    columns: list[ColumnOut]
+    links: list[MapEdgeOut]
+
+
+class ColumnPointOut(BaseModel):
+    at: datetime
+    row_count: int | None
+    null_rate: float | None
+    distinct_count: int | None
+    mean: float | None
+    avg_length: float | None
+    min_repr: str | None
+    max_repr: str | None
+
+
+class ColumnHistoryOut(BaseModel):
+    table: str
+    column: str
+    days: int
+    points: list[ColumnPointOut]

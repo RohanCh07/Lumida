@@ -41,10 +41,13 @@ from lumida.detection.cli import (
 from lumida.detection.recording import InvalidTransitionError
 from lumida.discovery.cli import (
     add_discovery_parsers,
+    run_column_command,
     run_discover_command,
     run_docs_command,
+    run_map_command,
     run_relationships_command,
 )
+from lumida.discovery.map import TableNotFoundError
 from lumida.incidents.cli import (
     add_incident_parsers,
     run_change_command,
@@ -106,6 +109,7 @@ USER_ERRORS = (
     IncidentNotFoundError,
     TicketError,
     ChangeError,
+    TableNotFoundError,
     LLMError,
     PairNotFoundError,
     PairConfigError,
@@ -159,6 +163,8 @@ _COMMANDS: dict[str, Callable[[argparse.Namespace], int]] = {
     "discover": run_discover_command,
     "relationships": run_relationships_command,
     "docs": run_docs_command,
+    "map": run_map_command,
+    "column": run_column_command,
     "detect": run_detect_command,
     "findings": run_findings_command,
     "finding": run_finding_command,

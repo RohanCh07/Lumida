@@ -26,7 +26,14 @@ from sqlalchemy import Engine
 from lumida import __version__
 from lumida.accounts.passwords import PasswordCheckBusyError, WeakPasswordError
 from lumida.accounts.store import AccountError, AccountNotFoundError, AuthPolicy
-from lumida.api import account_routes, incident_routes, onboarding_routes, routes, setup_routes
+from lumida.api import (
+    account_routes,
+    incident_routes,
+    map_routes,
+    onboarding_routes,
+    routes,
+    setup_routes,
+)
 from lumida.api.limits import LoginLimits
 from lumida.api.views import NotFoundError
 from lumida.api.web_security import BAD_HOST_MESSAGE, HSTS, LOCAL_ONLY, WebSecurity
@@ -34,6 +41,7 @@ from lumida.changes.store import ChangeError
 from lumida.context.questions import AnswerError
 from lumida.context.store import ContextError
 from lumida.detection.recording import InvalidTransitionError
+from lumida.discovery.map import TableNotFoundError
 from lumida.incidents.store import IncidentError, IncidentNotFoundError
 from lumida.incidents.tickets import TicketError
 from lumida.ingestion.sources import SourceExistsError, SourceNotFoundError
@@ -44,7 +52,13 @@ log = logging.getLogger("lumida.api")
 
 # A request that can't be done as asked (the CLI prints these as one line): the API returns
 # {"detail": "..."} with 404, 409 or 422. Anything else is a bug and stays a 500.
-NOT_FOUND = (SourceNotFoundError, NotFoundError, AccountNotFoundError, IncidentNotFoundError)
+NOT_FOUND = (
+    SourceNotFoundError,
+    NotFoundError,
+    AccountNotFoundError,
+    IncidentNotFoundError,
+    TableNotFoundError,
+)
 CONFLICT = (
     InvalidTransitionError,
     InvalidRuleError,
@@ -97,6 +111,7 @@ def create_app(
     app.include_router(routes.router)
     app.include_router(onboarding_routes.router)
     app.include_router(incident_routes.router)
+    app.include_router(map_routes.router)
     app.middleware("http")(_security_headers)
     app.middleware("http")(_known_hosts_only)  # added last, so it runs first
     # Last: everything that isn't the API is the web app's own files.

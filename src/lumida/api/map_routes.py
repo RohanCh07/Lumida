@@ -1,0 +1,89 @@
+"""The whole-database map, a table's page and a column's history (0.6), under ``/api/v1``.
+Read-only and viewer role: they show what earlier scans stored."""
+
+from dataclasses import asdict
+from typing import Annotated
+
+from fastapi import APIRouter, Query
+
+from lumida.api.auth import DB, Viewer
+from lumida.api.schemas import (
+    ColumnHistoryOut,
+    ColumnOut,
+    ColumnPointOut,
+    MapEdgeOut,
+    MapNodeOut,
+    MapOut,
+    TableOut,
+)
+from lumida.discovery.catalog import load_catalog
+from lumida.discovery.map import (
+    MapEdge,
+    MapNode,
+    TableNotFoundError,
+    column_history,
+    database_map,
+)
+from lumida.graph.models import utcnow
+from lumida.ingestion.sources import get_source
+
+router = APIRouter(prefix="/api/v1")
+
+
+def _node(n: MapNode) -> MapNodeOut:
+    return MapNodeOut(table=n.table, schema_name=n.schema, rows=n.rows, health=n.health,
+                      problems=n.problems, in_source=n.in_source)  # fmt: skip
+
+
+def _edge(e: MapEdge) -> MapEdgeOut:
+    return MapEdgeOut(**asdict(e))
+
+
+@router.get("/sources/{name}/map")
+def source_map(name: str, session: DB, me: Viewer, include_rejected: bool = False) -> MapOut:
+    """Every table (rows, health, open problems) and every link between them."""
+    found = database_map(session, get_source(session, name, me.tenant_id),
+                         include_rejected=include_rejected)  # fmt: skip
+    return MapOut(nodes=[_node(n) for n in found.nodes], edges=[_edge(e) for e in found.edges])
+
+
+@router.get("/sources/{name}/tables/{table}")
+def table_page(name: str, table: str, session: DB, me: Viewer) -> TableOut:
+    """One table: its columns with their latest measurements, and its links."""
+    src = get_source(session, name, me.tenant_id)
+    found = database_map(session, src)
+    node = next((n for n in found.nodes if n.table == table and n.in_source), None)
+    info = load_catalog(session, src).tables.get(table)
+    if node is None or info is None:
+        raise TableNotFoundError(f"no table {table!r} in {src.name!r}")
+    columns = [
+        ColumnOut(
+            name=c.name, type=c.native_type, family=c.family.value, nullable=c.is_nullable,
+            in_primary_key=c.name in info.primary_key, rows=c.row_count,
+            null_rate=(c.null_count / c.row_count if c.row_count and c.null_count is not None
+                       else None),
+            distinct=c.distinct_count, min=c.min_repr, max=c.max_repr,
+        )
+        for c in info.columns.values()
+    ]  # fmt: skip
+    return TableOut(
+        table=table, kind=info.kind, rows=node.rows, health=node.health, problems=node.problems,
+        primary_key=list(info.primary_key), columns=columns,
+        links=[_edge(e) for e in found.edges if table in (e.child, e.parent)],
+    )  # fmt: skip
+
+
+@router.get("/sources/{name}/tables/{table}/columns/{column}/history")
+def column_history_route(
+    name: str,
+    table: str,
+    column: str,
+    session: DB,
+    me: Viewer,
+    days: Annotated[int, Query(ge=1, le=365)] = 30,
+) -> ColumnHistoryOut:
+    """The column's null rate, distinct values, mean, length and extremes per scan."""
+    src = get_source(session, name, me.tenant_id)
+    points = column_history(session, src, table, column, days=days, now=utcnow())
+    return ColumnHistoryOut(table=table, column=column, days=days,
+                            points=[ColumnPointOut(**asdict(p)) for p in points])  # fmt: skip

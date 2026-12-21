@@ -97,6 +97,9 @@ def test_the_endpoints(client: TestClient) -> None:
         ("GET", "/api/v1/sources/{name}/changes"),
         ("POST", "/api/v1/sources/{name}/changes"),
         ("GET", "/api/v1/sources/{name}/audit"),
+        ("GET", "/api/v1/sources/{name}/map"),
+        ("GET", "/api/v1/sources/{name}/tables/{table}"),
+        ("GET", "/api/v1/sources/{name}/tables/{table}/columns/{column}/history"),
     }
     # Interactive docs are on by default (LUMIDA_API_DOCS=false turns them off).
     assert client.get("/api/docs").status_code == 200
