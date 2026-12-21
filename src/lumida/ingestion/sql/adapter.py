@@ -17,6 +17,7 @@ from sqlalchemy.pool import NullPool
 
 from lumida.ingestion.base import (
     DiscoveredTable,
+    GrantReading,
     HealthLimits,
     HealthReading,
     InclusionResult,
@@ -163,3 +164,8 @@ class SqlAdapter:
             raise pii.RegexNotSupportedError(f"no regular expressions on {self.dialect.name}")
         with self.read_only() as conn:
             return pii.count_pii(conn, table, patterns, sample_rows, self.dialect.name)
+
+    def read_grants(self, tables: list[str]) -> GrantReading:
+        """Not yet for these databases (Postgres first): the report says "unknown"."""
+        why = f"reading grants isn't supported on {self.dialect.name} yet"
+        return GrantReading(roles=[], tables=[], skipped=why)

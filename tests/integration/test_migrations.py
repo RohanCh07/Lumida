@@ -33,6 +33,7 @@ EXPECTED_TABLES = {
     "job",
     "incident",
     "change_event",
+    "access_snapshot",
 }
 
 

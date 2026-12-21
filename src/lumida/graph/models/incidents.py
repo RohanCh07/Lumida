@@ -59,3 +59,22 @@ class ChangeEvent(TenantScoped, Base):
     recorded_by: Mapped[str] = mapped_column(String(320))
 
     __table_args__ = (Index("ix_change_event_source_at", "data_source_id", "at"),)
+
+
+class AccessSnapshot(TenantScoped, Base):
+    """Who could read each column holding personal data, as of one run (0.6). Kept per run
+    so the report can say who *gained* access since the last one, like schema versions.
+
+    ``columns``: ``[{"table", "column", "kinds": [...], "readers": [{"name", "via"}],
+    "everyone": bool}]``; names only. ``skipped`` = why grants couldn't be read."""
+
+    __tablename__ = "access_snapshot"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    data_source_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("data_source.id"))
+    ingestion_run_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("ingestion_run.id"))
+    taken_at: Mapped[datetime]
+    columns: Mapped[list[dict[str, Any]]] = mapped_column(default=list)
+    skipped: Mapped[str | None] = mapped_column(String(500))
+
+    __table_args__ = (Index("ix_access_snapshot_source_taken", "data_source_id", "taken_at"),)

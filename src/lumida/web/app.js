@@ -291,6 +291,7 @@ function frame(section, crumbs = [], actions = []) {
     [db ? `#/s/${enc(db)}` : "#/databases", "Summary", "source", "overview"],
     [scoped("rules"), "Rules", "rules", "rules"],
     [scoped("relationships"), "Relationships", "relationships", "links"],
+    [scoped("personal"), "Personal data", "personal", "lock"],
     [scoped("questions"), "Questions", "questions", "questions"],
     [scoped("runs"), "Runs", "runs", "runs"],
   ].map(link));
@@ -694,13 +695,13 @@ async function addDrawer() {
 // --- one database --------------------------------------------------------------------------
 
 const TABS = [["", "Overview"], ["problems", "Problems"], ["rules", "Rules"], ["relationships", "Relationships"],
-  ["questions", "Questions"], ["runs", "Runs"]];
+  ["personal", "Personal data"], ["questions", "Questions"], ["runs", "Runs"]];
 
 async function sourcePage(name, tab, query) {
   await loadSources();
   const source = await api(`/sources/${enc(name)}`);
   remember(source.name);
-  const section = ["rules", "relationships", "questions", "runs"].includes(tab) ? tab : "source";
+  const section = ["rules", "relationships", "questions", "runs", "personal"].includes(tab) ? tab : "source";
   const status = h("span", { class: "small" });
   const runControls = can("reviewer") ? jobButton(source.name, "run", "Run now", { line: status, iconName: "play" }) : [];
   frame(section, [["Databases", "#/databases"], [source.name, `#/s/${enc(source.name)}`],
@@ -716,6 +717,7 @@ async function sourcePage(name, tab, query) {
     problems: () => problemsView([source], query, `#/s/${enc(source.name)}/problems`),
     rules: () => rulesTab(source),
     relationships: () => relationshipsTab(source, query),
+    personal: () => personalTab(source),
     questions: () => questionsTab(source),
     runs: () => runsTab(source),
     settings: () => (can("admin") ? settingsTab(source) : h("div", { class: "panel muted" }, "Settings need the admin role.")),
@@ -1307,6 +1309,32 @@ async function tablePage(name, ref, query) {
   panel("History", "", chartBox),
   links.length ? panel("Links", plural(links.length, "link"), linkMap(ref, links)) : null);
   if (picked) drawColumn(picked);
+}
+
+async function personalTab(source) {
+  const n = enc(source.name);
+  const d = await api(`/sources/${n}/personal-data`);
+  const download = h("a", { class: "btn", href: `${API}/sources/${n}/personal-data/report`, download: "",
+    title: "Where personal data lives and who can read it: a page to hand to a DPO or an auditor" }, icon("download", 14), "Access report");
+  const intro = panel("Personal data", d.taken_at ? `As of the run ${when(d.taken_at)}. Logins and roles as the database itself reports them` : "",
+    h("ul", { class: "takeaways" }, d.takeaways.map((t) => h("li", {}, t))), h("div", { class: "row" }, download));
+  if (!d.columns.length) return intro;
+  const who = (c) => (!c.known ? h("span", { class: "muted" }, "unknown")
+    : h("span", {}, String(c.readers.filter((r) => !r.superuser).length), c.everyone ? [" ", badge("everyone (PUBLIC)", "badge--warn")] : null));
+  const rows = d.columns.map((c) => [
+    h("code", {}, `${c.table}.${c.column}`),
+    h("div", { class: "row chips" }, c.labels.map((l) => h("span", { class: "chip chip--small" }, l)), c.sensitive ? badge("sensitive", "badge--soft") : null),
+    who(c),
+    c.known ? (c.row_security ? "on" : "off") : "—",
+    c.readers.length ? h("details", {}, h("summary", { class: "small" }, "Who and how"),
+      h("ul", { class: "small readers" }, c.readers.map((r) => h("li", {}, h("b", {}, r.name), ` ${r.via}`)))) : "",
+  ]);
+  const changes = d.changes.length ? panel("Changes since the previous run", d.previous_at ? `Compared with ${when(d.previous_at)}` : "",
+    table(["Column", "Login", "Change"], d.changes.map((x) => [h("code", {}, x.column), x.login,
+      x.change === "gained" ? badge("can now read it", "badge--warn") : badge("can no longer read it", "badge--soft")]))) : null;
+  return h("div", {}, intro,
+    panel("Where it lives and who can read it", "Logins that can read each column, superusers aside",
+      table(["Column", "Holds", "Logins", "Row security", ""], rows)), changes);
 }
 
 async function questionsTab(source) {

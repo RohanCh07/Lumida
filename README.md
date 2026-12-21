@@ -85,6 +85,12 @@ lumida column shop shop.addresses postal_code   # empty rate, distinct values, m
 ```
 In the web app: *Relationships* → *Map*, then a table → *Columns and history*.
 
+## Personal data and who can read it
+```bash
+lumida audit shop --pii        # where personal data lives, which logins can read it and how
+```
+In the web app: *Personal data*, then *Access report*. Postgres first.
+
 ## In CI
 ```bash
 lumida rules export shop -o lumida-rules.yaml

@@ -511,3 +511,9 @@ body.bare { background: radial-gradient(60% 50% at 50% -5%, rgba(245, 158, 11, 0
 .graph__box--good { stroke: #4ade80; }
 .graph__box--fair { stroke: #f5d0a9; }
 .graph__box--bad { stroke: #f87171; }
+
+/* personal data (0.6) */
+.badge--warn { color: var(--crit); border-color: rgba(248, 113, 113, 0.35); }
+.takeaways { margin: 0 0 14px; padding-left: 18px; color: var(--text); line-height: 1.7; }
+.readers { margin: 6px 0 0; padding-left: 16px; color: var(--muted); }
+.readers b { color: var(--text); font-weight: 500; }

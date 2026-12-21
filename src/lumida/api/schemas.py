@@ -416,3 +416,40 @@ class ColumnHistoryOut(BaseModel):
     column: str
     days: int
     points: list[ColumnPointOut]
+
+
+# --- personal data and access (0.6) --------------------------------------------------------
+
+
+class ReaderOut(BaseModel):
+    name: str
+    via: str
+    superuser: bool
+
+
+class PersonalColumnOut(BaseModel):
+    table: str
+    column: str
+    kinds: list[str]
+    labels: list[str]
+    sensitive: bool
+    everyone: bool
+    row_security: bool
+    known: bool
+    readers: list[ReaderOut]
+
+
+class AccessChangeOut(BaseModel):
+    column: str  # "schema.table.column"
+    login: str
+    change: Literal["gained", "lost"]
+
+
+class PersonalDataOut(BaseModel):
+    taken_at: datetime | None
+    skipped: str | None
+    takeaways: list[str]
+    columns: list[PersonalColumnOut]
+    logins: list[str]
+    changes: list[AccessChangeOut]
+    previous_at: datetime | None

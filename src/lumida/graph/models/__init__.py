@@ -34,7 +34,7 @@ from lumida.graph.models.enums import (
 )
 from lumida.graph.models.findings import Finding, finding_fingerprint
 from lumida.graph.models.history import FindingEvent, HealthSnapshot
-from lumida.graph.models.incidents import ChangeEvent, Incident
+from lumida.graph.models.incidents import AccessSnapshot, ChangeEvent, Incident
 from lumida.graph.models.jobs import Job
 from lumida.graph.models.profiles import AssetProfile, ColumnProfile
 from lumida.graph.models.querylog import QueryJoin
@@ -51,6 +51,7 @@ from lumida.graph.models.sources import DataSource, IngestionRun, Tenant
 __all__ = [
     "ACTIVE_FINDING_STATUSES",
     "ACTIVE_JOB_STATUSES",
+    "AccessSnapshot",
     "Asset",
     "AssetColumn",
     "AssetColumnVersion",

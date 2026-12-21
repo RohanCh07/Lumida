@@ -26,6 +26,7 @@ from lumida.incidents.grouping import group_findings
 from lumida.ingestion.scan import AdapterFactory, open_adapter, scan_source
 from lumida.reconcile.run import pairs_of, reconcile
 from lumida.rules.checks import check_rules
+from lumida.semantic.access import check_access
 from lumida.semantic.run import check_semantic
 
 STEPS = (
@@ -116,10 +117,16 @@ def run_pipeline(
         lambda: check_row_outliers(session, source, adapter_factory=adapter_factory).summary(),
     ):
         return result
-    # Personal data in unexpected places, counted inside the customer database (2.6).
+    # Personal data in unexpected places, counted inside the customer database (2.6), and
+    # who can read it, from the database's grants (0.6).
     if not step(
         "semantic",
-        lambda: check_semantic(session, source, adapter_factory=adapter_factory).summary(),
+        lambda: "; ".join(
+            (
+                check_semantic(session, source, adapter_factory=adapter_factory).summary(),
+                check_access(session, source, adapter_factory=adapter_factory, now=now).summary(),
+            )
+        ),
     ):
         return result
     if not step(

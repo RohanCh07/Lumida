@@ -19,8 +19,19 @@ from pydantic import ValidationError
 
 from lumida.accounts.store import audit
 from lumida.api.auth import DB, Reviewer, Viewer
-from lumida.api.schemas import ChangesOut, IncidentAction, IncidentDetail, IncidentOut, NewChange
+from lumida.api.schemas import (
+    AccessChangeOut,
+    ChangesOut,
+    IncidentAction,
+    IncidentDetail,
+    IncidentOut,
+    NewChange,
+    PersonalColumnOut,
+    PersonalDataOut,
+    ReaderOut,
+)
 from lumida.api.views import changes_out, incident_detail, incident_out
+from lumida.audit.access_render import access_takeaways, access_to_html, access_to_markdown
 from lumida.audit.cli import audit_filename
 from lumida.audit.render import to_html, to_markdown
 from lumida.audit.report import build_audit
@@ -39,8 +50,13 @@ from lumida.incidents.store import (
 )
 from lumida.incidents.tickets import TicketError, open_ticket, ticket_service
 from lumida.ingestion.sources import get_source
+from lumida.semantic.access import access_report
+from lumida.semantic.patterns import KINDS_BY_NAME
 
 router = APIRouter(prefix="/api/v1")
+# Opened from the server, a report may use its own inline styles, nothing else.
+REPORT_CSP = ("default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; "
+              "form-action 'none'; frame-ancestors 'none'")  # fmt: skip
 IncidentFilter = Literal["open", "resolved", "all"]
 
 
@@ -145,8 +161,48 @@ def audit_report(
         media_type=media,
         headers={
             "Content-Disposition": f'attachment; filename="{filename}"',
-            # Opened from the server, the page may use its own inline styles, nothing else.
-            "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; "
-            "img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+            "Content-Security-Policy": REPORT_CSP,
         },
     )
+
+
+# --- personal data and access (0.6) ------------------------------------------------------------
+
+
+@router.get("/sources/{name}/personal-data")
+def personal_data(name: str, session: DB, me: Viewer) -> PersonalDataOut:
+    """Columns holding personal data, who can read each, and who gained access since the
+    previous run. From the last run's snapshot; nothing is read from the database here."""
+    r = access_report(session, get_source(session, name, me.tenant_id))
+    return PersonalDataOut(
+        taken_at=r.taken_at, skipped=r.skipped, takeaways=access_takeaways(r),
+        columns=[PersonalColumnOut(
+            table=c.table, column=c.column, kinds=c.kinds,
+            labels=[KINDS_BY_NAME[k].label for k in c.kinds if k in KINDS_BY_NAME],
+            sensitive=c.sensitive, everyone=c.everyone, row_security=c.row_security,
+            known=c.known,
+            readers=[ReaderOut(name=x.name, via=x.via, superuser=x.superuser) for x in c.readers],
+        ) for c in r.columns],
+        logins=r.logins,
+        changes=[AccessChangeOut(column=k, login=n, change="gained") for k, n in r.gained]
+        + [AccessChangeOut(column=k, login=n, change="lost") for k, n in r.lost],
+        previous_at=r.previous_at,
+    )  # fmt: skip
+
+
+@router.get("/sources/{name}/personal-data/report")
+def personal_data_report(
+    name: str, session: DB, me: Viewer, format: Literal["html", "md"] = "html"
+) -> Response:
+    """The personal-data and access report, as a file to hand to a DPO or an auditor."""
+    src = get_source(session, name, me.tenant_id)
+    r = access_report(session, src)
+    if format == "html":
+        body, media = access_to_html(r), "text/html; charset=utf-8"
+    else:
+        body, media = access_to_markdown(r), "text/markdown; charset=utf-8"
+    filename = audit_filename(src.name, format, "access")
+    return Response(body, media_type=media, headers={
+        "Content-Disposition": f'attachment; filename="{filename}"',
+        "Content-Security-Policy": REPORT_CSP,
+    })  # fmt: skip

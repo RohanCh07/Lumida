@@ -199,3 +199,34 @@ def test_markdown_report_keeps_tables_intact() -> None:
     assert "desc | with pipe" not in md  # descriptions stay out of the Markdown table
     row = next(line for line in md.splitlines() if "was removed" in line)
     assert row.count("|") - row.count("\\|") == 5
+
+
+# --- who can read personal data (0.6) --------------------------------------------------------
+
+
+def test_who_can_read_follows_roles_owner_public_and_column_grants() -> None:
+    from lumida.ingestion.base import GrantReading, RoleInfo, TableGrants
+    from lumida.semantic.access import who_can_read
+
+    reading = GrantReading(
+        roles=[
+            RoleInfo("root", can_login=True, superuser=True),
+            RoleInfo("owner", can_login=True, superuser=False),
+            RoleInfo("team", can_login=False, superuser=False, member_of=("readers",)),
+            RoleInfo("readers", can_login=False, superuser=False),
+            RoleInfo("ana", can_login=True, superuser=False, member_of=("team",)),
+            RoleInfo("app", can_login=True, superuser=False),
+            RoleInfo("bob", can_login=True, superuser=False),
+        ],
+        tables=[],
+    )
+    grants = TableGrants("s.t", owner="owner", readers=("readers",),
+                         column_readers={"email": ("app",)})  # fmt: skip
+    how = {r.name: r.via for r in who_can_read(reading, grants, "email")}
+    assert how == {"root": "superuser", "owner": "owner", "ana": "through role readers",
+                   "app": "granted on this column"}  # fmt: skip
+    assert "app" not in {r.name for r in who_can_read(reading, grants, "city")}
+    public = TableGrants("s.t", owner="owner", readers=("PUBLIC",))
+    assert {r.name: r.via for r in who_can_read(reading, public, "x")}["bob"] == (
+        "everyone (PUBLIC)"
+    )
