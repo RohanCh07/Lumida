@@ -179,10 +179,10 @@ def personal_data_columns(session: Session, source: DataSource) -> list[ColumnAc
         .where(Finding.data_source_id == source.id, Finding.check_name == "pii_unexpected",
                Finding.status.in_(ACTIVE_FINDING_STATUSES))
     ).all()  # fmt: skip
-    for evidence, column_key, column, asset_key, schema, table in unexpected:
-        if column_key is not None and evidence.get("kind"):
-            kinds.setdefault(column_key, set()).add(evidence["kind"])
-            where[column_key] = (asset_key, f"{schema}.{table}", column)
+    for evidence, found_key, column, asset_key, schema, table in unexpected:
+        if found_key is not None and evidence.get("kind"):
+            kinds.setdefault(found_key, set()).add(evidence["kind"])
+            where[found_key] = (asset_key, f"{schema}.{table}", column)
     out = []
     for column_key, found in kinds.items():
         asset_key, table, column = where[column_key]
