@@ -1,7 +1,9 @@
 # Releasing Lumida (for the maintainer)
 
 A release publishes two things from one git tag. Customers install either one; neither needs the source code or any server of ours.
-- **Docker image:** `ghcr.io/rohan708/lumida:<version>` (+ `:latest`)
+- **Docker image**, for Intel/AMD and ARM, tagged `<version>`, `<major.minor>` and `latest`:
+  - Docker Hub: `rohanch07/lumida` (what `deploy/docker-compose.yml` pulls)
+  - GitHub's registry: `ghcr.io/rohanch07/lumida` (the same image)
 - **Python package:** `pip install lumida` from PyPI
 
 ## One-time setup
@@ -15,10 +17,20 @@ A release publishes two things from one git tag. Customers install either one; n
    - Workflow name: `release.yml` · Environment name: `pypi`
 4. On GitHub, go to the repo → *Settings → Environments → New environment* and name it `pypi`. Optionally require your approval before each publish.
 
-### 2. The Docker image's visibility
-After the first release: GitHub profile → *Packages → lumida → Package settings → Change visibility → Public*. While it's private, only people you give access to can pull it.
+### 2. Docker Hub
+1. Sign in at https://hub.docker.com (the account whose username the image goes under; the docs and compose file say `rohanch07`. With a different username, change `rohanch07` in `deploy/docker-compose.yml`, `deploy/.env.example`, `deploy/DOCKERHUB.md` and these docs).
+2. *Create a repository*: namespace = your username, name `lumida`, visibility **Public**. (The first release would create it anyway, but private on some plans.)
+3. Make an access token: avatar → *Account settings → Personal access tokens → Generate new token*. Description `github-release-lumida`, expiration as you like, access **Read, Write, Delete** (Read & Write is enough to publish; *Delete* also lets the release update the repository's description page from `deploy/DOCKERHUB.md`). Copy the token; it's shown once.
+4. On GitHub: the repo → *Settings → Secrets and variables → Actions → New repository secret*, twice:
+   - `DOCKERHUB_USERNAME` = your Docker Hub username (e.g. `rohanch07`)
+   - `DOCKERHUB_TOKEN` = the token from step 3
 
-### 3. Licence
+Without these two secrets a release still publishes to ghcr.io and PyPI; the workflow warns that Docker Hub was skipped.
+
+### 3. The GitHub registry image's visibility
+After the first release: GitHub profile → *Packages → lumida → Package settings → Change visibility → Public*. While it's private, only people you give access to can pull it from ghcr.io (Docker Hub isn't affected).
+
+### 4. Licence
 Apache 2.0 (`LICENSE`, and `license = "Apache-2.0"` in `pyproject.toml`). Contributions come under the same licence.
 
 ## Each release
@@ -29,7 +41,7 @@ Apache 2.0 (`LICENSE`, and `license = "Apache-2.0"` in `pyproject.toml`). Contri
    git tag v0.4.1
    git push origin v0.4.1
    ```
-3. Watch *Actions → Release*: it checks the version, then builds, smoke-tests and publishes the image and the package (about 5 minutes).
+3. Watch *Actions → Release*: it checks the version, then builds and smoke-tests the image, publishes it for Intel/AMD and ARM to Docker Hub and ghcr.io (with an SBOM and build provenance), starts the published ARM image once as a check, and publishes the package (about 15 minutes; the ARM build runs under emulation).
 4. Test it like a customer, from an empty folder with no repository (next section).
 
 ## Testing a release like a customer
@@ -43,17 +55,20 @@ lumida serve
 ```
 Then open http://127.0.0.1:8000.
 
-**Docker:** download `deploy/docker-compose.yml` and `deploy/.env.example` into an empty folder, then:
+**Docker:** check both architectures are there, then run it from an empty folder:
 ```bash
-copy .env.example .env               # macOS/Linux: cp .env.example .env
+docker buildx imagetools inspect rohanch07/lumida:0.4.1    # lists linux/amd64 and linux/arm64
+curl -fsSLO https://raw.githubusercontent.com/RohanCh07/Lumida/main/deploy/docker-compose.yml
+curl -fsSL https://raw.githubusercontent.com/RohanCh07/Lumida/main/deploy/.env.example -o .env
+# set POSTGRES_PASSWORD in .env
 docker compose up -d
-docker compose exec -it lumida lumida user add you@example.com --role admin
+docker compose logs lumida | grep "Setup code"
 ```
-Then open http://127.0.0.1:8000.
+Then open http://127.0.0.1:8000 and create the first admin with that code.
 
 **No internet at the customer (air-gapped):**
 ```bash
-docker pull ghcr.io/rohan708/lumida:0.4.1
-docker save ghcr.io/rohan708/lumida:0.4.1 -o lumida-0.4.1.tar
+docker pull rohanch07/lumida:0.4.1
+docker save rohanch07/lumida:0.4.1 -o lumida-0.4.1.tar
 ```
 They copy the file over and run `docker load -i lumida-0.4.1.tar`, then `docker compose up -d`.

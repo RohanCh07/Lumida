@@ -49,9 +49,11 @@ pip install "lumida[all]" && lumida serve     # then open http://127.0.0.1:8000
 | **More** | unusual rows, copies that disagree (app database vs warehouse), personal data in unexpected places |
 
 ## Get started
-**With Docker** (Lumida plus its own Postgres; no source code needed): put [`deploy/docker-compose.yml`](deploy/docker-compose.yml) and [`deploy/.env.example`](deploy/.env.example) in an empty folder, then
+**With Docker** (Lumida plus its own Postgres; no source code needed). The image is [`rohanch07/lumida`](https://hub.docker.com/r/rohanch07/lumida) on Docker Hub, for Intel/AMD and ARM:
 ```bash
-cp .env.example .env      # set POSTGRES_PASSWORD and one URL per database to watch
+curl -fsSLO https://raw.githubusercontent.com/RohanCh07/Lumida/main/deploy/docker-compose.yml
+curl -fsSL https://raw.githubusercontent.com/RohanCh07/Lumida/main/deploy/.env.example -o .env
+# set POSTGRES_PASSWORD and one URL per database to watch in .env
 docker compose up -d
 ```
 **With pip:**

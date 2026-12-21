@@ -23,3 +23,7 @@ generated_docs
 deploy
 !deploy/requirements.lock
 scripts
+dist
+build
+*.tar
+docker-compose.yml
