@@ -8,7 +8,7 @@
 #   open http://127.0.0.1:8000
 #
 # Developers building from source: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
-# Full guide: https://github.com/Rohan708/Lumida/blob/main/docs/setup/install.md
+# Full guide: https://github.com/RohanCh07/Lumida/blob/main/docs/setup/install.md
 
 name: lumida
 

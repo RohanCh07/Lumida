@@ -7,6 +7,12 @@ before you upgrade an install that's already running.
 
 ### Added
 
+- **Lumida drafts a semantic layer.** `lumida semantic draft SOURCE` turns what Lumida already knows into entities (keys and confirmed relationships), dimensions (the time a row happened, short repeating values) and metrics (row counts, sums of amounts, averages of prices), each with the reason it was drafted. Keys, free text and personal data are left out. A person approves, rejects or renames each piece (`lumida semantic list|show|approve|reject|rename`); drafting again never undoes a decision. `lumida semantic export SOURCE --out DIR` writes the approved part as dbt files in dbt's latest YAML spec (dbt 1.12+ / v2): sources, one small model per table with only the columns used, the semantic models and metrics, and a time spine. Design: `docs/design/semantic_layer.md`.
+
+- **The website says plainly what Lumida is and walks through using it.** A new *What it is* section ("Your monitors watch the database. Lumida reads the data.") gives the four things that make it different (on your machines, read-only in place, no tests to write, a person has the last word) and the databases it works with. *Install* is now a six-step walkthrough of what happens after `lumida serve`: the setup code in the terminal, first-run setup in the browser, adding a database by its `.env` name, the first run, reviewing findings and AI-proposed rules, and the morning digest. It moves on by itself while on screen, until you pick a step.
+- **A second typeface and an editorial layout for the website.** Instrument Serif italic (SIL OFL, served by Lumida, also in the web app's `fonts/`) gives a few words in each heading a second voice (*data.*, *every night.*, *hiding.*) and sets the quiet notes and the statement. Headings sit in an editorial grid with a numbered name in the margin and a line of light, the eight checks are numbered, the lab results are lit serif numbers, and the product pictures arrive tilted back in the dark and straighten as they rise into view.
+- **The rest of the website now matches the 3D hero.** In the hero, the beam falls onto the water and sweeps a bright scan line across the sea of values, which brighten, grow and rise as they're read. Before a wrong value lifts, a line of light runs to it across the water. Below the hero, the page is one night: frosted glass panels like the finding cards, each section lit from above as it scrolls in, a sweep of light across each product picture, a short line of light over each heading, and the eight checks read one row at a time. Security is no longer a white section, and the sign-up has the lantern's beam turning behind it.
+- **The website's hero is now 3D.** A modelled lighthouse (banded tower, gallery and railing, Fresnel glass around a glowing lamp, a dark dome) stands on a rock in a sea of data values, drawn in WebGL with three.js, which the site serves itself. Its beam sweeps the night and lights the values it passes. When it finds a wrong one, it slows, the value burns amber and lifts out of its row into a finding card, and the cards gather into the morning report. The headline sits on the left and the scene on the right, and on phones the scene is above the copy. As you scroll, the copy blurs away. It shows one still frame under reduced motion, pauses off screen, and falls back to the flat 2D hero without WebGL2.
 - The website's opening light is redrawn: a lamp under the headline sweeps a beam across a table of values, the values it passes glow and fade, and the beam slows on the one wrong email while a caption says what was found.
 - The web app has a new layout. Pages sit on the night itself, with sections divided by hairlines instead of boxes. The side column is plain text with a small lit lamp on the current page, and the pages for one database are grouped under a database picker. The top bar floats.
 - The overview opens with a written briefing: a greeting, one sentence on how things stand, and what changed since the last run, followed by the four figures in one strip and the problems that need you.
@@ -70,6 +76,7 @@ before you upgrade an install that's already running.
   option; Oracle uses `READ ANY TABLE` (12c and later) instead of `SELECT ANY TABLE`.
 
 ### Fixed
+- **Logging in to the web app no longer fails with an error 500** when Lumida's Postgres reads times back in a zone other than Python's own UTC (for example `Etc/UTC`, the default in the official Postgres image). The login cookie's expiry date is now always written in UTC.
 - `LUMIDA_SLACK_WEBHOOK_URL` was documented but never read; it now works as the older
   name of `LUMIDA_ALERT_WEBHOOK_URL`.
 - The example connection URLs for MySQL, SQL Server and Oracle used the old login name
@@ -82,6 +89,8 @@ before you upgrade an install that's already running.
   `LUMIDA_TRUSTED_PROXIES` behind a proxy). This turns on the host check; if a name you
   use then shows *Lumida doesn't answer to this address*, add it to
   `LUMIDA_ALLOWED_HOSTS`.
+- The metadata store gains one table, `semantic_element` (migration 0008). `lumida serve`
+  applies it on start; with `lumida api` alone, run `lumida migrate` first.
 
 ## 0.4.2 (2026-11-04)
 - Web app redesign: an overview across all databases, a databases table, fleet-wide

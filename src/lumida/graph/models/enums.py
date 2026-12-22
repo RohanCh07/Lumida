@@ -143,3 +143,11 @@ class JobStatus(StrEnum):
 
 
 ACTIVE_JOB_STATUSES = (JobStatus.QUEUED, JobStatus.RUNNING)
+
+
+class SemanticKind(StrEnum):
+    """One piece of a drafted semantic layer (see docs/design/semantic_layer.md)."""
+
+    ENTITY = "entity"  # a key: what the table is about (primary) or links to (foreign)
+    DIMENSION = "dimension"  # something to slice or filter by (time or categorical)
+    METRIC = "metric"  # a number to aggregate (count of rows, sum of a column, ...)

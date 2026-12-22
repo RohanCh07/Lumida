@@ -179,6 +179,20 @@ The engine learns what the data *does*. Only the people who own it know what it'
 
 ---
 
+## 9. A semantic layer, drafted for you
+*Design: [semantic_layer.md](../design/semantic_layer.md)*
+
+BI tools and AI agents need to know what the tables *mean*: what an order is, how it joins to a customer, what you can slice by, how revenue is counted. That file is called a semantic layer, and it's slow to write by hand. The hard parts are exactly what Lumida already knows, so it drafts one (`lumida semantic draft mydb`):
+
+- **Entities** from keys and confirmed relationships: *"an order; it belongs to a customer"*. Relationships still waiting for review aren't used until someone confirms them.
+- **Dimensions** from the column profiles: the date a row happened, and short repeating values like status or channel.
+- **Metrics:** how many rows, and the sum or average of amounts and prices.
+- **Left out:** keys, free text, and personal data (from the personal-data map and from names like `email`).
+
+Every piece comes with the reason it was drafted. You approve, reject or rename each one, and `lumida semantic export mydb --out my-dbt-project` writes the approved part as dbt files (dbt's latest format), ready for `dbt parse`. On the lab, the export passes dbt's and MetricFlow's checks and answers questions like *"orders and revenue by channel per month"*.
+
+---
+
 ## The test lab: how we know it works
 *Design: [test_lab.md](../design/test_lab.md)*
 
@@ -222,6 +236,7 @@ That's how every number in this guide was measured, and it's the benchmark every
 | 4.4 | **Web app**: health of every database, problems with evidence, confirm/reject, approve rules, answer questions, people and audit log, in the browser | ✅ |
 | 4.5 | **Onboarding**: add a database, test the connection, *Run now* and AI buttons, all in the browser (passwords stay on the server) | ✅ |
 | 4.6 | Rules as code (a YAML file in git, checked in CI with `lumida check`), changing and removing databases in the browser, the SQL Server image, image publishing | ✅ built (tests: user's run) |
+| — | **Semantic layer, step 1**: drafted from keys, relationships and profiles; reviewed; exported as dbt files | ✅ built (tests: user's run) |
 | **5** | **Beta with 1–3 real companies** | **next** |
 | 6 | Root cause ("why did this happen?") and suggested fixes | |
 | 7 | Launch: website, pricing, billing | |

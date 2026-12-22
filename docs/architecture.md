@@ -35,6 +35,7 @@ Customer DBs (Postgres, MySQL, MSSQL, Snowflake, …) — read-only
 | `alerting` | One digest per run (Slack or console), quiet baseline, alert-once | 1.6 | No |
 | `context` | Questions the engine asks, what people answer (descriptions, importance, deadlines, closed days), dbt import — see [design](design/context.md) | 2.7 | No |
 | `semantic` | Personal-data map and PII in unexpected places, counted in-database — see [design](design/semantic_pii.md) | 2.6 | No |
+| `semantic_layer` | Drafted semantic layer (entities, dimensions, metrics from keys, confirmed relationships and profiles), human review, dbt export (latest spec) — see [design](design/semantic_layer.md) | after 4.6 | No (AI naming is step 2) |
 | `reconcile` | Source-vs-copy comparison from both sides' scans — see [design](design/stage3_databases.md) | 3 | No |
 | `pipeline` | `lumida run`: scan → discover → rules → rows → semantic → dbhealth → detect → reconcile → health → alert | 1.6 | No |
 | `api` | HTTP API under `/api/v1` (FastAPI): findings, rules, relationships, questions, health. Same functions as the CLI; personal logins and roles (4.3). See [design](design/api.md) | 4.2 | No |
