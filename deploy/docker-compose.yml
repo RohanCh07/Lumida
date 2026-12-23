@@ -3,7 +3,7 @@
 #
 # Needs only this file and .env (no source code):
 #   cp .env.example .env        # then edit it (Windows: copy .env.example .env)
-#   docker compose up -d        # pulls the published image
+#   docker compose up -d        # pulls the published image from Docker Hub (rohanch07/lumida)
 #   docker compose exec -it lumida lumida user add you@company.com --role admin
 #   open http://127.0.0.1:8000
 #
@@ -29,8 +29,10 @@ services:
     restart: unless-stopped
 
   lumida:
-    # A specific version (e.g. 0.4.0) is safer than latest: set LUMIDA_VERSION in .env.
-    image: ${LUMIDA_IMAGE:-ghcr.io/rohan708/lumida}:${LUMIDA_VERSION:-latest}
+    # From Docker Hub, for Intel/AMD and ARM machines. A specific version (e.g. 0.4.2) is
+    # safer than latest: set LUMIDA_VERSION in .env. The same image is on GitHub's registry:
+    # LUMIDA_IMAGE=ghcr.io/rohanch07/lumida
+    image: ${LUMIDA_IMAGE:-docker.io/rohanch07/lumida}:${LUMIDA_VERSION:-latest}
     env_file: .env
     environment:
       # The metadata store above; customer database URLs come from .env by name.

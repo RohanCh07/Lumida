@@ -45,7 +45,7 @@ A company installs Lumida inside its network with one command. After that it run
 
 ## 5. Not yet
 - **SQL Server image variant** (Microsoft ODBC driver + licence acceptance).
-- **Publishing the image** to `ghcr.io/rohan708/lumida`, when a design partner needs it.
+- **Publishing the image** to Docker Hub (`rohanch07/lumida`) and `ghcr.io/rohanch07/lumida`, for amd64 and arm64, by `release.yml` on each `v*` tag.
 - **Cron expressions** (several runs a day, weekdays only); daily times cover v1.
 - **Overlap protection across sources** within one database server (two sources on the same server run one after another anyway).
 - **Web UI** (4.4). The API (4.2) runs in the same container: [`api.md`](api.md).

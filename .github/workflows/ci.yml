@@ -81,6 +81,19 @@ jobs:
         run: |
           docker run --rm lumida:ci version
           docker run --rm --entrypoint python lumida:ci -c "import lumida.web, pathlib; print(sorted(p.name for p in pathlib.Path(lumida.web.__path__[0]).iterdir()))"
+      - name: The ARM build (Apple silicon, Graviton) also works; built, not published
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v3
+      - name: Build for linux/arm64
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/arm64
+          tags: lumida:ci-arm64
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
       - name: The SQL Server variant refuses to build without the licence accepted
         run: |
           if docker build --build-arg MSSQL=yes -t lumida:no-eula . ; then

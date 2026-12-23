@@ -67,7 +67,7 @@ The same "Luminous Void" design as the website:
 |---|---|
 | **SQL Server image** | `docker build --build-arg MSSQL=yes --build-arg ACCEPT_MSSQL_EULA=yes .` adds Microsoft's ODBC Driver 18 from Microsoft's own package source. Without the licence argument, the build stops with the licence link: it's never accepted silently. |
 | **CI** | always builds the standard image, checks the web app ships inside it, and checks the SQL Server option refuses to build without the licence. The full SQL Server image builds only once the repository owner sets the variable `MSSQL_EULA_ACCEPTED=yes`. |
-| **Publishing** | `release.yml` publishes `ghcr.io/<owner>/lumida:<version>` and `:latest` when a tag like `v0.4.0` is pushed. Nothing is published before the first tag. The SQL Server variant isn't published, because of the licence; customers build it. |
+| **Publishing** | `release.yml` publishes `<version>`, `<major.minor>` and `:latest` (amd64 + arm64) to Docker Hub (`rohanch07/lumida`) and `ghcr.io/<owner>/lumida` when a tag like `v0.4.0` is pushed. Nothing is published before the first tag. The SQL Server variant isn't published, because of the licence; customers build it. |
 
 ## 5. Tests
 - **Unit:** the endpoint list.

@@ -1,5 +1,6 @@
 # Lumida: the self-hosted image. Runs `lumida serve` (the nightly scheduler, the API and
-# the web app) by default.
+# the web app) by default. Published for linux/amd64 and linux/arm64 on Docker Hub
+# (rohanch07/lumida) and ghcr.io by .github/workflows/release.yml.
 #
 #   docker build -t lumida:local .
 #   docker build -t lumida:local --build-arg EXTRAS=mysql,oracle,snowflake .   (the default)
@@ -26,6 +27,11 @@ FROM ${PYTHON_IMAGE}
 ARG EXTRAS="mysql,oracle,snowflake"
 ARG MSSQL=no
 ARG ACCEPT_MSSQL_EULA=no
+LABEL org.opencontainers.image.title="Lumida" \
+      org.opencontainers.image.description="Self-hosted data quality: finds what's wrong in your databases, read-only, on your own machines." \
+      org.opencontainers.image.source="https://github.com/RohanCh07/Lumida" \
+      org.opencontainers.image.documentation="https://github.com/RohanCh07/Lumida/blob/main/docs/setup/install.md" \
+      org.opencontainers.image.licenses="Apache-2.0"
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     LUMIDA_LOG_FORMAT=json \
