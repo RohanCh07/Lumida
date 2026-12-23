@@ -7,6 +7,7 @@ import json
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from lumida.changes.timeline import changes_before
 from lumida.detection.dbhealth import check_db_health
 from lumida.detection.recording import change_status
 from lumida.detection.rows import check_row_outliers
@@ -19,6 +20,8 @@ from lumida.graph.models import (
     Severity,
     utcnow,
 )
+from lumida.incidents.cli import format_changes
+from lumida.incidents.grouping import after_review
 from lumida.ingestion.cli import store_session
 from lumida.ingestion.sources import get_source
 
@@ -120,14 +123,9 @@ def run_finding_command(args: argparse.Namespace) -> int:
             print(_explanation(finding))
             return 0
         status = _ACTIONS[args.finding_command]
-        change_status(
-            session,
-            finding,
-            status,
-            actor=args.by or getpass.getuser(),
-            now=utcnow(),
-            note=args.note,
-        )
+        actor, now = args.by or getpass.getuser(), utcnow()
+        change_status(session, finding, status, actor=actor, now=now, note=args.note)
+        after_review(session, finding, now, actor)
         print(f"{status.value}: {finding.title}")
     return 0
 
@@ -202,6 +200,9 @@ def _describe(session: Session, f: Finding) -> str:
         *(f"    {line}" for line in json.dumps(evidence, indent=2, default=str).splitlines()),
         "",
         *([_explanation(f), ""] if "explanation" in f.evidence else []),
+        "  what changed just before:",
+        *(format_changes(changes_before(session, f)) or ["    nothing Lumida saw"]),
+        "",
         "  history:",
     ]
     for e in events:

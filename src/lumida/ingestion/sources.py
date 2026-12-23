@@ -7,16 +7,19 @@ from sqlalchemy import CursorResult, delete, or_, select
 from sqlalchemy.orm import Session
 
 from lumida.graph.models import (
+    AccessSnapshot,
     Asset,
     AssetColumn,
     AssetColumnVersion,
     AssetProfile,
     AssetVersion,
+    ChangeEvent,
     ColumnProfile,
     ContextNote,
     DataSource,
     Finding,
     HealthSnapshot,
+    Incident,
     IngestionRun,
     Job,
     QueryJoin,
@@ -133,6 +136,12 @@ def remove_source(session: Session, source: DataSource) -> dict[str, int]:
             delete(QuestionAnswer).where(QuestionAnswer.data_source_id == source.id),
         ),
         ("finding", delete(Finding).where(Finding.data_source_id == source.id)),
+        ("incident", delete(Incident).where(Incident.data_source_id == source.id)),
+        ("change_event", delete(ChangeEvent).where(ChangeEvent.data_source_id == source.id)),
+        (
+            "access_snapshot",
+            delete(AccessSnapshot).where(AccessSnapshot.data_source_id == source.id),
+        ),
         (
             "health_snapshot",
             delete(HealthSnapshot).where(HealthSnapshot.data_source_id == source.id),

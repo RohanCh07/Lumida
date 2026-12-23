@@ -15,9 +15,9 @@ jobs:
   checks:
     runs-on: ubuntu-latest  # has Docker, so testcontainers integration tests run here
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -36,6 +36,14 @@ jobs:
       - name: Type-check
         run: mypy
 
+      # Pull the test images first, with retries: a pull from Docker Hub sometimes returns
+      # without the image, and the MySQL tests then fail with "No such image".
+      - name: Pull test images
+        run: |
+          for image in postgres:16-alpine mysql:8.0; do
+            for attempt in 1 2 3; do docker pull -q "$image" && break; sleep 10; done
+          done
+
       # GitHub sets CI=true, so integration tests FAIL (not skip) if Docker is missing.
       - name: Tests
         run: pytest
@@ -45,7 +53,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install pip-audit
@@ -66,7 +74,7 @@ jobs:
     # The self-hosted image must always build (Stage 4.1). Published only by release.yml.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build the image
         run: docker build -t lumida:ci .
       - name: Smoke test
@@ -99,7 +107,7 @@ jobs:
     if: vars.MSSQL_EULA_ACCEPTED == 'yes'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build the SQL Server variant
         run: docker build --build-arg MSSQL=yes --build-arg ACCEPT_MSSQL_EULA=yes -t lumida:ci-sqlserver .
       - name: Smoke test

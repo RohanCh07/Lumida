@@ -32,6 +32,7 @@ class WebSecurity:
     allowed_hosts: frozenset[str] | None = None  # None: any host (the default)
     https: bool = False  # served to people over HTTPS, whatever Lumida itself sees
     api_docs: bool = True
+    public_url: str | None = None  # where people open Lumida (single sign-on's return address)
 
     def allows(self, host_header: str | None) -> bool:
         if self.allowed_hosts is None or "*" in self.allowed_hosts:
@@ -84,6 +85,8 @@ def web_security(
         names.add(host_name(bind_host))
     listed = {host_name(n) for n in allowed_hosts.split(",") if n.strip()}
     if not public_url and not listed:
-        return WebSecurity(allowed_hosts=None, https=https, api_docs=api_docs)
+        return WebSecurity(allowed_hosts=None, https=https, api_docs=api_docs,
+                           public_url=public_url)  # fmt: skip
     names.update(listed)
-    return WebSecurity(allowed_hosts=frozenset(names), https=https, api_docs=api_docs)
+    return WebSecurity(allowed_hosts=frozenset(names), https=https, api_docs=api_docs,
+                       public_url=public_url)  # fmt: skip

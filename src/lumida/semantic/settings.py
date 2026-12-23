@@ -16,6 +16,10 @@ class SemanticSettings(BaseModel):
     max_text_columns_per_table: int = Field(60, gt=0)
     severity: Severity = Severity.MEDIUM
     severity_sensitive: Severity = Severity.HIGH  # card numbers, national ids, IBANs
+    # Access (0.6): more logins than this able to read a sensitive column is a finding.
+    wide_access_max_readers: int = Field(5, ge=1)
+    severity_public_access: Severity = Severity.HIGH  # everyone (PUBLIC) can read it
+    severity_wide_access: Severity = Severity.MEDIUM
 
 
 DEFAULT_SEMANTIC_SETTINGS = SemanticSettings()

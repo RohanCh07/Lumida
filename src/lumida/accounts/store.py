@@ -23,7 +23,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from lumida.accounts.passwords import dummy_hash, hash_password, verify_password
-from lumida.graph.models import AuditEvent, AuthToken, Role, TokenKind, User, utcnow
+from lumida.graph.models import AuditEvent, AuthToken, Role, Tenant, TokenKind, User, utcnow
 
 TOKEN_PREFIX = "lmd_"  # noqa: S105 - not a secret: recognisable in logs and secret scanners
 # Writing "last used" on every request would turn every read into a write.
@@ -401,3 +401,36 @@ def audit_events(
         query = query.where(AuditEvent.action.startswith(action))
     query = query.order_by(AuditEvent.at.desc(), AuditEvent.id).limit(limit).offset(offset)
     return list(session.scalars(query))
+
+
+def sso_login(
+    session: Session,
+    email: str,
+    name: str,
+    policy: AuthPolicy,
+    *,
+    new_user_role: str = "none",
+    domain_listed: bool = False,
+) -> tuple[str, AuthToken, User]:
+    """Start a session for someone the sign-in provider vouched for (0.6). Their account
+    must exist, unless ``new_user_role`` allows creating it and their domain was listed
+    explicitly (``LUMIDA_SSO_ALLOWED_DOMAINS``); a new account goes in the only tenant."""
+    now = utcnow()
+    address = normalize_email(email)
+    user = session.scalar(select(User).where(User.email == address).with_for_update())
+    if user is None:
+        tenants = list(session.scalars(select(Tenant.id)).all())
+        if new_user_role == "none" or not domain_listed or len(tenants) != 1:
+            raise LoginFailedError
+        user = create_user(session, tenant_id=tenants[0], email=address, name=name,
+                           role=Role(new_user_role), password=secrets.token_urlsafe(48),
+                           by="single sign-on")  # fmt: skip
+    if user.disabled_at is not None:
+        audit(session, user.tenant_id, address, "auth.login_failed", user,
+              {"reason": "disabled", "via": "sso"})  # fmt: skip
+        raise LoginFailedError
+    user.failed_logins, user.locked_until, user.last_login_at = 0, None, now
+    expires = now + timedelta(hours=policy.session_hours)
+    raw, row = _new_token(session, user, TokenKind.SESSION, expires)
+    audit(session, user.tenant_id, address, "auth.login", user, {"via": "sso"})
+    return raw, row, user

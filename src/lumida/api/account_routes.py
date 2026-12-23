@@ -1,10 +1,17 @@
 """Logging in, personal API keys, people (admins) and the audit log, under ``/api/v1``."""
 
+import secrets
 import uuid
 from typing import Annotated
+from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
+from fastapi.responses import RedirectResponse
+from pydantic import BaseModel, ValidationError
 
+from lumida.accounts.sso import CALLBACK_PATH, SsoConfig, SsoError, sso_config
+from lumida.accounts.sso import finish as sso_finish
+from lumida.accounts.sso import start as sso_start_flow
 from lumida.accounts.store import (
     AccountError,
     AccountNotFoundError,
@@ -21,6 +28,7 @@ from lumida.accounts.store import (
     set_disabled,
     set_password,
     set_role,
+    sso_login,
 )
 from lumida.api.auth import DB, SESSION_COOKIE, Admin, Viewer, set_session_cookie
 from lumida.api.schemas import (
@@ -36,6 +44,7 @@ from lumida.api.schemas import (
     UserChange,
     UserOut,
 )
+from lumida.config import get_settings
 from lumida.graph.models import AuditEvent, AuthToken, Role, User, utcnow
 
 router = APIRouter(prefix="/api/v1")
@@ -58,12 +67,120 @@ def _key_out(k: AuthToken) -> ApiKeyOut:
 
 # --- logging in ----------------------------------------------------------------------------
 
+SSO_COOKIE = "lumida_sso"
+SSO_COOKIE_PATH = "/api/v1/auth/sso"
+SSO_COOKIE_SECONDS = 600
+
+
+def sso_of(request: Request) -> SsoConfig | None:
+    """The single sign-on set up for this server (``app.state.sso`` in tests)."""
+    if hasattr(request.app.state, "sso"):
+        found: SsoConfig | None = request.app.state.sso
+        return found
+    try:
+        return sso_config(get_settings())
+    except ValidationError:
+        return None
+
+
+def _callback_url(request: Request) -> str:
+    base = getattr(request.app.state.web, "public_url", None) or str(request.base_url)
+    return base.rstrip("/") + CALLBACK_PATH
+
+
+class SsoInfo(BaseModel):
+    provider: str
+    label: str
+    only: bool  # the web app offers no password login
+
+
+@router.get("/auth/sso")
+def sso_info(request: Request) -> SsoInfo | None:
+    """What the login page offers (no login needed): the sign-in button, if any."""
+    config = sso_of(request)
+    return (
+        SsoInfo(provider=config.provider, label=config.label, only=config.only) if config else None
+    )
+
+
+@router.get("/auth/sso/start")
+def sso_start(request: Request) -> Response:
+    """Off to the sign-in provider, with a state, nonce and PKCE verifier kept in a short-lived
+    cookie that only the callback reads."""
+    config = sso_of(request)
+    if config is None:
+        raise HTTPException(404, "single sign-on isn't set up on this server")
+    try:
+        started = sso_start_flow(config, _callback_url(request))
+    except SsoError as exc:
+        return RedirectResponse(f"/#/login?sso_error={quote(str(exc))}", status_code=303)
+    response = RedirectResponse(started.url, status_code=303)
+    response.set_cookie(
+        SSO_COOKIE, ".".join((started.state, started.nonce, started.verifier)),
+        max_age=SSO_COOKIE_SECONDS, path=SSO_COOKIE_PATH, httponly=True,
+        samesite="lax",  # must come back with the provider's redirect, a top-level GET
+        secure=request.url.scheme == "https" or getattr(request.app.state.web, "https", False),
+    )  # fmt: skip
+    return response
+
+
+@router.get("/auth/sso/callback")
+def sso_callback(
+    request: Request,
+    session: DB,
+    code: str = "",
+    state: str = "",
+    error: str = "",
+) -> Response:
+    """Back from the provider: check the state, exchange the code, start a session."""
+
+    def fail(message: str) -> Response:
+        out = RedirectResponse(f"/#/login?sso_error={quote(message)}", status_code=303)
+        out.delete_cookie(SSO_COOKIE, path=SSO_COOKIE_PATH)
+        return out
+
+    config = sso_of(request)
+    if config is None:
+        raise HTTPException(404, "single sign-on isn't set up on this server")
+    address = request.client.host if request.client else "unknown"
+    wait = request.app.state.login_limits.check(address, "sso")
+    if wait:
+        return fail(f"too many sign-in attempts; try again in {wait} seconds")
+    if error:
+        return fail("the sign-in was cancelled or refused by the provider")
+    kept = request.cookies.get(SSO_COOKIE, "").split(".")
+    if len(kept) != 3 or not state or not secrets.compare_digest(kept[0], state):
+        request.app.state.login_limits.failed(address, "sso")
+        return fail("the sign-in didn't match this browser; try again")
+    try:
+        who = sso_finish(config, code, kept[2], kept[1], _callback_url(request))
+        token, row, _ = sso_login(
+            session, who.email, who.name, request.app.state.policy,
+            new_user_role=config.new_user_role,
+            domain_listed=who.email.rsplit("@", 1)[1] in config.allowed_domains,
+        )  # fmt: skip
+    except SsoError as exc:
+        request.app.state.login_limits.failed(address, "sso")
+        return fail(str(exc))
+    except LoginFailedError:
+        session.commit()
+        request.app.state.login_limits.failed(address, "sso")
+        return fail(f"{who.email} has no Lumida account here; ask an admin to add you")
+    session.commit()
+    response = RedirectResponse("/#/", status_code=303)
+    response.delete_cookie(SSO_COOKIE, path=SSO_COOKIE_PATH)
+    set_session_cookie(response, request, token, row.expires_at or utcnow())
+    return response
+
 
 @router.post("/auth/login")
 def log_in(body: Login, session: DB, request: Request, response: Response) -> LoginOut:
     """The one endpoint that needs no token. Scripts get the token in the answer; the web
     app asks for it in an HttpOnly cookie (``cookie: true``) that page scripts can't read.
     Failed attempts are limited per client address and per email (429 with ``Retry-After``)."""
+    config = sso_of(request)
+    if config is not None and config.only and body.cookie:
+        raise HTTPException(403, f"this server signs people in with {config.label!r}")
     address = request.client.host if request.client else "unknown"
     wait = request.app.state.login_limits.check(address, body.email)
     if wait:

@@ -28,7 +28,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: version
         name: The tag must match the package version
         run: |
@@ -49,7 +49,7 @@ jobs:
       VERSION: ${{ needs.check.outputs.version }}
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Image names (registries need lower case)
         run: |
@@ -152,7 +152,7 @@ jobs:
       id-token: write  # trusted publishing: GitHub proves who it is to PyPI, no stored secret
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Build the package

@@ -32,6 +32,9 @@ pip install "lumida[all]" && lumida serve     # then open http://127.0.0.1:8000
 - **Evidence, not alarms.** Every problem comes with the numbers, the SQL and the IDs of the rows involved. Confirm or dismiss it, and Lumida remembers.
 - **Alerts where you already look.** Slack, Microsoft Teams, Discord, Google Chat or any webhook, one default or one per database, with a *Send a test alert* button.
 - **AI that proposes, people who approve.** Bring any OpenAI-compatible service, a local model (Ollama, LM Studio, vLLM) or Gemini, with your own key. It suggests business rules and explains problems; nothing takes effect without a reviewer. Or leave AI off.
+- **Incidents, not a pile of alerts.** Related problems (the same table, or tables linked to it) become one incident with an owner, and a GitHub or Jira issue in one click if you want one.
+- **What changed just before.** Each problem shows the schema changes, row-count jumps, failed scans and recorded deploys that came right before it.
+- **A health audit you can hand over.** `lumida audit shop` writes a one-page report (health, problems, hidden links, personal data, recent changes) to share or print to PDF.
 - **Data checks in CI.** Keep approved rules in git and fail the build when data breaks them.
 - **A semantic layer, drafted.** Lumida turns the keys, joins and column profiles it found into entities, dimensions and metrics. You approve each one, and it writes them as dbt files.
 
@@ -67,6 +70,54 @@ Open **http://127.0.0.1:8000**. The first time, the browser walks you through se
 - Read-only logins for each database: [`docs/setup/databases.md`](docs/setup/databases.md)
 - How it works, in plain words: [`docs/guide/how_it_works.md`](docs/guide/how_it_works.md)
 
+## Audit, incidents and changes
+```bash
+lumida audit shop                          # lumida-audit-shop-DATE.html: open it, or print to PDF
+lumida incidents shop                      # related problems, grouped after each run
+lumida incident assign 3 dana@example.com  # or in the web app: Incidents, then the incident
+lumida incident ticket 3                   # a GitHub or Jira issue (LUMIDA_TICKETS)
+lumida change add shop "deployed billing 2.3" --kind deploy   # or POST it from CI
+```
+Design: [`docs/design/incidents_changes_audit.md`](docs/design/incidents_changes_audit.md).
+
+## Map and column history
+```bash
+lumida map shop --out shop-map.mmd           # every table and link, as a Mermaid diagram
+lumida column shop shop.addresses postal_code   # empty rate, distinct values, mean per run
+```
+In the web app: *Relationships* → *Map*, then a table → *Columns and history*.
+
+## Personal data and who can read it
+```bash
+lumida audit shop --pii        # where personal data lives, which logins can read it and how
+```
+In the web app: *Personal data*, then *Access report*. Postgres first.
+
+## Asking in plain English
+```bash
+lumida question shop "what's wrong with orders?"   # from what Lumida knows; never reads data
+```
+With AI on it answers in sentences and cites its sources; without AI it searches.
+
+## Checking a migration before cut-over
+```bash
+lumida reconcile add cutover --left old-db --right new-db
+lumida migration check cutover --ignore etl_loaded_at   # every row, by key; exit 1 if any differ
+lumida migration report cutover                          # an HTML page for the cut-over decision
+```
+
+## Signing in with Google or your company's SSO
+```bash
+# .env: a Google Cloud OAuth client (web application), redirect URI
+#   <LUMIDA_PUBLIC_URL>/api/v1/auth/sso/callback
+LUMIDA_SSO_PROVIDER=google            # or oidc + LUMIDA_SSO_ISSUER (Okta, Entra ID, Keycloak)
+LUMIDA_SSO_CLIENT_ID=...
+LUMIDA_SSO_CLIENT_SECRET=...
+LUMIDA_SSO_ALLOWED_DOMAINS=acme.com   # add gmail.com for personal Gmail accounts
+LUMIDA_SSO_NEW_USER_ROLE=viewer       # optional: first sign-in creates the account
+```
+Without `LUMIDA_SSO_NEW_USER_ROLE`, only people who already have a Lumida account can sign in this way.
+
 ## In CI
 ```bash
 lumida rules export shop -o lumida-rules.yaml
@@ -84,7 +135,7 @@ Design: [`docs/design/semantic_layer.md`](docs/design/semantic_layer.md).
 ## Security
 - **Read-only by design:** a read-only login, read-only transactions, statement and lock timeouts on every query. The counting happens inside your database; only counts, statistics and row IDs come back.
 - **Connection URLs stay in your `.env`**, written readable by its owner only. Lumida stores only the setting's name.
-- **Logins:** scrypt-hashed passwords, lockout and rate limits, an HttpOnly SameSite=Strict session cookie with a CSRF header, API keys that expire, roles (viewer, reviewer, admin) and an audit log.
+- **Logins:** scrypt-hashed passwords, lockout and rate limits, an HttpOnly SameSite=Strict session cookie with a CSRF header, API keys that expire, roles (viewer, reviewer, admin), an audit log, and optional sign-in with Google or any OpenID Connect provider (PKCE, verified email only).
 - **Web app:** strict Content Security Policy; behind your HTTPS proxy (`LUMIDA_PUBLIC_URL`), a Secure cookie, HSTS and answers only to known host names.
 - **Supply chain:** the image installs pinned, audited dependencies on a digest-pinned base image; CI runs `pip-audit` every week.
 - **Offline mode:** `LUMIDA_OFFLINE=true` blocks every outside connection.

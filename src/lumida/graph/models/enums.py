@@ -103,6 +103,11 @@ class FindingStatus(StrEnum):
     RESOLVED = "resolved"
 
 
+class IncidentStatus(StrEnum):
+    OPEN = "open"
+    RESOLVED = "resolved"
+
+
 class HealthScope(StrEnum):
     ASSET = "asset"
     SCHEMA = "schema"
@@ -133,6 +138,8 @@ class JobKind(StrEnum):
     TEST_CONNECTION = "test_connection"  # can we log in, and what can we see?
     PROPOSE_RULES = "propose_rules"  # AI
     EXPLAIN = "explain"  # AI
+    MIGRATION_CHECK = "migration_check"  # every row of a pair, by key (0.6)
+    QUESTION = "question"  # a plain-English question, answered by AI (0.6)
 
 
 class JobStatus(StrEnum):
