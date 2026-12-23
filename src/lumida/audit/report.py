@@ -42,6 +42,7 @@ from lumida.graph.models import (
     RuleStatus,
     Severity,
 )
+from lumida.plain import plain_words
 from lumida.rules.store import rules_of
 
 TOP_PROBLEMS = 30
@@ -74,6 +75,7 @@ class Problem:
     table: str | None
     first_seen: datetime
     status: str
+    means: str = ""  # what this kind of problem is, in plain words
 
 
 @dataclass(frozen=True)
@@ -165,12 +167,12 @@ class AuditReport:
                 f"Lumida found {self.found_links_total} "
                 f"link{'s' if self.found_links_total != 1 else ''} between tables that the "
                 f"database doesn't declare (it declares {self.declared_links}). "
-                "Undeclared links are where orphaned rows and broken joins hide."
+                "Nothing stops those from breaking, so that's where lost records hide."
             )
         if self.no_primary_key_total:
             have = "tables have" if self.no_primary_key_total != 1 else "table has"
             out.append(f"{self.no_primary_key_total} {have} "
-                       "no primary key, so duplicate rows can't be prevented.")  # fmt: skip
+                       "no unique ID (primary key), so a record can be saved twice.")  # fmt: skip
         if self.personal_data_unexpected:
             out.append(f"Personal data turned up in {self.personal_data_unexpected} "
                        f"column{'s' if self.personal_data_unexpected != 1 else ''} whose name "
@@ -289,6 +291,7 @@ def _problems(session: Session, source: DataSource, report: AuditReport) -> None
             table=f"{schema}.{name}" if name else None,
             first_seen=f.first_detected_at,
             status=f.status.value,
+            means=words.means if (words := plain_words(f.check_name)) else "",
         )
         for f, schema, name in ordered[:TOP_PROBLEMS]
     ]

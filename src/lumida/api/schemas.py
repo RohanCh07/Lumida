@@ -130,8 +130,14 @@ class ChangesOut(BaseModel):
     more: int  # found beyond the ones listed
 
 
+class PlainOut(BaseModel):
+    means: str  # what this kind of problem is, in plain words
+    do: str  # a sensible first step
+
+
 class FindingDetail(FindingOut):
     description: str
+    plain: PlainOut | None = None  # the same for every problem of this kind (no AI)
     evidence: dict[str, Any]
     explanation: dict[str, Any] | None  # the AI's plain-language explanation, if any
     resolved_at: datetime | None

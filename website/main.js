@@ -87,8 +87,8 @@
     if (!action) return;
     shot.classList.add("is-done");
     shotAsk.textContent = action.dataset.act === "confirm"
-      ? "Confirmed. It stays open until it's fixed, and the digest won't repeat it."
-      : "Marked as normal. Lumida won't raise it again.";
+      ? "Thanks. It stays on your list until it's fixed, and you won't get the same message twice."
+      : "Got it, this is normal here. Lumida won't mention it again.";
   });
 
   // Scroll-driven pieces share one frame loop -----------------------------------------------
@@ -143,13 +143,13 @@
     });
   }
 
-  // "It asks you, briefly." ------------------------------------------------------------------
+  // "It asks you a few short questions." ------------------------------------------------------------------
   const ask = document.getElementById("ask");
   const result = ask.querySelector(".ask__result");
   const outcomes = {
-    yes: "Rule added: postal_code is always filled. Checked from tonight.",
-    no: "Noted: an empty postal code is fine here. Nothing will alert on it.",
-    skip: "Skipped. Lumida will ask again in 30 days.",
+    yes: "Got it. From tonight, Lumida tells you if a postal code is missing.",
+    no: "Got it. Blank postal codes are fine, so you won't get a message about them.",
+    skip: "No problem. Lumida will ask again in 30 days.",
   };
   ask.addEventListener("click", (event) => {
     const button = event.target.closest("[data-answer]");

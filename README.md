@@ -13,9 +13,13 @@
 
 # Lumida
 
-**Light on your data.** Point Lumida at your databases, read-only. It finds the relationships nobody documented, learns what normal looks like for every table and column, and tells you every morning what's wrong, what it breaks and why, with the evidence.
+**Light on your data.** Lumida is a nightly check-up for the information your business runs on. It looks through your databases, learns what's normal, and tells you every morning what looks wrong, in plain words and with the numbers to prove it.
 
-It runs entirely on your own machines: no account, no sign-up, no telemetry. Your data, and even your table names, never leave your network.
+- **It only looks.** Lumida reads your databases and never changes them.
+- **It's private.** It runs on your own computers, and nothing is sent to us. There's no account to create.
+- **You decide.** Lumida shows what it found, and you say what's a real problem.
+
+New to databases? Start with [Lumida in plain words](docs/guide/in_plain_words.md). It takes five minutes and needs no technical knowledge.
 
 Works with **PostgreSQL, MySQL / MariaDB, SQL Server, Oracle and Snowflake**. Open source under Apache 2.0.
 
@@ -28,8 +32,8 @@ pip install "lumida[all]" && lumida serve     # then open http://127.0.0.1:8000
 <sub>Screenshots come from Lumida's built-in test lab (a simulated shop database with planted problems), not customer data.</sub>
 
 ## Why teams use it
-- **No rules to write first.** Lumida reads the schema, discovers the joins your application actually uses, and learns each table's normal shape and rhythm. Useful findings arrive after the first night.
-- **Evidence, not alarms.** Every problem comes with the numbers, the SQL and the IDs of the rows involved. Confirm or dismiss it, and Lumida remembers.
+- **No rules to write first.** Lumida works out how your tables connect and learns what a normal day looks like for each one. Useful findings arrive after the first night.
+- **Evidence, not alarms.** Every problem says what it means and what to do first, with the numbers and the IDs of the rows involved. Confirm or dismiss it, and Lumida remembers.
 - **Alerts where you already look.** Slack, Microsoft Teams, Discord, Google Chat or any webhook, one default or one per database, with a *Send a test alert* button.
 - **AI that proposes, people who approve.** Bring any OpenAI-compatible service, a local model (Ollama, LM Studio, vLLM) or Gemini, with your own key. It suggests business rules and explains problems; nothing takes effect without a reviewer. Or leave AI off.
 - **Incidents, not a pile of alerts.** Related problems (the same table, or tables linked to it) become one incident with an owner, and a GitHub or Jira issue in one click if you want one.
@@ -44,11 +48,11 @@ pip install "lumida[all]" && lumida serve     # then open http://127.0.0.1:8000
 ## What it finds
 | Kind | Examples |
 |---|---|
-| **Structure** | missing keys, dropped columns, changed types, unindexed links |
-| **Relationships** | links nobody declared, orphan rows, duplicates |
-| **Values** | sudden empties, out-of-range numbers, "USA" next to "US", near-duplicate emails |
+| **Database changes** | missing keys, dropped columns, changed types, unindexed links |
+| **Broken links** | orders whose customer doesn't exist, duplicates, links nobody wrote down |
+| **Strange values** | sudden blanks, out-of-range numbers, "USA" next to "US", near-duplicate emails |
 | **Business rules** | "shipped after ordered", "total = sum of lines" |
-| **Loads** | volume drops, tables that stopped updating, missed deadlines (it knows weekdays and closed days) |
+| **Missing updates** | far fewer new rows than usual, tables that stopped updating, missed deadlines (it knows weekdays and closed days) |
 | **More** | unusual rows, copies that disagree (app database vs warehouse), personal data in unexpected places |
 
 ## Get started
@@ -64,11 +68,12 @@ docker compose up -d
 pip install "lumida[all]"   # Postgres built in; [all] adds MySQL, Oracle and Snowflake
 lumida serve
 ```
-Open **http://127.0.0.1:8000**. The first time, the browser walks you through setup with the one-time code printed in the terminal: where Lumida keeps what it learns, your admin account, then *Databases → Add a database* (a script for the read-only login, a connection test, *Run now*).
+Open **http://127.0.0.1:8000**. The first time, the browser walks you through setup with the one-time code printed in the terminal: where Lumida keeps what it learns, your admin account, then *Databases → Add a database* (a script for the read-only login, a connection test, *Check now*).
 
 - Full install guide, upgrades and reverse proxies: [`docs/setup/install.md`](docs/setup/install.md)
 - Read-only logins for each database: [`docs/setup/databases.md`](docs/setup/databases.md)
-- How it works, in plain words: [`docs/guide/how_it_works.md`](docs/guide/how_it_works.md)
+- For everyone, no technical knowledge needed: [`docs/guide/in_plain_words.md`](docs/guide/in_plain_words.md)
+- How the engine works, step by step: [`docs/guide/how_it_works.md`](docs/guide/how_it_works.md)
 
 ## Audit, incidents and changes
 ```bash
@@ -85,7 +90,7 @@ Design: [`docs/design/incidents_changes_audit.md`](docs/design/incidents_changes
 lumida map shop --out shop-map.mmd           # every table and link, as a Mermaid diagram
 lumida column shop shop.addresses postal_code   # empty rate, distinct values, mean per run
 ```
-In the web app: *Relationships* → *Map*, then a table → *Columns and history*.
+In the web app: *Connections* → *Map*, then a table → *Fields and history*.
 
 ## Personal data and who can read it
 ```bash

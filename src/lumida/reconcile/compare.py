@@ -124,7 +124,7 @@ def _columns(
         checked.append(("null_rate", lc.name))
         if abs(lr - rr) > s.null_rate_tolerance and lc.null_count != rc.null_count:
             found.append(Difference("null_rate", lc.name, lr, rr,
-                                    f"NULLs {lr:.2%} vs {rr:.2%} ({where})"))  # fmt: skip
+                                    f"empty values {lr:.2%} vs {rr:.2%} ({where})"))  # fmt: skip
 
     if (
         lc.distinct_count is not None

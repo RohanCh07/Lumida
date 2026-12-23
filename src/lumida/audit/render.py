@@ -196,7 +196,7 @@ def to_html(r: AuditReport) -> str:
             "average their tables, weighted by how critical people marked them.</p>"
         )
         if r.schema_health:
-            out.append(_rows(["Schema", "Health", ""], [
+            out.append(_rows(["Part (schema)", "Health", ""], [
                 [f"<code>{e(name)}</code>", f"{score:.0f}",
                  f"<div class='bar'><i style='width:{max(score, 2):.0f}%'></i></div>"]
                 for name, score in r.schema_health.items()
@@ -228,7 +228,9 @@ def to_html(r: AuditReport) -> str:
                 f"<span class='muted small'>· {e(p.category)}"
                 f"{where} · first seen {e(_day(p.first_seen))}"
                 + (" · confirmed by a person" if p.status == "confirmed" else "")
-                + f"</span><div><b>{e(p.title)}</b></div><p>{e(p.description)}</p></div>"
+                + f"</span><div><b>{e(p.title)}</b></div>"
+                + (f"<div>{e(p.means)}</div>" if p.means else "")
+                + f"<p>{e(p.description)}</p></div>"
             )
         if minor:
             kinds = ", ".join(f"{n} {e(check)}" for check, n in r.minor_by_check.items())
@@ -237,11 +239,12 @@ def to_html(r: AuditReport) -> str:
 
     # Relationships and structure
     out.append("<h2>Links between tables</h2>")
-    out.append(f"<p>The database declares {r.declared_links} foreign key"
-               f"{'s' if r.declared_links != 1 else ''}. Lumida found {r.found_links_total} more "
-               "from names, matching values and the queries the application runs.</p>")  # fmt: skip
+    out.append(f"<p>The database itself lists {r.declared_links} link"
+               f"{'s' if r.declared_links != 1 else ''} between tables. Lumida found "
+               f"{r.found_links_total} more from names, matching values "
+               "and the queries the application runs.</p>")  # fmt: skip
     if r.found_links:
-        out.append(_rows(["Child", "Parent", "Confidence", "Status"], [
+        out.append(_rows(["This field", "Points to", "How sure", "Status"], [
             [f"<code>{e(link.child)}</code>", f"<code>{e(link.parent)}</code>",
              f"{link.confidence:.0%}" if link.confidence is not None else "-",
              "confirmed" if link.status == "confirmed" else "to review"]

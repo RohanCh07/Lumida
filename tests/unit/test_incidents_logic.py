@@ -178,7 +178,7 @@ def test_takeaways_lead_with_what_matters() -> None:
     assert takeaways[0] == "Overall health is 72 out of 100 (-8.5 since the run before)."
     assert "2 problems rated high or critical" in takeaways[1]
     assert "1 link between tables" in takeaways[2]
-    assert "1 table has no primary key" in " ".join(takeaways)
+    assert "1 table has no unique ID (primary key)" in " ".join(takeaways)
     assert AuditReport("x", "postgres", T0).takeaways == [
         "No problems found in the data Lumida has measured so far."
     ]

@@ -1,5 +1,7 @@
 # How Lumida works: the whole engine in plain language
 
+*New to databases? Read [Lumida in plain words](in_plain_words.md) first. This guide goes further: it follows every step of the engine, with real numbers.*
+
 *Written for understanding, not for coding. Every number comes from real runs on the ShopCo test lab. For the "why" and the sales story see [`../product/vision_and_roadmap.md`](../product/vision_and_roadmap.md) and [`../product/sales_and_logic.md`](../product/sales_and_logic.md); for exact rules see the design docs linked in each section.*
 
 ---
@@ -96,8 +98,8 @@ tonight:                                  8.0%
 | Kind | ShopCo examples |
 |---|---|
 | **Structure** | *"Column shop.products.weight_grams was removed"* · *"Type of shop.orders.channel changed: varchar(20) → varchar(50)"* · *"legacy.INV_LINE lost its primary key"* · tables with no PK · relationship columns without an index |
-| **Values** | *"NULLs in shop.addresses.postal_code jumped from 0.0% to 8.0%"* · *"negative values appeared in order_items.quantity (minimum −3; never below 1)"* · *"'USA' (86 rows), 'United States' (68 rows) look like variants of 'US'"* · *"32 emails differ from another only by letter case"* (duplicate customers) |
-| **Time** | *"shop.orders gained 15 rows; usually about 41"* (a half-loaded day) · *"reporting.daily_sales stopped updating"* (the nightly job didn't run) |
+| **Values** | *"Empty values in shop.addresses.postal_code jumped from 0.0% to 8.0%"* · *"negative values appeared in order_items.quantity (minimum −3; never below 1)"* · *"'USA' (86 rows), 'United States' (68 rows) look like variants of 'US'"* · *"32 emails differ from another only by letter case"* (duplicate customers) |
+| **Time** | *"shop.orders got 15 new rows; usually about 41"* (a half-loaded day) · *"reporting.daily_sales got nothing new"* (the nightly job didn't run) |
 
 **Result on ShopCo:**
 - all **11** planted problems that Stage 1 can catch were caught, with **1** false alarm (since fixed)

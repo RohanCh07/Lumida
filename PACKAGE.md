@@ -1,6 +1,6 @@
 # Lumida: light on your data
 
-Point Lumida at your databases, read-only. It finds the relationships nobody documented, learns what normal looks like for every table and column, and tells you every morning what's wrong, what it breaks and why, with the evidence.
+Lumida is a nightly check-up for the information your business runs on. It looks through your databases, learns what's normal, and tells you every morning what looks wrong, in plain words and with the numbers to prove it. It only reads, and never changes anything.
 
 **It runs entirely on your own machines.** There's no account, no sign-up and no telemetry. Your data, and even your table names, never reach Lumida's makers.
 
@@ -18,7 +18,7 @@ lumida serve
 Open **http://127.0.0.1:8000**. The first time, the browser walks you through setup, using the one-time code printed in the terminal:
 1. **Where Lumida keeps what it learns:** "Start one for me" (a private Postgres via Docker) or a Postgres you already have.
 2. **Your admin account.**
-3. **Databases → Add a database:** a script for the read-only login, a connection test, then *Run now*.
+3. **Databases → Add a database:** a script for the read-only login, a connection test, then *Check now*.
 
 Connection URLs stay in `.env` on your machine, under a name you choose:
 ```

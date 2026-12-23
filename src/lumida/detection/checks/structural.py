@@ -51,7 +51,7 @@ def column_removed(ctx: DetectionContext) -> CheckOutput:
                 description=(
                     f"{ref}.{column.name} existed until the scan at "
                     f"{column.deleted_at.isoformat()} and is gone now. Anything reading it "
-                    "(reports, ETL, application code) will fail or get NULLs."
+                    "(reports, ETL, application code) will fail or get empty values."
                 ),
                 evidence={"removed_at": column.deleted_at.isoformat(), "table": ref},
                 asset_key=asset.asset_key,
@@ -109,7 +109,7 @@ def nullability_changed(ctx: DetectionContext) -> CheckOutput:
                 fingerprint=fingerprint(NULLABILITY_CHANGED, new.id),
                 category=FindingCategory.STRUCTURAL,
                 severity=ctx.settings.severity_nullability_changed,
-                title=f"{ref} {now_allows} NULLs",
+                title=f"{ref} {now_allows} empty values",
                 description=f"The NOT NULL rule on {ref} changed at {new.valid_from.isoformat()}.",
                 evidence={"nullable_before": old.is_nullable, "nullable_after": new.is_nullable},
                 asset_key=asset.asset_key,
@@ -198,7 +198,7 @@ def unindexed_foreign_key(ctx: DetectionContext) -> CheckOutput:
                 fingerprint=fp,
                 category=FindingCategory.STRUCTURAL,
                 severity=ctx.settings.severity_unindexed_foreign_key,
-                title=f"{ref} references another table but has no index",
+                title=f"{ref} links to another table but has no index",
                 description=(
                     f"{ref} is a {rel.kind.value} relationship column without an index: "
                     "joins through it and deletes on the parent table scan the whole table."

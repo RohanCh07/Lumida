@@ -53,7 +53,7 @@ People work with Lumida in a browser instead of a terminal. They see how healthy
 
 ## 4b. The redesign with charts (2026-11-04)
 Rebuilt from the user's Stitch screens (Overview, Database detail, Problems, Problem detail, Add a database), in the same plain HTML/CSS/JS and under the same strict policy.
-- **Layout:** a left sidebar (database switcher; Overview, Databases, Problems, Rules, Relationships, Questions, Runs; People, Audit log, My account) and a top bar (breadcrumb, search, Run now, account menu). On phones the sidebar folds into a Menu button.
+- **Layout:** a left sidebar (database switcher; Overview, Databases, Problems, Rules, Connections, Questions, History; What the words mean, People, Audit log, My account) and a top bar (breadcrumb, search, Run now, account menu). On phones the sidebar folds into a Menu button.
 - **Charts** (`web/charts.js`): small SVG drawn with `createElementNS`, no library, nothing loaded from elsewhere; hover hints are `<title>` elements. Lines, stacked columns, stacked areas, sparklines, a score ring, and the map of a table's links.
 - **New endpoint** `GET /sources/{name}/history` feeds them (health and open problems per run, row counts per table); `GET /sources` gained counts by kind and the number of tables.
 
@@ -62,7 +62,7 @@ Rebuilt from the user's Stitch screens (Overview, Database detail, Problems, Pro
 | `#/` | **Overview**: overall health (with its trend), open problems (by severity, change since the last run), awaiting review (proposed rules and links), runs today; health by database; health over time (one line per database); open problems by kind per database; worst tables; latest problems |
 | `#/databases` (`/add`) | every database as a table (kind, health, tables, open problems, schedule, last run); **Add a database** opens a side drawer (kind as a segmented control, connection by .env name, read-only login script, Test connection, run right after) |
 | `#/problems` | **all databases**: counts by severity (click to filter), open problems over time (stacked by severity), status tabs, filters (database, severity, kind, text), paged table, **bulk confirm/reject** |
-| `#/s/<name>` | header (kind, connection name, last run, health ring, Run now, Propose rules); tabs **Overview** (health per run, open problems per run, row counts of the 9 biggest tables with sparklines, freshness, health by schema), Problems, Rules, Relationships, Questions, Runs, Settings |
+| `#/s/<name>` | header (kind, connection name, last run, health ring, Check now, Suggest rules); tabs **Overview** (health per run, open problems per run, row counts of the 9 biggest tables with sparklines, freshness, health by schema), Problems, Rules, Relationships, Questions, Runs, Settings |
 | `#/f/<id>` | the review bar on top; evidence as numbers, SQL (with Copy) and row IDs; **what it touches** (the table's links: tables it points to on the left, tables that point to it on the right); AI explanation marked as AI with its confidence; history as a timeline |
 
 - **Row-count sparklines:** the shaded envelope is where each run was expected to land, from the table's usual change per run (mean ± 3 standard deviations, at least 1%: `BAND_SIGMAS`, `BAND_MIN_SHARE` in `charts.js`), so steady growth isn't flagged. It's a picture only; Lumida's volume checks decide what becomes a problem.

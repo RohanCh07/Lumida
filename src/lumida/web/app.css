@@ -528,3 +528,12 @@ body.bare { background: radial-gradient(60% 50% at 50% -5%, rgba(245, 158, 11, 0
 .or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.78rem; }
 .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
 .login .btn--wide img { margin-right: 4px; }
+
+/* Plain words: what a problem means, and the page that explains the words. */
+.plain { border: 1px solid var(--champagne-line); border-radius: 18px; background: var(--champagne-soft); padding: 22px 24px; gap: 10px; }
+.plain p { margin: 0; font-size: 1.08rem; line-height: 1.6; color: var(--text); max-width: 62em; }
+.words { margin: 0; }
+.words div { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 6px 24px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.words dt { color: var(--white); font-weight: 500; }
+.words dd { margin: 0; color: var(--muted); line-height: 1.6; max-width: 44em; }
+@media (max-width: 700px) { .words div { grid-template-columns: 1fr; } }

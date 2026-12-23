@@ -48,7 +48,8 @@ def null_rate_spike(ctx: DetectionContext) -> CheckOutput:
                 severity=Severity.HIGH
                 if increase >= s.null_rate_high_increase
                 else s.severity_value_anomaly,
-                title=f"NULLs in {ref} jumped from {baseline:.1%} to {current.null_rate:.1%}",
+                title=f"Empty values in {ref} jumped from {baseline:.1%} "
+                f"to {current.null_rate:.1%}",
                 description=(
                     f"{ref} is normally {baseline:.1%} NULL (median of the last {len(past)} "
                     f"scans) and is now {current.null_rate:.1%}: {current.null_count:,} of "

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "lumida"
 dynamic = ["version"]
-description = "Points read-only at your databases, learns what normal looks like, and tells you what's wrong, with evidence. Runs entirely on your own machines."
+description = "A nightly check-up for your databases: learns what's normal and tells you what looks wrong, in plain words. Only reads, and runs entirely on your own machines."
 readme = "PACKAGE.md"  # the page on PyPI; README.md is for developers of Lumida
 requires-python = ">=3.12"
 license = "Apache-2.0"

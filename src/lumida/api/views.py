@@ -20,6 +20,7 @@ from lumida.api.schemas import (
     IncidentDetail,
     IncidentEvent,
     IncidentOut,
+    PlainOut,
     RelationshipOut,
     RowCountPoint,
     RuleOut,
@@ -48,6 +49,7 @@ from lumida.graph.models import (
 )
 from lumida.incidents.grouping import incident_findings
 from lumida.ingestion.sources import scan_settings
+from lumida.plain import plain_words
 
 
 class NotFoundError(LookupError):
@@ -258,9 +260,11 @@ def finding_detail(session: Session, f: Finding) -> FindingDetail:
     events = session.scalars(
         select(FindingEvent).where(FindingEvent.finding_id == f.id).order_by(FindingEvent.at)
     )
+    words = plain_words(f.check_name)
     return FindingDetail(
         **finding_out(session, f, source.name).model_dump(),
         description=f.description,
+        plain=PlainOut(means=words.means, do=words.do) if words else None,
         evidence={k: v for k, v in f.evidence.items() if k != "explanation"},
         explanation=f.evidence.get("explanation"),
         resolved_at=f.resolved_at,

@@ -177,9 +177,9 @@ const meter = (score) => h("span", { class: "meter" },
 
 const KIND_NAMES = { postgres: "PostgreSQL", mysql: "MySQL", sqlserver: "SQL Server", oracle: "Oracle", snowflake: "Snowflake" };
 const CATEGORY = {
-  structural: "Structural", relational: "Relationships", column_value: "Values", business_rule: "Business rules",
-  time_series: "Loads & freshness", row_outlier: "Unusual rows", cross_system: "Copies disagree",
-  semantic: "Personal data", db_health: "DB health",
+  structural: "Database changes", relational: "Broken links", column_value: "Strange values", business_rule: "Broken rules",
+  time_series: "Missing updates", row_outlier: "Unusual records", cross_system: "Copies that don't match",
+  semantic: "Personal data", db_health: "Speed and upkeep",
 };
 const CAT_COLOR = {
   structural: "#e4e4e7", relational: "#f87171", column_value: "#f5d0a9", business_rule: "#fb923c",
@@ -212,14 +212,15 @@ const icon = (name, size = 16) => s("svg", { viewBox: "0 0 24 24", width: size, 
 
 // --- jobs ("run now", connection tests, AI work) ---------------------------------------
 
-const JOB_WORDS = { question: "Answering", migration_check: "Migration check", run: "Run", test_connection: "Connection test", propose_rules: "Rule proposals", explain: "Explanations" };
+const JOB_WORDS = { question: "Answering", migration_check: "Comparing", run: "Check", test_connection: "Connection test", propose_rules: "Rule suggestions", explain: "Explanation" };
+const STATE_WORDS = { queued: "waiting to start", running: "in progress", succeeded: "done" };
 const ACTIVE = new Set(["queued", "running"]);
 
 // Follow a job until it's done, showing its state in `line`; stops if the page changes.
 async function watchJob(job, line, done) {
   const render = (j) => line.replaceChildren(h("span", { class: `pipe pipe--${j.status}` },
     h("i"), JOB_WORDS[j.kind] || j.kind, ": ",
-    j.status === "queued" ? "waiting to start" : j.status === "running" ? "in progress" : j.status),
+    STATE_WORDS[j.status] || j.status),
   j.status === "failed" && j.error ? h("span", { class: "bad small" }, ` ${j.error}`) : "");
   render(job);
   while (ACTIVE.has(job.status)) {
@@ -286,18 +287,18 @@ function frame(section, crumbs = [], actions = []) {
     ["#/databases", "Databases", "databases", "database"],
     ["#/problems", "Problems", "problems", "problems"],
     ["#/incidents", "Incidents", "incidents", "incidents"],
-    ["#/migrations", "Migrations", "migrations", "migrate"],
+    ["#/migrations", "Moving databases", "migrations", "migrate"],
   ].map(link));
   document.getElementById("nav-db").hidden = !db;
   document.getElementById("nav-db").replaceChildren(...[
     [db ? `#/s/${enc(db)}` : "#/databases", "Summary", "source", "overview"],
     [scoped("rules"), "Rules", "rules", "rules"],
-    [scoped("relationships"), "Relationships", "relationships", "links"],
+    [scoped("relationships"), "Connections", "relationships", "links"],
     [scoped("personal"), "Personal data", "personal", "lock"],
     [scoped("questions"), "Questions", "questions", "questions"],
-    [scoped("runs"), "Runs", "runs", "runs"],
+    [scoped("runs"), "History", "runs", "runs"],
   ].map(link));
-  const work = [["#/me", "My account", "me", "account"]];
+  const work = [["#/help", "What the words mean", "help", "questions"], ["#/me", "My account", "me", "account"]];
   if (can("admin")) work.unshift(["#/people", "People", "people", "people"], ["#/audit", "Audit log", "audit", "audit"]);
   document.getElementById("nav-work").replaceChildren(...work.map(link));
   document.getElementById("ver").textContent = about?.version ? `v${about.version}` : "";
@@ -451,7 +452,7 @@ async function overviewPage() {
   const healthTile = h("a", { class: "kpi kpi--glow", href: "#/databases" },
     h("div", { class: "kpi__top" }, h("span", { class: "kicker" }, "Health")),
     h("div", { class: "kpi__value" }, overall === null ? "—" : Math.round(overall), h("small", {}, "/100")),
-    h("p", { class: "kpi__note" }, overall === null ? "After the first run" : overall >= 85 ? "Healthy" : overall >= 60 ? "Needs attention" : "Unhealthy"),
+    h("p", { class: "kpi__note" }, overall === null ? "After the first check" : overall >= 85 ? "Healthy" : overall >= 60 ? "Needs attention" : "Unhealthy"),
     fleet.length > 1 ? sparkline(fleet, { width: 240, height: 40, band: false }).svg : null);
   const sevBar = h("div", { class: "sevbar" }, SEVERITIES.filter((sev) => bySev[sev]).map((sev) =>
     h("span", { style: `flex:${bySev[sev]};background:${SEV_COLOR[sev]}`, title: `${bySev[sev]} ${sev}` })));
@@ -463,12 +464,12 @@ async function overviewPage() {
     h("div", { class: "kpi__legend" }, SEVERITIES.filter((sev) => bySev[sev]).map((sev) => h("span", {}, `${bySev[sev]} ${sev}`))));
   const reviewTarget = sources.find((x) => details.find((d) => d.src === x && (d.rules || d.links)));
   const reviewTile = h("a", { class: "kpi", href: reviewTarget ? `#/s/${enc(reviewTarget.name)}/${details.find((d) => d.src === reviewTarget).rules ? "rules" : "relationships"}` : "#/problems" },
-    h("div", { class: "kpi__top" }, h("span", { class: "kicker" }, "Awaiting review")),
+    h("div", { class: "kpi__top" }, h("span", { class: "kicker" }, "Waiting for you")),
     h("div", { class: "kpi__value" }, proposedRules + proposedLinks),
-    h("p", { class: "kpi__note" }, `${plural(proposedRules, "rule")} and ${plural(proposedLinks, "link")} proposed`),
+    h("p", { class: "kpi__note" }, `${plural(proposedRules, "suggested rule")} and ${plural(proposedLinks, "connection")} to approve`),
     h("span", { class: "kpi__cta" }, proposedRules + proposedLinks ? "Review them" : "Nothing waiting"));
   const runsTile = h("a", { class: "kpi", href: failed[0] ? `#/s/${enc(failed[0].name)}/runs` : "#/databases" },
-    h("div", { class: "kpi__top" }, h("span", { class: "kicker" }, "Ran today")),
+    h("div", { class: "kpi__top" }, h("span", { class: "kicker" }, "Checked today")),
     h("div", { class: "kpi__value" }, ranToday.filter((x) => x.last_run.status === "succeeded").length, h("small", {}, `/${sources.length}`)),
     h("p", { class: "kpi__note" }, "Databases checked without errors"),
     failed.length ? h("p", { class: "kpi__warn" }, `${failed.map((x) => x.name).join(", ")} failed`) : null);
@@ -476,7 +477,7 @@ async function overviewPage() {
   // charts
   const healthBars = h("div", { class: "hbars" }, sources.map((x) => h("a", { class: "hbars__row", href: `#/s/${enc(x.name)}` },
     h("div", { class: "hbars__label" }, h("strong", {}, x.name), h("span", { class: "mono muted" }, KIND_NAMES[x.kind] || x.kind),
-      h("span", { class: "hbars__meta mono" }, x.disabled ? "paused" : x.last_run ? `${time(x.last_run.started_at)}${x.last_run.status === "failed" ? " (failed)" : ""}` : "not run",
+      h("span", { class: "hbars__meta mono" }, x.disabled ? "paused" : x.last_run ? `${time(x.last_run.started_at)}${x.last_run.status === "failed" ? " (failed)" : ""}` : "not checked yet",
         h("b", { style: `color:${x.health_score === null ? "#71717a" : scoreColor(x.health_score)}` }, x.health_score === null ? "—" : ` ${Math.round(x.health_score)}/100`))),
     meter(x.health_score ?? 0))));
   const bandLegend = h("div", { class: "legend" },
@@ -516,13 +517,13 @@ async function overviewPage() {
   const title = !open ? (sources.length === 1 ? "Your database looks right." : `All ${sources.length} databases look right.`)
     : urgent ? `${plural(urgent, "problem")} ${urgent === 1 ? "needs" : "need"} you today.`
       : `${plural(open, "small problem")} to look at when you have time.`;
-  const changed = delta > 0 ? `${delta} more open than after the last run.` : delta < 0 ? `${-delta} fewer open than after the last run.`
-    : open ? "No change since the last run." : "";
-  const ran = failed.length ? `${failed.map((x) => x.name).join(" and ")} failed to run.`
-    : ranToday.length === sources.length ? (sources.length === 1 ? "It ran today." : `All ${sources.length} ran today.`)
-      : !ranToday.length ? (sources.length === 1 ? `The last run was ${sources[0].last_run ? `on ${date(sources[0].last_run.started_at)}` : "never"}.` : `None of the ${sources.length} ran today.`)
-        : `${ranToday.length} of ${sources.length} ran today.`;
-  const waiting = proposedRules + proposedLinks ? `${plural(proposedRules + proposedLinks, "proposal")} ${proposedRules + proposedLinks === 1 ? "waits" : "wait"} for review.` : "";
+  const changed = delta > 0 ? `That's ${delta} more open than the time before.` : delta < 0 ? `That's ${-delta} fewer open than the time before.`
+    : open ? "No change since the time before." : "";
+  const ran = failed.length ? `${failed.map((x) => x.name).join(" and ")} couldn't be checked.`
+    : ranToday.length === sources.length ? (sources.length === 1 ? "It was checked today." : `All ${sources.length} were checked today.`)
+      : !ranToday.length ? (sources.length === 1 ? `The last check was ${sources[0].last_run ? `on ${date(sources[0].last_run.started_at)}` : "never"}.` : `None of the ${sources.length} were checked today.`)
+        : `${ranToday.length} of ${sources.length} were checked today.`;
+  const waiting = proposedRules + proposedLinks ? `${plural(proposedRules + proposedLinks, "suggestion")} ${proposedRules + proposedLinks === 1 ? "waits" : "wait"} for your answer.` : "";
   const brief = h("section", { class: "brief" },
     h("p", { class: "brief__hello" }, first ? `${hello}, ${first}.` : `${hello}.`),
     h("h1", { class: "brief__title" }, title),
@@ -534,13 +535,13 @@ async function overviewPage() {
     brief,
     h("div", { class: "kpis" }, healthTile, problemsTile, reviewTile, runsTile),
     panel("What needs you", open ? `The most severe of ${plural(open, "open problem")}` : null,
-      feed.length ? h("div", { class: "feed" }, feed) : h("div", { class: "empty" }, "Nothing needs you. Every check passed on the last run."),
+      feed.length ? h("div", { class: "feed" }, feed) : h("div", { class: "empty" }, "Nothing needs you. Everything looked right on the last check."),
       feed.length && open > feed.length ? h("a", { class: "panel__more", href: "#/problems" }, `See all ${open}`) : null),
     h("div", { class: "grid2" },
-      panel("Health by database", "Out of 100, from the last run", healthBars, bandLegend),
-      panel("Health over time", "Each run in the last 30 days", seriesLegend, lineChart(series, { label: "health over time", yMin: scoreFloor(series.flatMap((x) => x.points.map((p) => p.y))) }))),
+      panel("Health by database", "Out of 100, from the last check", healthBars, bandLegend),
+      panel("Health over time", "Each check in the last 30 days", seriesLegend, lineChart(series, { label: "health over time", yMin: scoreFloor(series.flatMap((x) => x.points.map((p) => p.y))) }))),
     panel("Open problems by kind", `${plural(open, "open problem")} across ${plural(sources.length, "database")}`, taxonomy),
-    panel("Worst tables", "Lowest health first",
+    panel("Tables that need the most care", "Lowest health first",
       table(["Database", "Table", "Score", "Problems", "Top problem"], worstRows, "Every table is at 100.")));
 }
 
@@ -548,7 +549,7 @@ function welcome() {
   return h("div", { class: "welcome" },
     h("div", { class: "kicker" }, "Welcome"),
     h("h1", {}, "Point Lumida at your first database"),
-    h("p", { class: "head__lead" }, "It reads read-only, learns what normal looks like on the first run, and from the next run on tells you what's wrong, with evidence."),
+    h("p", { class: "head__lead" }, "Lumida only reads your data and never changes it. The first check learns what's normal. From the next one on, it tells you what looks wrong."),
     can("admin") ? h("a", { class: "btn btn--primary", href: "#/databases/add" }, "+ Add a database")
       : h("p", { class: "muted" }, "Ask an admin to add a database."));
 }
@@ -560,7 +561,7 @@ function problemRow(f) {
     h("div", { class: "feed__text" }, h("strong", {}, f.title),
       h("span", { class: "feed__where" }, f.table ? h("code", {}, [f.table, f.column].filter(Boolean).join(".")) : null,
         h("span", {}, `In ${f.source}`), h("span", {}, `Seen ${ago(f.last_detected_at)}`))),
-    h("span", { class: "feed__go" }, "Investigate"));
+    h("span", { class: "feed__go" }, "Open"));
 }
 
 // --- databases ---------------------------------------------------------------------------
@@ -577,12 +578,12 @@ async function databasesPage(adding) {
       h("a", { href: `#/s/${enc(x.name)}`, class: "dbname" }, h("strong", {}, x.name), trend,
         h("span", { class: "mono muted small" }, x.connection_ref || "")),
       h("span", { class: "chip" }, KIND_NAMES[x.kind] || x.kind),
-      x.health_score === null ? h("span", { class: "muted small" }, "after the first run")
+      x.health_score === null ? h("span", { class: "muted small" }, "after the first check")
         : h("span", { class: "score-cell" }, h("b", { style: `color:${scoreColor(x.health_score)}` }, Math.round(x.health_score)), meter(x.health_score)),
       h("span", { class: "mono" }, x.tables),
       sum(x.open_findings) ? h("a", { href: `#/problems?db=${enc(x.name)}` }, sum(x.open_findings)) : h("span", { class: "muted" }, "0"),
       h("span", { class: "mono small" }, x.run_at ? `daily ${x.run_at} ${x.timezone}` : "not scheduled"),
-      x.last_run ? h("span", { class: `pipe pipe--${x.last_run.status}` }, h("i"), `${ago(x.last_run.started_at)}`) : h("span", { class: "muted small" }, "not run yet"),
+      x.last_run ? h("span", { class: `pipe pipe--${x.last_run.status}` }, h("i"), `${ago(x.last_run.started_at)}`) : h("span", { class: "muted small" }, "not checked yet"),
     ];
   });
   const content = [
@@ -590,12 +591,12 @@ async function databasesPage(adding) {
       lead: `${plural(sources.length, "database")} and ${plural(total, "table")} watched. Nothing leaves this network.`,
       actions: can("admin") ? [h("a", { class: "btn btn--primary", href: "#/databases/add" }, "+ Add a database")] : [] }),
     h("div", { class: "row pills" }, badge(`${active} scheduled`, "badge--soft"), paused ? badge(`${paused} paused`, "badge--soft") : null),
-    panel(null, null, table(["Database", "Kind", "Health", "Tables", "Open", "Schedule", "Last run"], rows,
+    panel(null, null, table(["Database", "Kind", "Health", "Tables", "Open", "Schedule", "Last check"], rows,
       can("admin") ? "No databases yet. Add the first one." : "No databases yet. Ask an admin to add one.")),
     h("div", { class: "grid3 promises" },
-      promise("lock", "Read-only", "A read-only login, read-only transactions and timeouts on every query. Lumida never writes to your databases."),
-      promise("runs", "Learns normal", "Each night it measures every table inside the database and compares it with what it learned before."),
-      promise("database", "Nothing leaves", "Connection URLs stay in this server's .env. Only counts, statistics and row IDs are kept, here.")),
+      promise("lock", "Read-only", "Lumida can only read your databases. It never changes or deletes anything."),
+      promise("runs", "Learns normal", "Every night it compares your data with what it has seen before, and tells you what's different."),
+      promise("database", "Nothing leaves", "Passwords stay in a file on this server. Lumida keeps only counts, averages and record numbers.")),
   ];
   if (!adding) return show(...content);
   show(...content, await addDrawer());
@@ -664,7 +665,7 @@ async function addDrawer() {
         name: name.value, kind, connection_ref: connection.value,
         run_at: runAt.value || null, timezone: zone.value || "UTC", ...scope() } });
       if (runNow.checked) await startJob(added.name, "run");
-      toast(`${added.name} added${runNow.checked ? "; the first run has started" : ""}`);
+      toast(`${added.name} added${runNow.checked ? "; the first check has started" : ""}`);
       remember(added.name);
       location.hash = `#/s/${enc(added.name)}`;
     } catch (err) {
@@ -676,13 +677,13 @@ async function addDrawer() {
     field("src-conn", "Connection (a name from this server's .env)", connection),
     h("div", { class: "note" }, icon("lock", 14), h("span", {}, "Lumida never shows or stores the connection URL here. It stays in .env on this machine; you pick it by name.",
       connections.length ? "" : " No database URLs found in .env yet: add a line like SHOP_DB_URL=postgresql+psycopg://… and restart Lumida.")),
-    h("div", { class: "row2" }, field("src-include", "Only these schemas", include, "comma-separated"),
-      field("src-exclude", "Leave out these schemas", exclude, "e.g. aide_lab")),
-    h("div", { class: "row2" }, field("src-run-at", "Run every night at", runAt, "Empty = no schedule"), field("src-zone", "Time zone", zone), zones),
-    h("details", { class: "box" }, h("summary", {}, "Create a read-only login (SQL to run on the database)"),
+    h("div", { class: "row2" }, field("src-include", "Only these parts (schemas)", include, "comma-separated"),
+      field("src-exclude", "Leave out these parts (schemas)", exclude, "e.g. aide_lab")),
+    h("div", { class: "row2" }, field("src-run-at", "Check every night at", runAt, "Empty = no schedule"), field("src-zone", "Time zone", zone), zones),
+    h("details", { class: "box" }, h("summary", {}, "Create a login that can only read (instructions for your database team)"),
       h("p", { class: "muted small" }, "Fill in the <placeholders>. It grants reading only."), script, copy),
     h("div", { class: "row" }, test), testLine,
-    h("label", { class: "check" }, runNow, h("span", {}, "Run it right after adding (the first run learns what's normal; it doesn't alert)")),
+    h("label", { class: "check" }, runNow, h("span", {}, "Check it right after adding (the first check learns what's normal and sends no messages)")),
     error,
     h("div", { class: "drawer__foot" }, h("button", { class: "btn", type: "button", onclick: close }, "Cancel"),
       h("button", { class: "btn btn--primary", type: "submit" }, "Add database")));
@@ -703,8 +704,8 @@ async function addDrawer() {
 
 // --- one database --------------------------------------------------------------------------
 
-const TABS = [["", "Overview"], ["problems", "Problems"], ["rules", "Rules"], ["relationships", "Relationships"],
-  ["personal", "Personal data"], ["questions", "Questions"], ["runs", "Runs"]];
+const TABS = [["", "Overview"], ["problems", "Problems"], ["rules", "Rules"], ["relationships", "Connections"],
+  ["personal", "Personal data"], ["questions", "Questions"], ["runs", "History"]];
 
 async function sourcePage(name, tab, query) {
   await loadSources();
@@ -712,7 +713,7 @@ async function sourcePage(name, tab, query) {
   remember(source.name);
   const section = ["rules", "relationships", "questions", "runs", "personal"].includes(tab) ? tab : "source";
   const status = h("span", { class: "small" });
-  const runControls = can("reviewer") ? jobButton(source.name, "run", "Run now", { line: status, iconName: "play" }) : [];
+  const runControls = can("reviewer") ? jobButton(source.name, "run", "Check now", { line: status, iconName: "play" }) : [];
   frame(section, [["Databases", "#/databases"], [source.name, `#/s/${enc(source.name)}`],
     ...(tab ? [[TABS.find(([k]) => k === tab)?.[1] || "Settings"]] : [])], runControls.slice(0, 1));
 
@@ -735,27 +736,27 @@ async function sourcePage(name, tab, query) {
   const [latest] = await api(`/sources/${enc(source.name)}/jobs`, { params: { limit: 1 } });
   if (latest && ACTIVE.has(latest.status)) watchJob(latest, status, () => route());
   const run = source.last_run;
-  const propose = about.ai_enabled && can("reviewer") ? jobButton(source.name, "propose_rules", "Propose rules (AI)")[0] : null;
+  const propose = about.ai_enabled && can("reviewer") ? jobButton(source.name, "propose_rules", "Suggest rules (AI)")[0] : null;
   const head = h("section", { class: "dbhead" },
     h("div", { class: "dbhead__main" },
       h("h1", {}, source.name),
       h("div", { class: "row" }, h("span", { class: "chip" }, icon("database", 12), KIND_NAMES[source.kind] || source.kind),
         source.connection_ref ? h("span", { class: "chip mono" }, source.connection_ref) : null,
         source.disabled ? badge("paused", "badge--soft") : null,
-        !source.baseline_done ? badge("learning: first run", "badge--soft") : null),
+        !source.baseline_done ? badge("still learning", "badge--soft") : null),
       h("ul", { class: "facts" },
-        h("li", {}, run ? `Last run ${when(run.started_at)}, ${run.status}` : "Not run yet"),
+        h("li", {}, run ? `Last checked ${when(run.started_at)}${run.status === "succeeded" ? "" : `, ${STATE_WORDS[run.status] || run.status}`}` : "Not checked yet"),
         run?.finished_at ? h("li", {}, `Took ${duration(run.started_at, run.finished_at)}`) : null,
         h("li", {}, `${plural(source.tables, "table")} watched`),
-        h("li", {}, source.run_at ? `Runs daily at ${source.run_at} (${source.timezone})` : "No nightly schedule"))),
+        h("li", {}, source.run_at ? `Checked daily at ${source.run_at} (${source.timezone})` : "No nightly schedule"))),
     h("div", { class: "dbhead__score" }, ring(source.health_score, { size: 76 }),
       h("div", {}, h("div", { class: "kicker" }, "Health"),
-        h("div", { class: "muted small" }, source.health_score === null ? "after the first run"
+        h("div", { class: "muted small" }, source.health_score === null ? "after the first check"
           : source.health_score >= 85 ? "healthy" : source.health_score >= 60 ? "needs attention" : "unhealthy"))),
     h("div", { class: "dbhead__actions" }, h("div", { class: "row" }, ...runControls.slice(0, 1), propose,
       h("a", { class: "btn", href: `${API}/sources/${enc(source.name)}/audit`, download: "",
         title: "A report of this database's health to share: open it in a browser, or print it to PDF" },
-      icon("download", 14), "Audit report")), status));
+      icon("download", 14), "Health report")), status));
   show(head, tabs, body);
 }
 
@@ -772,16 +773,16 @@ async function sourceOverview(source) {
   ]);
   const points = history.health.map((p) => ({ at: new Date(p.at), y: p.score }));
   const scores = points.map((p) => p.y);
-  const healthPanel = panel("Health score", `Each run, last ${history.days} days`,
+  const healthPanel = panel("Health score", `Each check, last ${history.days} days`,
     scores.length ? h("div", { class: "statline" },
       h("b", {}, scores.at(-1).toFixed(1), h("small", {}, " / 100")),
       h("span", { class: "mono muted small" }, `low ${Math.min(...scores).toFixed(1)} · high ${Math.max(...scores).toFixed(1)}`)) : null,
     lineChart([{ name: source.name, color: "#f5d0a9", points }], { area: true, yMin: scoreFloor(scores), label: "health score over time" }));
   const runs = history.health.map((p) => ({ label: new Date(p.at).toLocaleDateString(), short: new Date(p.at).getDate(), parts: p.open_findings }));
   const last = history.health.at(-1)?.open_findings || {};
-  const problemsPanel = panel("Open problems at each run", `${plural(runs.length, "run")}`,
+  const problemsPanel = panel("Open problems at each check", `${plural(runs.length, "check")}`,
     h("div", { class: "legend" }, SEVERITIES.filter((sev) => last[sev]).map((sev) => h("span", {}, h("i", { style: `background:${SEV_COLOR[sev]}` }), `${last[sev]} ${sev}`))),
-    stackedBars(runs.slice(-30), [...SEVERITIES].reverse(), SEV_COLOR, { label: "open problems per run" }));
+    stackedBars(runs.slice(-30), [...SEVERITIES].reverse(), SEV_COLOR, { label: "open problems per check" }));
 
   const tiles = history.tables.slice(0, 9).map((t) => {
     const values = t.points.map((p) => p.rows);
@@ -794,23 +795,23 @@ async function sourceOverview(source) {
           : change ? h("span", { class: "mono muted small" }, `${change > 0 ? "+" : ""}${compact(change)}`) : null),
       h("div", { class: "tile__value mono" }, t.rows === null ? "—" : t.rows.toLocaleString()),
       spark.svg,
-      h("div", { class: "tile__foot mono" }, spark.change === null ? "learning (needs 4 runs)"
-        : `usually ${spark.change >= 0 ? "+" : ""}${compact(spark.change)} per run`,
-      h("span", {}, plural(values.length, "run"))));
+      h("div", { class: "tile__foot mono" }, spark.change === null ? "learning (needs 4 checks)"
+        : `usually ${spark.change >= 0 ? "+" : ""}${compact(spark.change)} per check`,
+      h("span", {}, plural(values.length, "check"))));
   });
   const fresh = history.tables.filter((t) => t.last_modified_at)
     .sort((a, b) => new Date(a.last_modified_at) - new Date(b.last_modified_at)).slice(0, 8);
   const oldest = fresh.length ? Math.max(...fresh.map((t) => Date.now() - new Date(t.last_modified_at))) : 1;
-  const freshPanel = panel("Freshness", "When each table's data last changed (oldest first)",
+  const freshPanel = panel("Last updated", "When each table's data last changed (oldest first)",
     fresh.length ? h("div", { class: "fresh" }, fresh.map((t) => {
       const age = Date.now() - new Date(t.last_modified_at);
       const tone = age > 2 * 86400000 ? "#f87171" : age > 86400000 ? "#fb923c" : "#f5d0a9";
       return h("div", { class: "fresh__row" }, h("div", { class: "row between" }, h("code", {}, t.table),
         h("span", { class: "mono small", style: `color:${tone}` }, ago(t.last_modified_at))),
       h("span", { class: "meter meter--thin" }, h("span", { style: `width:${Math.max(4, (age / oldest) * 100)}%;background:${tone}` })));
-    })) : h("div", { class: "empty" }, "This database doesn't report when tables change. Answer the deadline questions to track loads."));
+    })) : h("div", { class: "empty" }, "This database doesn't report when tables change. Answer the questions about deadlines and Lumida will warn you when data is late."));
   const schemas = health ? Object.entries(health.schemas) : [];
-  const schemaPanel = panel("Health by schema", health ? `From the run at ${when(health.computed_at)}` : "After the first run",
+  const schemaPanel = panel("Health by part of the database", health ? `From the check on ${when(health.computed_at)}` : "After the first check",
     schemas.length ? h("div", { class: "schemas" }, schemas.map(([name, sc]) => h("a", { class: "schema", href: `#/s/${enc(source.name)}/problems?q=${enc(`${name}.`)}` },
       h("div", { class: "row between" }, h("strong", {}, name), h("span", { class: "mono", style: `color:${scoreColor(sc.score)}` }, `${Math.round(sc.score)}`)),
       meter(sc.score),
@@ -819,9 +820,9 @@ async function sourceOverview(source) {
       : h("div", { class: "empty" }, "No score yet."));
   return h("div", { class: "stack-lg" }, askBox(source),
     h("div", { class: "grid2" }, healthPanel, problemsPanel),
-    h("section", {}, h("div", { class: "section-head" }, h("div", {}, h("div", { class: "kicker" }, "Row counts"),
-      h("h2", {}, "The biggest tables")), h("p", { class: "muted small" }, "Shaded: where each run was expected to land, from the table's usual change per run. Orange: the latest change was unusual.")),
-    tiles.length ? h("div", { class: "tiles" }, tiles) : h("div", { class: "panel empty" }, "No measurements yet: they come with the first run.")),
+    h("section", {}, h("div", { class: "section-head" }, h("div", {}, h("div", { class: "kicker" }, "How much data"),
+      h("h2", {}, "The biggest tables")), h("p", { class: "muted small" }, "How many records each table has. The shaded area is what Lumida expected. Orange means the latest change was unusual.")),
+    tiles.length ? h("div", { class: "tiles" }, tiles) : h("div", { class: "panel empty" }, "No measurements yet: they come with the first check.")),
     h("div", { class: "grid2" }, freshPanel, schemaPanel));
 }
 
@@ -837,7 +838,7 @@ async function problemsPage(query) {
   const body = await problemsView(only, query, "#/problems");
   const open = sum(Object.fromEntries(only.map((x) => [x.name, sum(x.open_findings)])));
   show(heading("Problems", { kicker: `${plural(open, "open problem")} in ${plural(only.length, "database")}`,
-    lead: "Everything Lumida found, most severe first. Confirm what's real; reject what isn't, and Lumida remembers." }), body);
+    lead: "Everything Lumida found, most serious first. Tell it what's a real problem and what isn't, and it remembers." }), body);
 }
 
 async function problemsView(list, query, base) {
@@ -866,7 +867,7 @@ async function problemsView(list, query, base) {
       h("span", { class: "row between" }, h("span", { class: "kicker", style: `color:${SEV_COLOR[sev]}` }, sev), h("i", { style: `background:${SEV_COLOR[sev]}` })),
       h("b", {}, String(bySev[sev]).padStart(2, "0")))));
   const summary = h("div", { class: "grid-summary" },
-    h("section", { class: "panel" }, h("div", { class: "kicker" }, "By severity"),
+    h("section", { class: "panel" }, h("div", { class: "kicker" }, "How serious"),
       h("div", { class: "bignum" }, items.length, h("span", {}, ` ${STATUS_TABS.find(([k]) => k === status)?.[1].toLowerCase() || status}`),
         newest ? badge(`${newest} new in 24 h`, "badge--hot") : null), sevTiles),
     list.length > 1 ? h("section", { class: "panel" }, h("div", { class: "kicker" }, "By database"),
@@ -874,7 +875,7 @@ async function problemsView(list, query, base) {
         h("span", { class: "muted mono small" }, ` ${KIND_NAMES[x.kind] || x.kind}`)), h("span", { class: "mono small" }, plural(sum(x.open_findings), "problem")))))) : null);
 
   const over = problemsOverTime(histories);
-  const chart = panel("Open problems over time", "Summed across databases, at each night's run",
+  const chart = panel("Open problems over time", "All databases together, at each night's check",
     h("div", { class: "legend" }, ["critical", "high", "medium", "low"].map((sev) => h("span", {}, h("i", { style: `background:${SEV_COLOR[sev]}` }), sev))),
     stackedArea(over, ["low", "medium", "high", "critical"], SEV_COLOR, { label: "open problems over time" }));
 
@@ -885,7 +886,7 @@ async function problemsView(list, query, base) {
   const filters = h("div", { class: "filters" }, tabs,
     h("div", { class: "row" },
       list.length > 1 || db ? select("database", [["", "All databases"], ...sources.map((x) => [x.name, x.name])], db, (e) => go({ db: e.target.value })) : null,
-      select("severity", [["", "All severities"], ...SEVERITIES.map((sev) => [sev, sev])], severity, (e) => go({ severity: e.target.value })),
+      select("severity", [["", "How serious: all"], ...SEVERITIES.map((sev) => [sev, sentence(sev)])], severity, (e) => go({ severity: e.target.value })),
       select("category", [["", "All kinds"], ...Object.entries(CATEGORY)], category, (e) => go({ category: e.target.value }))),
     h("div", { class: "searchbox" }, icon("search", 14), search));
 
@@ -927,7 +928,7 @@ async function problemsView(list, query, base) {
       h("button", { class: "btn btn--small", type: "button", disabled: page + 1 >= pages, onclick: () => go({ page: page + 1 }) }, "Next")));
   return h("div", { class: "stack-lg" }, summary, chart,
     h("section", { class: "panel panel--flush" }, filters, bulk,
-      table([reviewer ? "" : null, "Severity", "Problem", "Kind", "Where", "First seen", "Last seen", "Status"].filter((c) => c !== null),
+      table([reviewer ? "" : null, "How serious", "Problem", "Kind", "Where", "First seen", "Last seen", "Status"].filter((c) => c !== null),
         rows.map((r) => (reviewer ? r : r.slice(1))), "No problems match."), pager));
 }
 
@@ -935,11 +936,17 @@ async function problemsView(list, query, base) {
 
 const REVIEWED = { confirm: "Confirmed", reject: "Rejected", resolve: "Marked resolved", reopen: "Reopened" };
 const FINDING_ACTIONS = {
-  open: [["confirm", "Confirm: it's real"], ["reject", "Reject: not a problem"], ["resolve", "Mark resolved"]],
-  confirmed: [["resolve", "Mark resolved"], ["reject", "Reject: not a problem"]],
+  open: [["confirm", "Yes, it's a real problem"], ["reject", "No, this is normal"], ["resolve", "It's fixed"]],
+  confirmed: [["resolve", "It's fixed"], ["reject", "No, this is normal"]],
   rejected: [["reopen", "Reopen"]],
   resolved: [["reopen", "Reopen"]],
 };
+
+// Everyday names for the numbers people see most often; others show their own name.
+const EVIDENCE_WORDS = { null_rows: "Rows left empty", baseline_null_rate: "Usually empty", current_null_rate: "Empty now",
+  robust_z: "How unusual", threshold_z: "Reported from", min_increase: "Smallest jump reported", history_scans: "Checks compared",
+  rows_added: "New rows", usual_rows_added: "Usual new rows", current_min: "Smallest now", current_max: "Largest now",
+  historical_min: "Smallest before", historical_max: "Largest before" };
 
 // A number from the evidence, as a person would write it: shares and confidences as percentages.
 function evidenceNumber(key, value) {
@@ -968,7 +975,7 @@ async function findingPage(id) {
   await loadSources();
   const f = await api(`/findings/${enc(id)}`);
   remember(f.source);
-  frame("problems", [["Problems", "#/problems"], [f.source, `#/s/${enc(f.source)}`], f.table ? [f.table] : null, [f.check_name]].filter(Boolean));
+  frame("problems", [["Problems", "#/problems"], [f.source, `#/s/${enc(f.source)}`], [f.table || "Problem"]].filter(Boolean));
   const note = h("input", { id: "note", placeholder: "Why? (kept in the history and the audit log)", maxlength: 2000, "aria-label": "Review note" });
   const actions = (FINDING_ACTIONS[f.status] || []).map(([action, label], i) => {
     const button = h("button", { type: "button", class: `btn${i === 0 ? " btn--primary" : ""}`, onclick: () => act(button,
@@ -977,16 +984,20 @@ async function findingPage(id) {
   });
   const review = can("reviewer")
     ? h("section", { class: "panel review" },
-      h("div", { class: "review__top" }, h("div", {}, h("h2", {}, "Your review"),
-        h("p", { class: "muted small" }, f.reviewed_by ? `Last reviewed by ${f.reviewed_by} · ${when(f.reviewed_at)}` : "Your decision teaches Lumida what's real here, and is recorded in the audit log.")),
+      h("div", { class: "review__top" }, h("div", {}, h("h2", {}, "Is this a real problem?"),
+        h("p", { class: "muted small" }, f.reviewed_by ? `Last reviewed by ${f.reviewed_by} · ${when(f.reviewed_at)}` : "Lumida learns from your answer. If this is normal here, it won't be reported again.")),
       h("div", { class: "row" }, actions)), h("div", { class: "searchbox" }, note))
     : h("section", { class: "panel muted small" }, "Reviewing needs the reviewer role.");
 
+  // The same words for every problem of this kind (lumida/plain.py), so nobody needs the details.
+  const plain = f.plain ? h("section", { class: "panel plain" }, h("h2", {}, "What this means"), h("p", {}, f.plain.means),
+    h("p", {}, h("strong", {}, "What to do: "), f.plain.do)) : null;
+
   const ev = evidenceParts(f.evidence);
-  const evidence = panel("Evidence", "Measured inside your database; only numbers and row IDs leave it",
+  const evidence = panel("The details", "The exact numbers behind this, for the person who fixes it",
     h("p", {}, f.description),
     ev.numbers.length ? h("div", { class: "numbers" }, ev.numbers.map(([k, v]) => h("div", { class: "number" },
-      h("span", { class: "kicker" }, sentence(k)), h("b", { class: "mono" }, evidenceNumber(k, v))))) : null,
+      h("span", { class: "kicker" }, EVIDENCE_WORDS[k.replaceAll(" ", "_")] || sentence(k)), h("b", { class: "mono" }, evidenceNumber(k, v))))) : null,
     ev.sql.map(([k, v]) => h("div", { class: "stack" }, h("div", { class: "row between" }, h("span", { class: "kicker" }, k),
       h("button", { class: "btn btn--small", type: "button", onclick: async () => {
         try { await navigator.clipboard.writeText(v); toast("Copied"); } catch { toast("Select the text and copy it", true); }
@@ -1002,7 +1013,7 @@ async function findingPage(id) {
     h("div", { class: "panel__head" }, h("h2", {}, "AI explanation"),
       badge(e.confidence !== undefined && e.confidence !== null ? `confidence ${Number(e.confidence).toFixed(2)}` : "AI", "badge--soft")),
     h("p", { class: "muted small" }, "Written by AI from the evidence above. Review before trusting it."),
-    h("div", { class: "ai__box" }, h("p", {}, e.summary), e.impact ? h("p", {}, h("strong", {}, "Impact: "), e.impact) : null),
+    h("div", { class: "ai__box" }, h("p", {}, e.summary), e.impact ? h("p", {}, h("strong", {}, "What it affects: "), e.impact) : null),
     (e.likely_causes || []).length ? h("div", {}, h("div", { class: "kicker" }, "Possible causes"), h("ul", {}, e.likely_causes.map((c) => h("li", {}, c)))) : null,
     (e.next_steps || []).length ? h("div", {}, h("div", { class: "kicker" }, "What to check"),
       h("ol", { class: "steps" }, e.next_steps.map((c) => h("li", {}, c)))) : null,
@@ -1017,9 +1028,9 @@ async function findingPage(id) {
     const rels = (await api(`/sources/${enc(f.source)}/relationships`)).filter((r) => r.status !== "rejected"
       && (r.from_table === f.table || r.to_table === f.table));
     const map = linkMap(f.table, rels.map((r) => ({ from: r.from_table, to: r.to_table, kind: r.kind })));
-    impact = panel("What it touches", rels.length ? `${plural(rels.length, "linked table")}: left, the tables it points to; right, the tables that point to it` : null,
-      map || h("div", { class: "empty" }, "No known links to other tables."),
-      map ? h("div", { class: "legend" }, h("span", {}, h("i", { class: "line" }), "foreign key"), h("span", {}, h("i", { class: "line line--dash" }), "found by Lumida")) : null);
+    impact = panel("What it touches", rels.length ? `${plural(rels.length, "connected table")} that may be affected too` : null,
+      map || h("div", { class: "empty" }, "No known connections to other tables."),
+      map ? h("div", { class: "legend" }, h("span", {}, h("i", { class: "line" }), "set up in the database"), h("span", {}, h("i", { class: "line line--dash" }), "found by Lumida")) : null);
   }
 
   const history = panel("History", plural(f.history.length, "event"),
@@ -1038,6 +1049,7 @@ async function findingPage(id) {
         h("span", { class: "chip mono" }, f.check_name),
         f.incident ? h("a", { class: "chip", href: `#/i/${f.incident}` }, icon("incidents", 12), `Incident ${f.incident}`) : null)),
     review,
+    plain,
     h("div", { class: "grid-detail" },
       h("div", { class: "stack-lg" }, evidence, changesPanel(f.changes_before, "Changes Lumida saw before this problem was first found"), impact),
       h("div", { class: "stack-lg" }, explanation, explainButton, history)));
@@ -1045,8 +1057,8 @@ async function findingPage(id) {
 
 // --- what changed, incidents --------------------------------------------------------------
 
-const CHANGE_KIND = { schema: "Structure", rows: "Row count", scan: "Scan", deploy: "Deploy", etl: "ETL", migration: "Migration",
-  config: "Config", other: "Change" };
+const CHANGE_KIND = { schema: "Database change", rows: "Amount of data", scan: "Check", deploy: "New app version", etl: "Data import", migration: "Move to a new database",
+  config: "Settings change", other: "Change" };
 
 function changesPanel(found, sub) {
   if (!found) return null;
@@ -1056,7 +1068,7 @@ function changesPanel(found, sub) {
       h("div", { class: "row between" }, h("strong", {}, c.title), h("span", { class: "mono small muted" }, when(c.at))),
       h("div", { class: "small muted" }, CHANGE_KIND[c.kind] || c.kind,
         c.scope !== "database" ? ` · ${c.scope}` : "", c.details?.recorded_by ? ` · recorded by ${c.details.recorded_by}` : ""))))
-      : h("div", { class: "empty" }, `No schema change, row-count jump, failed scan or recorded deploy since ${date(found.since)}.`),
+      : h("div", { class: "empty" }, `Nothing that Lumida knows of changed since ${date(found.since)}.`),
     found.more ? h("p", { class: "muted small" }, `… and ${plural(found.more, "earlier change")}.`) : null);
 }
 
@@ -1080,10 +1092,10 @@ async function incidentsPage(query) {
     h("span", { class: "muted small" }, ago(i.updated_at)),
   ]);
   show(heading("Incidents", { kicker: plural(list.length, `${status === "all" ? "" : `${status} `}incident`),
-    lead: "Related problems, grouped by each run: the same table, or tables linked to each other. Give each an owner, fix it once." }),
+    lead: "Related problems, grouped together because they probably have the same cause. Put one person in charge and fix it once." }),
   h("div", { class: "filters" }, tabs),
   panel(null, null, table(["#", "Severity", "Incident", "Database", "Problems", "Owner", "Ticket", "Updated"], rows,
-    status === "open" ? "No open incidents. Problems rated medium or worse are grouped here after each run." : "None.")));
+    status === "open" ? "No open incidents. Problems rated medium or worse are grouped here after each check." : "None.")));
 }
 
 const INCIDENT_WORDS = { opened: "Opened", grouped: "Problems added", assigned: "Assigned", unassigned: "Owner removed",
@@ -1165,18 +1177,18 @@ async function rulesTab(source) {
     })) : "",
   ]);
   const propose = about.ai_enabled && can("reviewer")
-    ? h("div", { class: "row" }, ...jobButton(source.name, "propose_rules", "Propose rules with AI"),
-      h("span", { class: "muted small" }, "The AI reads the structure and measurements (no row values) and suggests rules for you to review."))
+    ? h("div", { class: "row" }, ...jobButton(source.name, "propose_rules", "Suggest rules with AI"),
+      h("span", { class: "muted small" }, "AI looks at table names and totals, never at your records, and suggests rules. You decide which ones to use."))
     : null;
   return h("div", { class: "stack-lg" },
     h("div", { class: "statrow" }, [["proposed", "waiting for review"], ["active", "checked every night"], ["disabled", "paused"], ["rejected", "rejected"]].map(([k, text]) =>
       h("div", { class: "stat" }, h("b", {}, byStatus[k]), h("span", {}, text)))),
-    panel("Rules", "Approved rules run every night as plain SQL inside your database",
+    panel("Rules", "Things that should always be true. Lumida checks the approved ones every night",
       propose,
       h("div", { class: "row" },
-        h("a", { class: "btn btn--small", href: `${API}/sources/${enc(source.name)}/rules/export`, download: `lumida-rules-${source.name}.yaml` }, "Download as YAML"),
-        h("span", { class: "muted small" }, "Keep approved rules in git; ", h("code", {}, "lumida check"), " runs them in your CI.")),
-      table(["Status", "Rule", "From", ""], rows, "No rules yet. Propose some with AI, or answer the questions.")));
+        h("a", { class: "btn btn--small", href: `${API}/sources/${enc(source.name)}/rules/export`, download: `lumida-rules-${source.name}.yaml` }, "Download (YAML)"),
+        h("span", { class: "muted small" }, "For developers: keep the rules with your code, and ", h("code", {}, "lumida check"), " tests them.")),
+      table(["Status", "Rule", "Suggested by", ""], rows, "No rules yet. Answer a few questions, or let AI suggest some.")));
 }
 
 async function relationshipsTab(source, query) {
@@ -1192,9 +1204,9 @@ async function relationshipsTab(source, query) {
   const rows = rels.map((r) => [
     h("div", { class: "rel" }, h("code", {}, `${r.from_table}(${r.from_columns.join(", ")})`), h("span", { class: "rel__arrow" }, "→"),
       h("code", {}, `${r.to_table}(${r.to_columns.join(", ")})`)),
-    r.kind === "declared" ? badge("foreign key", "badge--soft")
+    r.kind === "declared" ? badge("set up in the database", "badge--soft")
       : h("div", { class: "conf" }, h("span", { class: "meter meter--thin" }, h("span", { style: `width:${(r.confidence || 0) * 100}%;background:#f5d0a9` })),
-        h("span", { class: "mono small" }, (r.confidence || 0).toFixed(2))),
+        h("span", { class: "mono small" }, `${Math.round((r.confidence || 0) * 100)}%`)),
     h("div", { class: "row chips" }, r.signals.map((sig) => h("span", { class: "chip chip--small" }, sig.replaceAll("_", " "))),
       r.ai_review ? h("span", { class: "chip chip--small" }, `AI: ${r.ai_review.verdict}`) : null),
     stBadge(r.status),
@@ -1204,10 +1216,10 @@ async function relationshipsTab(source, query) {
       return button;
     })) : "",
   ]);
-  return panel("Relationships", `${plural(rels.length, "link")} between tables${proposed ? ` · ${proposed} waiting for review` : ""}: declared foreign keys, and links Lumida found from names, values and queries`,
+  return panel("Connections", `${plural(rels.length, "link")} between tables${proposed ? ` · ${proposed} waiting for review` : ""}. Some are set up in the database, and Lumida found the others by comparing names and values`,
     h("div", { class: "filters" }, seg,
       h("a", { class: "small", href: `${base}?view=list${all ? "" : "&all=1"}` }, all ? "Hide rejected" : "Show rejected")),
-    table(["Link", "Confidence", "Found by", "Status", ""], rows, "No relationships found yet."));
+    table(["Connection", "How sure", "Found by", "Status", ""], rows, "No connections found yet."));
 }
 
 const linkText = (e) => `${e.child}(${e.child_columns.join(", ")}) → ${e.parent}(${e.parent_columns.join(", ")})`;
@@ -1247,23 +1259,23 @@ async function mapPanel(source, all) {
         h("li", {}, plural(found.edges.filter((e) => e.child === n.table || e.parent === n.table).length, "link")))
         : h("p", { class: "muted small" }, "A table in another database that this one points to."),
       n.in_source ? h("div", { class: "row" },
-        h("a", { class: "btn btn--small btn--primary", href: `#/s/${enc(source.name)}/t/${enc(n.table)}` }, "Columns and history"),
+        h("a", { class: "btn btn--small btn--primary", href: `#/s/${enc(source.name)}/t/${enc(n.table)}` }, "Fields and history"),
         open ? h("a", { class: "btn btn--small", href: `#/s/${enc(source.name)}/problems?q=${enc(n.table)}` }, "Problems") : null) : null);
   };
   const showEdge = (e) => {
-    side.replaceChildren(h("div", { class: "kicker" }, e.kind === "declared" ? "Foreign key" : "Link Lumida found"),
+    side.replaceChildren(h("div", { class: "kicker" }, e.kind === "declared" ? "Set up in the database" : "Found by Lumida"),
       h("p", {}, h("code", {}, linkText(e))),
       h("ul", { class: "facts" }, h("li", {}, `Status: ${e.status}`),
-        e.confidence === null ? null : h("li", {}, `Confidence ${e.confidence.toFixed(2)}`)),
+        e.confidence === null ? null : h("li", {}, `Lumida is ${Math.round(e.confidence * 100)}% sure`)),
       reviewButtons(e));
   };
   const svg = graphMap(nodes, edges, (kind, item) => (kind === "node" ? showNode(item) : showEdge(item)));
-  if (!svg) return panel("Map", "", h("div", { class: "empty" }, "No tables yet: the map comes with the first run."));
+  if (!svg) return panel("Map", "", h("div", { class: "empty" }, "No tables yet: the map comes with the first check."));
   const proposed = found.edges.filter((e) => e.status === "proposed").length;
-  return panel("Map", `${plural(found.nodes.filter((n) => n.in_source).length, "table")} and ${plural(found.edges.length, "link")}${proposed ? ` · ${proposed} waiting for review` : ""}. Parents on the left, the tables that point at them on the right`,
+  return panel("Map", `${plural(found.nodes.filter((n) => n.in_source).length, "table")} and ${plural(found.edges.length, "link")}${proposed ? ` · ${proposed} waiting for review` : ""}. Tables on the right belong to the ones on the left`,
     note ? h("p", { class: "muted small" }, note) : null,
     h("div", { class: "mapwrap" }, svg, side),
-    h("div", { class: "legend" }, h("span", {}, h("i", { class: "line" }), "foreign key"), h("span", {}, h("i", { class: "line line--dash" }), "found by Lumida"),
+    h("div", { class: "legend" }, h("span", {}, h("i", { class: "line" }), "set up in the database"), h("span", {}, h("i", { class: "line line--dash" }), "found by Lumida"),
       h("span", {}, "border colour = health, dot = open problems")));
 }
 
@@ -1273,7 +1285,7 @@ async function tablePage(name, ref, query) {
   await loadSources();
   const n = enc(name);
   const t = await api(`/sources/${n}/tables/${enc(ref)}`);
-  frame("source", [["Databases", "#/databases"], [name, `#/s/${n}`], ["Relationships", `#/s/${n}/relationships`], [ref]]);
+  frame("source", [["Databases", "#/databases"], [name, `#/s/${n}`], ["Connections", `#/s/${n}/relationships`], [ref]]);
   const picked = query.get("c") || t.columns.find((c) => (c.null_rate || 0) > 0)?.name || t.columns[0]?.name;
   const chartBox = h("div", {});
   const drawColumn = async (column) => {
@@ -1285,11 +1297,11 @@ async function tablePage(name, ref, query) {
     chartBox.replaceChildren(...[
       h("h3", {}, column),
       h("div", { class: "grid2" },
-        h("div", {}, h("div", { class: "kicker" }, "Empty values (NULL), % of rows"),
-          lineChart([{ name: "null rate", color: SERIES[0], points: pts.filter((p) => p.null_rate !== null).map((p) => ({ at: p.at, y: p.null_rate * 100 })) }],
+        h("div", {}, h("div", { class: "kicker" }, "Left empty, % of records"),
+          lineChart([{ name: "left empty", color: SERIES[0], points: pts.filter((p) => p.null_rate !== null).map((p) => ({ at: p.at, y: p.null_rate * 100 })) }],
             { height: 180, yMax: Math.min(100, Math.max(5, Math.ceil(Math.max(0, ...pts.map((p) => (p.null_rate || 0) * 100)) * 1.3))),
               label: `null rate of ${column}`, area: true })),
-        h("div", {}, h("div", { class: "kicker" }, "Distinct values"),
+        h("div", {}, h("div", { class: "kicker" }, "How many different values"),
           lineChart([{ name: "distinct", color: SERIES[4], points: distinct.map((p) => ({ at: p.at, y: p.distinct_count })) }],
             { height: 180, yMax: dMax * 1.1, label: `distinct values of ${column}` }))),
       pts.length ? h("p", { class: "muted small" }, `${plural(pts.length, "measurement")} in the last year. Latest: min ${pts.at(-1).min_repr ?? "—"}, max ${pts.at(-1).max_repr ?? "—"}${pts.at(-1).mean === null ? "" : `, mean ${compact(pts.at(-1).mean)}`}.`) : null].filter(Boolean));
@@ -1312,8 +1324,8 @@ async function tablePage(name, ref, query) {
   show(heading(ref, { kicker: `${name} · ${t.kind}`,
     lead: `${compact(t.rows)} rows · ${t.health === null ? "no health score yet" : `health ${Math.round(t.health)}`} · ${open ? plural(open, "open problem") : "no open problems"}`,
     actions: open ? [h("a", { class: "btn", href: `#/s/${n}/problems?q=${enc(ref)}` }, "See problems")] : [] }),
-  panel("Columns", "Latest measurements. Click a column to see its history", h("div", { class: "table-wrap" }, h("table", {},
-    h("thead", {}, h("tr", {}, ["Column", "Type", "Can be empty", "Empty", "Distinct", "Min", "Max"].map((c) => h("th", {}, c)))),
+  panel("Fields", "From the last check. Click a field to see its history", h("div", { class: "table-wrap" }, h("table", {},
+    h("thead", {}, h("tr", {}, ["Field", "Type", "May be empty", "Empty now", "Different values", "Smallest", "Largest"].map((c) => h("th", {}, c)))),
     h("tbody", {}, rows)))),
   panel("History", "", chartBox),
   links.length ? panel("Links", plural(links.length, "link"), linkMap(ref, links)) : null);
@@ -1324,12 +1336,12 @@ async function personalTab(source) {
   const n = enc(source.name);
   const d = await api(`/sources/${n}/personal-data`);
   const download = h("a", { class: "btn", href: `${API}/sources/${n}/personal-data/report`, download: "",
-    title: "Where personal data lives and who can read it: a page to hand to a DPO or an auditor" }, icon("download", 14), "Access report");
-  const intro = panel("Personal data", d.taken_at ? `As of the run ${when(d.taken_at)}. Logins and roles as the database itself reports them` : "",
+    title: "Where personal data lives and who can read it: a page for your privacy officer or an auditor" }, icon("download", 14), "Access report");
+  const intro = panel("Personal data", d.taken_at ? `From the check on ${when(d.taken_at)}` : "",
     h("ul", { class: "takeaways" }, d.takeaways.map((t) => h("li", {}, t))), h("div", { class: "row" }, download));
   if (!d.columns.length) return intro;
   const who = (c) => (!c.known ? h("span", { class: "muted" }, "unknown")
-    : h("span", {}, String(c.readers.filter((r) => !r.superuser).length), c.everyone ? [" ", badge("everyone (PUBLIC)", "badge--warn")] : null));
+    : h("span", {}, String(c.readers.filter((r) => !r.superuser).length), c.everyone ? [" ", badge("everyone", "badge--warn")] : null));
   const rows = d.columns.map((c) => [
     h("code", {}, `${c.table}.${c.column}`),
     h("div", { class: "row chips" }, c.labels.map((l) => h("span", { class: "chip chip--small" }, l)), c.sensitive ? badge("sensitive", "badge--soft") : null),
@@ -1338,12 +1350,12 @@ async function personalTab(source) {
     c.readers.length ? h("details", {}, h("summary", { class: "small" }, "Who and how"),
       h("ul", { class: "small readers" }, c.readers.map((r) => h("li", {}, h("b", {}, r.name), ` ${r.via}`)))) : "",
   ]);
-  const changes = d.changes.length ? panel("Changes since the previous run", d.previous_at ? `Compared with ${when(d.previous_at)}` : "",
-    table(["Column", "Login", "Change"], d.changes.map((x) => [h("code", {}, x.column), x.login,
+  const changes = d.changes.length ? panel("Changes since the check before", d.previous_at ? `Compared with ${when(d.previous_at)}` : "",
+    table(["Field", "Login", "Change"], d.changes.map((x) => [h("code", {}, x.column), x.login,
       x.change === "gained" ? badge("can now read it", "badge--warn") : badge("can no longer read it", "badge--soft")]))) : null;
   return h("div", {}, intro,
-    panel("Where it lives and who can read it", "Logins that can read each column, superusers aside",
-      table(["Column", "Holds", "Logins", "Row security", ""], rows)), changes);
+    panel("Where it lives and who can read it", "How many logins can read each field, not counting administrators",
+      table(["Field", "What's in it", "Logins that can read it", "Row-by-row limits", ""], rows)), changes);
 }
 
 function citeLink(source, c) {
@@ -1358,7 +1370,7 @@ function askBox(source) {
     placeholder: `Ask about ${source.name}, e.g. "what's wrong with orders?" or "which tables hold emails?"` });
   const render = (a) => out.replaceChildren(h("p", {}, a.text),
     a.cites.length ? h("ul", { class: "ask__cites" }, a.cites.map((c) => citeLink(source, c))) : null,
-    h("p", { class: "muted small" }, a.by === "search" ? "Search over what Lumida knows. No data was read."
+    h("p", { class: "muted small" }, a.by === "search" ? "Found in what Lumida already knows. Your data wasn't read."
       : `Answered by ${a.by} from what Lumida knows about this database. Its data was never sent.`));
   const go = async () => {
     const question = input.value.trim();
@@ -1385,12 +1397,12 @@ const sampleKeys = (t) => [...t.sample_missing.slice(0, 3).map((k) => `−${k}`)
   ...t.sample_changed.slice(0, 3).map((k) => `~${k}`)].join("  ");
 
 async function migrationsPage() {
-  frame("migrations", [["Migrations"]]);
+  frame("migrations", [["Moving databases"]]);
   const pairs = await api("/pairs");
-  const head = heading("Migrations", { kicker: "Before cut-over",
-    lead: "Did every row of the old database arrive, unchanged, in the new one? Each database hashes its own rows; only the keys of rows that differ are read." });
+  const head = heading("Moving databases", { kicker: "Before you switch",
+    lead: "Moving to a new database? Lumida compares the old and the new one row by row and tells you if anything is missing or changed. The contents stay where they are." });
   if (!pairs.length) {
-    return show(head, h("div", { class: "panel empty" }, "No pairs yet. Pair the old database with the new one first: ",
+    return show(head, h("p", { class: "muted" }, "Nothing to compare yet. Ask someone technical to connect the old database to the new one first, with ",
       h("code", {}, "lumida reconcile add cutover --left old --right new"), ", then check it here or with ",
       h("code", {}, "lumida migration check cutover"), "."));
   }
@@ -1406,7 +1418,7 @@ async function migrationsPage() {
     } }, icon("play", 14), c ? "Check again" : "Check now") : null;
     const verdict = !c ? h("p", { class: "muted" }, "Not checked yet.")
       : c.status !== "done" ? h("p", {}, badge(c.status, "badge--warn"), " ", c.error || "")
-        : c.safe ? h("p", {}, badge("safe to cut over", "badge--soft"), ` Every row matched, checked ${when(c.finished_at)}.`)
+        : c.safe ? h("p", {}, badge("safe to switch", "badge--soft"), ` Every row matched, checked ${when(c.finished_at)}.`)
           : h("p", {}, badge("rows differ", "badge--warn"), ` Checked ${when(c.finished_at)}.`);
     const rows = (c?.tables || []).map((t) => [h("code", {}, t.left), `${compact(t.rows_left)} → ${compact(t.rows_right)}`,
       compact(t.matched), t.missing ? h("b", {}, t.missing.toLocaleString()) : "0", t.extra ? h("b", {}, t.extra.toLocaleString()) : "0",
@@ -1414,26 +1426,34 @@ async function migrationsPage() {
       t.note ? h("span", { class: "small muted" }, t.note) : h("span", { class: "mono small" }, sampleKeys(t))]);
     return panel(p.name, `${p.left} → ${p.right}`, verdict,
       h("div", { class: "row" }, start, c ? h("a", { class: "btn", href: `${API}/migration-checks/${c.id}/report`, download: "" }, icon("download", 14), "Report") : null, status),
-      rows.length ? table(["Table", "Rows (old → new)", "Matched", "Missing", "Extra", "Changed", "Keys (− missing, + extra, ~ changed)"], rows) : null);
+      rows.length ? table(["Table", "Records (old → new)", "Same", "Missing", "Extra", "Changed", "Which ones (− missing, + extra, ~ changed)"], rows) : null);
   });
   show(head, ...cards);
 }
+
+const QUESTION_KIND = { closed_weekdays: "Days off", link: "Connection", unique: "No doubles", required: "Always filled in",
+  allowed: "Allowed values", freshness: "Deadline", criticality: "Importance" };
 
 async function questionsTab(source) {
   const questions = await api(`/sources/${enc(source.name)}/questions`, { params: { limit: 20 } });
   if (!questions.length) return h("div", { class: "panel empty" }, "No open questions: everything useful has been answered.");
   return h("div", { class: "stack-lg" },
-    h("p", { class: "muted" }, "Lumida can't guess these from the data. Your answers become checks, deadlines and importance levels."),
+    h("p", { class: "muted" }, "Only you know these. From the next check on, Lumida uses your answers. Not sure? Choose “Don't know”."),
     h("div", { class: "qgrid" }, questions.map((q) => {
       const input = h("input", { value: q.suggested, "aria-label": "answer" });
+      const yesNo = q.hint === "yes / no"; // two buttons instead of typing
       const send = (value, button) => act(button,
         () => api(`/sources/${enc(source.name)}/answers`, { method: "POST", body: { key: q.key, value } }),
         (reply) => reply.outcome);
       const answer = h("button", { type: "button", class: "btn btn--primary btn--small", onclick: () => send(input.value, answer) }, "Answer");
+      const choices = ["yes", "no"].map((value) => {
+        const choice = h("button", { type: "button", class: `btn btn--small${value === q.suggested ? " btn--primary" : ""}`, onclick: () => send(value, choice) }, sentence(value));
+        return choice;
+      });
       const skip = h("button", { type: "button", class: "btn btn--small", onclick: () => send("?", skip) }, "Don't know");
-      return h("section", { class: "panel question" }, h("span", { class: "kicker" }, q.kind.replaceAll("_", " ")), h("h3", {}, q.prompt),
-        h("p", { class: "muted small" }, q.hint),
-        can("reviewer") ? h("div", { class: "row" }, input, answer, skip) : h("p", { class: "muted small" }, "Answering needs the reviewer role."));
+      return h("section", { class: "panel question" }, h("span", { class: "kicker" }, QUESTION_KIND[q.kind] || sentence(q.kind.replaceAll("_", " "))), h("h3", {}, q.prompt),
+        yesNo ? null : h("p", { class: "muted small" }, q.hint),
+        can("reviewer") ? h("div", { class: "row" }, yesNo ? choices : [input, answer], skip) : h("p", { class: "muted small" }, "Answering needs the reviewer role."));
     })));
 }
 
@@ -1446,18 +1466,18 @@ async function runsTab(source) {
   const done = runs.filter((r) => r.status === "succeeded").length;
   return h("div", { class: "stack-lg" },
     h("div", { class: "statrow" },
-      h("div", { class: "stat" }, h("b", {}, runs.length), h("span", {}, "recent runs")),
+      h("div", { class: "stat" }, h("b", {}, runs.length), h("span", {}, "recent checks")),
       h("div", { class: "stat" }, h("b", {}, runs.length ? `${Math.round((done / runs.length) * 100)}%` : "—"), h("span", {}, "succeeded")),
-      h("div", { class: "stat" }, h("b", {}, runs[0]?.finished_at ? duration(runs[0].started_at, runs[0].finished_at) : "—"), h("span", {}, "last run took"))),
-    panel("Runs", "Every night at the scheduled time, or when someone presses Run now",
+      h("div", { class: "stat" }, h("b", {}, runs[0]?.finished_at ? duration(runs[0].started_at, runs[0].finished_at) : "—"), h("span", {}, "last check took"))),
+    panel("Checks", "Every night at the set time, or when someone presses Check now",
       table(["Started", "Took", "Status", "Problem"], runs.map((r) => [
         h("span", { class: "mono small" }, when(r.started_at)),
         r.finished_at ? h("div", { class: "dur" }, h("span", { class: "meter meter--thin" },
           h("span", { style: `width:${((new Date(r.finished_at) - new Date(r.started_at)) / longest) * 100}%;background:${r.status === "failed" ? "#f87171" : "#f5d0a9"}` })),
         h("span", { class: "mono small" }, duration(r.started_at, r.finished_at))) : h("span", { class: "muted small" }, "—"),
         stBadge(r.status), h("span", { class: "small bad" }, r.error_message || "")]),
-      "No runs yet. Lumida runs every night at the scheduled time, or press Run now.")),
-    panel("Asked for in the app", null, table(["Asked", "What", "By", "Status", "Outcome"],
+      "No checks yet. Lumida checks every night at the set time, or press Check now.")),
+    panel("Started by a person", null, table(["Asked", "What", "By", "Status", "Outcome"],
       jobs.map((j) => [h("span", { class: "mono small" }, when(j.requested_at)), JOB_WORDS[j.kind] || j.kind, j.requested_by, stBadge(j.status),
         h("span", { class: "small" }, j.error || (j.result.summary || []).slice(0, 1).join(""))]),
       "Nothing asked for yet.")));
@@ -1478,8 +1498,8 @@ async function settingsTab(source) {
       include_schemas: list(include), exclude_schemas: list(exclude) } }), "Saved");
   } },
     h("h2", {}, "Schedule and scope"),
-    h("div", { class: "row2" }, field("set-run-at", "Run every night at", runAt, "Empty = no schedule"), field("set-zone", "Time zone", zone)),
-    h("div", { class: "row2" }, field("set-include", "Only these schemas", include), field("set-exclude", "Leave out these schemas", exclude)),
+    h("div", { class: "row2" }, field("set-run-at", "Check every night at", runAt, "Empty = no schedule"), field("set-zone", "Time zone", zone)),
+    h("div", { class: "row2" }, field("set-include", "Only these parts (schemas)", include), field("set-exclude", "Leave out these parts (schemas)", exclude)),
     h("p", { class: "muted small" }, "Connection: ", h("code", {}, source.connection_ref || "—"), " (in the server's .env)."),
     h("div", {}, h("button", { class: "btn btn--primary", type: "submit" }, "Save")));
 
@@ -1499,7 +1519,7 @@ async function settingsTab(source) {
       body: { alert_webhook_ref: hook.value || null } }), "Saved");
   } },
     h("h2", {}, "Alerts"),
-    h("p", { class: "muted small" }, "New problems are sent once a night, in one message, to Slack, Microsoft Teams, Discord, Google Chat or any https webhook. Now: ", h("strong", {}, source.alerts_to), "."),
+    h("p", { class: "muted small" }, "New problems are sent once a night, in one message, to Slack, Microsoft Teams, Discord, Google Chat or another tool (any https webhook). Now: ", h("strong", {}, source.alerts_to), "."),
     field("set-alerts", "Send this database's alerts to", hook,
       "Add a webhook URL under a name of your own in the server's .env, restart Lumida, then pick it here."),
     h("div", { class: "row" },
@@ -1512,8 +1532,8 @@ async function settingsTab(source) {
 
   const pause = h("button", { type: "button", class: "btn", onclick: () => act(pause,
     () => api(`/sources/${enc(source.name)}`, { method: "PATCH", body: { paused: !source.disabled } }),
-    source.disabled ? "Nightly runs resumed" : "Paused: no nightly runs until you resume") },
-  source.disabled ? "Resume nightly runs" : "Pause nightly runs");
+    source.disabled ? "Nightly checks resumed" : "Paused: no nightly checks until you resume") },
+  source.disabled ? "Resume nightly checks" : "Pause nightly checks");
 
   const confirm = h("input", { id: "remove-confirm", placeholder: source.name, autocomplete: "off" });
   const remove = h("button", { type: "button", class: "btn btn--danger", onclick: async () => {
@@ -1534,8 +1554,8 @@ async function settingsTab(source) {
     h("div", { class: "stack-lg" },
       h("section", { class: "panel stack" }, h("h2", {}, "Pause"),
         h("p", { class: "muted small" }, source.disabled
-          ? "Paused: Lumida doesn't run this database at night. Run now still works."
-          : "Stop the nightly runs for a while (e.g. during a migration). Nothing is deleted."),
+          ? "Paused: Lumida doesn't check this database at night. Check now still works."
+          : "Stop the nightly checks for a while, for example during a big change. Nothing is deleted."),
         h("div", {}, pause)),
       h("section", { class: "panel stack danger" }, h("h2", {}, "Remove"),
         h("p", { class: "muted small" }, "Forget everything Lumida learned about this database: its history, problems, rules and answers. The database itself is never touched. This can't be undone."),
@@ -1786,7 +1806,7 @@ function memoryStep(status) {
   } },
     codeField(),
     h("h2", {}, "Where should Lumida keep what it learns?"),
-    h("p", { class: "muted small" }, "Lumida remembers each table's measurements over time, the problems it found and your decisions. It needs a small Postgres of its own; it never writes to the databases it watches."),
+    h("p", { class: "muted small" }, "Lumida remembers what's normal, the problems it found and your decisions. It needs a small database of its own for that (Postgres). It never changes the databases it checks."),
     choices, fields, error, h("div", {}, go));
   setupShell("memory", form);
 }
@@ -1823,6 +1843,42 @@ function adminStep() {
   setupShell("admin", form);
 }
 
+// --- what the words mean ---------------------------------------------------------------------
+
+const WORDS = [
+  ["Database", "Where your software keeps its information: customers, orders, payments and so on."],
+  ["Table", "One list inside a database, like a sheet in Excel. For example, the list of all orders."],
+  ["Record (or row)", "One line in a table. For example, one order."],
+  ["Field (or column)", "One piece of information that every record has. For example, the order date."],
+  ["Schema", "A named part of a database that groups tables, like a folder."],
+  ["Connection", "Two tables that belong together. For example, every order belongs to a customer."],
+  ["Check", "One look at the whole database, usually at night. Lumida only reads and never changes anything."],
+  ["Problem", "Something that looks wrong, with the numbers that show why."],
+  ["Incident", "A group of problems that probably have the same cause, so one person can take care of them."],
+  ["Rule", "Something that should always be true. For example, an order can't be shipped before it's placed."],
+  ["Health score", "100 means no open problems. 85 or more is healthy, 60 to 84 needs attention, and below 60 is unhealthy."],
+];
+const SERIOUS = [
+  ["critical", "Look at this now. Something important is probably broken."],
+  ["high", "Look at this today. Reports or customers may be affected."],
+  ["medium", "Look at this in the next few days."],
+  ["low", "Good to know. Fix it when you have time."],
+  ["info", "Only for your information."],
+];
+
+function helpPage() {
+  frame("help", [["What the words mean"]]);
+  const list = (rows) => h("dl", { class: "words" }, rows.map(([word, text]) => h("div", {}, h("dt", {}, word), h("dd", {}, text))));
+  show(heading("What the words mean", { lead: "No technical knowledge needed. These are the words you'll see in Lumida." }),
+    h("div", { class: "stack-lg" },
+      panel("What to do each morning", null, h("ol", { class: "steps" },
+        h("li", {}, "Open the overview and read the first sentence. If it says everything looks right, you're done."),
+        h("li", {}, "Open a problem and read “What this means”."),
+        h("li", {}, "Say whether it's a real problem. If you're not sure, send the page to someone who knows the data."))),
+      panel("Words", null, list(WORDS)),
+      panel("How serious is it?", null, list(SERIOUS.map(([sev, text]) => [sevBadge(sev), text])))));
+}
+
 // --- routing ---------------------------------------------------------------------------
 
 async function route() {
@@ -1857,6 +1913,7 @@ async function route() {
     if (parts[0] === "i" && parts[1]) return await incidentPage(parts[1]);
     if (parts[0] === "people" && can("admin")) return await peoplePage();
     if (parts[0] === "audit" && can("admin")) return await auditPage(query);
+    if (parts[0] === "help") return helpPage();
     if (parts[0] === "me") return await mePage();
     frame("", [["Not found"]]);
     show(h("div", { class: "panel empty" }, "Page not found. ", h("a", { href: "#/" }, "Back to the overview")));

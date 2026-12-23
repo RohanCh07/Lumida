@@ -41,7 +41,7 @@ function empty(width, height, text) {
 
 // Lines over time. series: [{name, color, points: [{at: Date, y}]}]
 export function lineChart(series, { width = 640, height = 220, yMin = 0, yMax = 100, area = false,
-  label = "line chart", emptyText = "Not enough runs yet" } = {}) {
+  label = "line chart", emptyText = "Not enough checks yet" } = {}) {
   const all = series.flatMap((x) => x.points);
   if (!all.length) return empty(width, height, emptyText);
   const pad = { l: 34, r: 12, t: 12, b: 26 };
@@ -110,7 +110,7 @@ export function stackedBars(bars, keys, colors, { width = 640, height = 200, lab
 
 // Stacked areas over time. points: [{at: Date, parts: {key: n}}]
 export function stackedArea(points, keys, colors, { width = 900, height = 180, label = "area chart",
-  emptyText = "Not enough runs yet" } = {}) {
+  emptyText = "Not enough checks yet" } = {}) {
   if (points.length < 2) return empty(width, height, emptyText);
   const pad = { l: 30, r: 10, t: 10, b: 24 };
   const t0 = +points[0].at;

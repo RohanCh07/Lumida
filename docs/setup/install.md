@@ -146,4 +146,4 @@ Off by default. The AI only proposes rules, reviews unsure links and writes expl
 | A model on your own machines (Ollama, LM Studio, vLLM): nothing leaves your network | `LUMIDA_LLM_PROVIDER=openai`, `LUMIDA_LLM_MODEL=<model>`, `LUMIDA_LLM_BASE_URL=http://host.docker.internal:11434/v1` (Ollama, from Docker) |
 | Google Gemini | `LUMIDA_LLM_PROVIDER=gemini`, `LUMIDA_LLM_API_KEY=<key>` |
 
-Restart Lumida after changing `.env`. The *Propose rules with AI* and *Explain with AI* buttons appear in the web app.
+Restart Lumida after changing `.env`. The *Suggest rules with AI* and *Explain with AI* buttons appear in the web app.

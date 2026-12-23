@@ -190,7 +190,7 @@ def _link_questions(session: Session, catalog: Catalog) -> list[Question]:
         out.append(
             Question(
                 f"link:{rel.signature}", "link",
-                f"Does {text}? (discovery is {rel.confidence or 0:.0%} sure"
+                f"Does {text}? (Lumida is {rel.confidence or 0:.0%} sure"
                 + (f"; AI says {ai['verdict']}" if ai.get("verdict") else "") + ")",
                 "yes / no", guess, {"relationship_id": str(rel.id)},
             )
@@ -211,7 +211,7 @@ def _link_text(rel: Relationship, names: dict[Any, tuple[str, str]]) -> str | No
     if child_table is None or parent_table is None:
         return None
     return (
-        f"{child_table}({', '.join(child_cols)}) point to {parent_table}({', '.join(parent_cols)})"
+        f"{child_table}({', '.join(child_cols)}) belong to {parent_table}({', '.join(parent_cols)})"
     )
 
 

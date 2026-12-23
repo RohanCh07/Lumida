@@ -74,7 +74,7 @@ def volume_drop(ctx: DetectionContext) -> CheckOutput:
                 fingerprint=fp,
                 category=FindingCategory.TIME_SERIES,
                 severity=s.severity_volume_drop,
-                title=f"{table.ref} gained {added:,} rows; usually about {usual:,.0f}",
+                title=f"{table.ref} got {added:,} new rows; usually about {usual:,.0f}",
                 description=(
                     f"Since the previous scan {table.ref} gained {added:,} rows, "
                     f"{added / usual:.0%} of the usual {usual:,.0f} "
@@ -151,7 +151,7 @@ def stale_table(ctx: DetectionContext) -> CheckOutput:
                 fingerprint=fp,
                 category=FindingCategory.TIME_SERIES,
                 severity=s.severity_stale,
-                title=f"{table.ref} stopped updating: {name} still {latest}",
+                title=f"{table.ref} got nothing new: the latest {name} is still {latest}",
                 description=(
                     f"{table.ref}.{name} moved forward in {best.regularity:.0%} of the previous "
                     "scans, "
