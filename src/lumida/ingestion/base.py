@@ -216,3 +216,36 @@ class SourceAdapter(Protocol):
         exc: BaseException | None,
         tb: TracebackType | None,
     ) -> None: ...
+
+
+# --- who can read what (0.6, the personal-data and access report) ----------------------------
+
+
+@dataclass(frozen=True)
+class RoleInfo:
+    """A database login or group role, as the database's catalog describes it."""
+
+    name: str
+    can_login: bool  # a person or an application, not only a group
+    superuser: bool  # reads everything, whatever the grants say
+    member_of: tuple[str, ...] = ()  # roles it belongs to (directly)
+    reads_all: bool = False  # a built-in "read all data" role (Postgres pg_read_all_data)
+
+
+@dataclass(frozen=True)
+class TableGrants:
+    table: str  # "schema.table"
+    owner: str | None
+    readers: tuple[str, ...]  # roles granted SELECT on the whole table; "PUBLIC" = everyone
+    column_readers: dict[str, tuple[str, ...]] = field(default_factory=dict)  # column grants
+    row_security: bool = False  # row-level security limits which rows a reader sees
+
+
+@dataclass(frozen=True)
+class GrantReading:
+    """Names only: roles and the grants on the tables asked about. ``skipped`` says why the
+    database's grants couldn't be read (the check then reports "unknown", not "nobody")."""
+
+    roles: list[RoleInfo]
+    tables: list[TableGrants]
+    skipped: str | None = None

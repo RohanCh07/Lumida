@@ -11,6 +11,7 @@ from sqlalchemy.pool import NullPool
 
 from lumida.ingestion.base import (
     DiscoveredTable,
+    GrantReading,
     HealthLimits,
     HealthReading,
     InclusionResult,
@@ -22,11 +23,11 @@ from lumida.ingestion.base import (
     RuleResult,
     TableMeasurement,
 )
-from lumida.ingestion.postgres import health, outliers, relationships, rules
+from lumida.ingestion.postgres import grants, health, outliers, relationships, rules
 from lumida.ingestion.postgres.catalog import read_activity, read_structure
 from lumida.ingestion.postgres.profiling import run_profile
 from lumida.ingestion.settings import ScanSettings
-from lumida.ingestion.sql import pii
+from lumida.ingestion.sql import hashing, pii
 from lumida.rules.spec import RuleSpec
 
 # Shown in pg_stat_activity, so the customer's DBA can see (and identify) our queries.
@@ -156,3 +157,22 @@ class PostgresAdapter:
     def scan_pii(self, table: KeyRef, patterns: dict[str, str], sample_rows: int) -> PiiCounts:
         with self.read_only() as conn:
             return pii.count_pii(conn, table, patterns, sample_rows, "postgresql")
+
+    def bucket_hashes(
+        self, table: hashing.HashTable, prefixes: list[str], width: int
+    ) -> dict[str, tuple[int, str]]:
+        """Rows and a combined hash per key bucket (the migration check, 0.6)."""
+        with self.read_only() as conn:
+            return hashing.bucket_hashes(conn, table, prefixes, width)
+
+    def row_hashes(
+        self, table: hashing.HashTable, prefixes: list[str], limit: int
+    ) -> dict[str, str]:
+        """Key text and row hash of each row in the buckets ``prefixes``."""
+        with self.read_only() as conn:
+            return hashing.row_hashes(conn, table, prefixes, limit)
+
+    def read_grants(self, tables: list[str]) -> GrantReading:
+        """Roles and SELECT grants on ``tables`` (the access report, 0.6)."""
+        with self.read_only() as conn:
+            return grants.read_grants(conn, tables)

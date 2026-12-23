@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from lumida.discovery.catalog import load_catalog
 from lumida.discovery.discover import discover
 from lumida.discovery.docs import DEFAULT_DOCS_DIR, generate_docs
+from lumida.discovery.map import column_history, database_map, to_mermaid
 from lumida.discovery.store import current_relationships, find_relationship, review
 from lumida.graph.models import (
     Asset,
@@ -48,6 +49,23 @@ def add_discovery_parsers(
     p = subcommands.add_parser("docs", help="generate a data dictionary + relationship map")
     p.add_argument("name")
     p.add_argument("--out", type=Path, default=DEFAULT_DOCS_DIR)
+
+    p = subcommands.add_parser("map", help="the whole database's links as a Mermaid diagram")
+    p.add_argument("name")
+    p.add_argument("--out", type=Path, default=None, help="write to this file (default: print)")
+
+    p = subcommands.add_parser(
+        "question", help="ask about a database in plain English (from what Lumida knows)"
+    )
+    p.add_argument("name", help="data source name")
+    p.add_argument("text", help='e.g. "what broke in orders this week?"')
+    p.add_argument("--no-ai", action="store_true", help="search only, even if AI is on")
+
+    p = subcommands.add_parser("column", help="a column's measurements over time")
+    p.add_argument("name", help="data source name")
+    p.add_argument("table", help="schema.table")
+    p.add_argument("column")
+    p.add_argument("--days", type=int, default=30)
 
 
 def run_discover_command(args: argparse.Namespace) -> int:
@@ -140,3 +158,59 @@ def _describe(session: Session, rel: Relationship) -> str:
         f"{child_asset.schema_name}.{child_asset.name}({', '.join(c.name for c, _ in parts)}) -> "
         f"{parent_asset.schema_name}.{parent_asset.name}({', '.join(p.name for _, p in parts)})"
     )
+
+
+def run_map_command(args: argparse.Namespace) -> int:
+    with store_session() as session:
+        found = database_map(session, get_source(session, args.name))
+        text = to_mermaid(found)
+    if args.out is None:
+        print(text, end="")
+    else:
+        args.out.write_text(text, encoding="utf-8")
+        print(f"wrote {args.out}: {len(found.nodes)} tables, {len(found.edges)} links")
+    return 0
+
+
+def _num(value: float | None, digits: int = 0) -> str:
+    return "-" if value is None else f"{value:,.{digits}f}"
+
+
+def run_column_command(args: argparse.Namespace) -> int:
+    with store_session() as session:
+        src = get_source(session, args.name)
+        points = column_history(session, src, args.table, args.column, days=args.days,
+                                now=utcnow())  # fmt: skip
+    if not points:
+        print(f"no measurements of {args.table}.{args.column} in the last {args.days} days")
+        return 0
+    print(f"{args.table}.{args.column}, last {args.days} days")
+    print(f"{'measured':17}  {'rows':>12}  {'null rate':>9}  {'distinct':>10}  {'mean':>12}")
+    for p in points:
+        rate = "-" if p.null_rate is None else f"{p.null_rate:.2%}"
+        print(f"{p.at:%Y-%m-%d %H:%M}  {_num(p.row_count):>12}  {rate:>9}  "
+              f"{_num(p.distinct_count):>10}  {_num(p.mean, 2):>12}")  # fmt: skip
+    return 0
+
+
+def run_question_command(args: argparse.Namespace) -> int:
+    from lumida.config import get_settings
+    from lumida.reasoning.answers import ask_llm, search
+    from lumida.reasoning.llm import LLMNotConfiguredError, llm_from_settings
+
+    with store_session() as session:
+        src = get_source(session, args.name)
+        llm = None
+        if not args.no_ai:
+            try:
+                llm = llm_from_settings(get_settings())
+            except LLMNotConfiguredError:
+                llm = None
+        answer = ask_llm(session, src, args.text, llm) if llm else search(session, src, args.text)
+    print(answer.text)
+    for c in answer.cites:
+        ref = c.ref[:8] if c.kind == "problem" else c.ref
+        print(f"  {c.kind:8} {ref:24} {c.label if c.label != c.ref else ''}")
+    if answer.by != "search":
+        print(f"(answered by {answer.by} from what Lumida knows; no data was sent)")
+    return 0

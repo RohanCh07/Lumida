@@ -36,6 +36,14 @@ jobs:
       - name: Type-check
         run: mypy
 
+      # Pull the test images first, with retries: a pull from Docker Hub sometimes returns
+      # without the image, and the MySQL tests then fail with "No such image".
+      - name: Pull test images
+        run: |
+          for image in postgres:16-alpine mysql:8.0; do
+            for attempt in 1 2 3; do docker pull -q "$image" && break; sleep 10; done
+          done
+
       # GitHub sets CI=true, so integration tests FAIL (not skip) if Docker is missing.
       - name: Tests
         run: pytest

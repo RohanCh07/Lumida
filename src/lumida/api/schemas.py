@@ -98,6 +98,7 @@ class FindingOut(BaseModel):
     confidence: float | None
     first_detected_at: datetime
     last_detected_at: datetime
+    incident: int | None = None  # the number of the incident it was grouped into
 
 
 class FindingPage(BaseModel):
@@ -113,6 +114,22 @@ class EventOut(BaseModel):
     note: str | None
 
 
+class ChangeOut(BaseModel):
+    at: datetime
+    kind: str  # schema, rows, scan, or a recorded kind (deploy, etl, migration, config, other)
+    title: str
+    table: str | None
+    scope: str  # this table, linked table, database
+    details: dict[str, Any]
+
+
+class ChangesOut(BaseModel):
+    since: datetime
+    until: datetime
+    changes: list[ChangeOut]  # most recent first
+    more: int  # found beyond the ones listed
+
+
 class FindingDetail(FindingOut):
     description: str
     evidence: dict[str, Any]
@@ -122,6 +139,53 @@ class FindingDetail(FindingOut):
     reviewed_at: datetime | None
     review_note: str | None
     history: list[EventOut]
+    changes_before: ChangesOut | None = None  # what changed just before it was first seen
+
+
+class NewChange(BaseModel):
+    """A deploy, ETL change or migration, sent by CI or a person."""
+
+    title: str = Field(min_length=1, max_length=500)
+    kind: Literal["deploy", "etl", "migration", "config", "other"] = "deploy"
+    at: datetime | None = None  # with a time zone; default now
+    details: dict[str, str | int | float] = Field(default_factory=dict)
+
+
+class IncidentOut(BaseModel):
+    number: int
+    source: str
+    title: str
+    status: str
+    severity: str
+    owner: str | None
+    problems: int  # all of them
+    active_problems: int  # open + confirmed
+    tables: list[str]
+    created_at: datetime
+    updated_at: datetime
+    resolved_at: datetime | None
+    ticket_key: str | None
+    ticket_url: str | None
+
+
+class IncidentEvent(BaseModel):
+    at: datetime
+    by: str
+    action: str
+    note: str | None
+
+
+class IncidentDetail(IncidentOut):
+    findings: list[FindingOut]
+    changes_before: ChangesOut | None
+    history: list[IncidentEvent]
+
+
+class IncidentAction(BaseModel):
+    action: Literal["assign", "unassign", "rename", "resolve", "reopen"]
+    owner: str | None = Field(default=None, max_length=320)  # assign: an email
+    title: str | None = Field(default=None, max_length=500)  # rename
+    note: str | None = Field(default=None, max_length=2000)  # resolve / reopen
 
 
 class RuleOut(BaseModel):
@@ -282,3 +346,177 @@ class AuditOut(BaseModel):
     target_type: str | None
     target_id: str | None
     details: dict[str, Any]
+
+
+# --- the database map and column history (0.6) ---------------------------------------------
+
+
+class MapNodeOut(BaseModel):
+    table: str
+    schema_name: str
+    rows: int | None
+    health: float | None
+    problems: dict[str, int]
+    in_source: bool
+
+
+class MapEdgeOut(BaseModel):
+    id: uuid.UUID
+    child: str
+    child_columns: list[str]
+    parent: str
+    parent_columns: list[str]
+    kind: str
+    status: str
+    confidence: float | None
+
+
+class MapOut(BaseModel):
+    nodes: list[MapNodeOut]
+    edges: list[MapEdgeOut]
+
+
+class ColumnOut(BaseModel):
+    name: str
+    type: str
+    family: str
+    nullable: bool
+    in_primary_key: bool
+    rows: int | None
+    null_rate: float | None
+    distinct: int | None
+    min: str | None
+    max: str | None
+
+
+class TableOut(BaseModel):
+    table: str
+    kind: str
+    rows: int | None
+    health: float | None
+    problems: dict[str, int]
+    primary_key: list[str]
+    columns: list[ColumnOut]
+    links: list[MapEdgeOut]
+
+
+class ColumnPointOut(BaseModel):
+    at: datetime
+    row_count: int | None
+    null_rate: float | None
+    distinct_count: int | None
+    mean: float | None
+    avg_length: float | None
+    min_repr: str | None
+    max_repr: str | None
+
+
+class ColumnHistoryOut(BaseModel):
+    table: str
+    column: str
+    days: int
+    points: list[ColumnPointOut]
+
+
+# --- personal data and access (0.6) --------------------------------------------------------
+
+
+class ReaderOut(BaseModel):
+    name: str
+    via: str
+    superuser: bool
+
+
+class PersonalColumnOut(BaseModel):
+    table: str
+    column: str
+    kinds: list[str]
+    labels: list[str]
+    sensitive: bool
+    everyone: bool
+    row_security: bool
+    known: bool
+    readers: list[ReaderOut]
+
+
+class AccessChangeOut(BaseModel):
+    column: str  # "schema.table.column"
+    login: str
+    change: Literal["gained", "lost"]
+
+
+class PersonalDataOut(BaseModel):
+    taken_at: datetime | None
+    skipped: str | None
+    takeaways: list[str]
+    columns: list[PersonalColumnOut]
+    logins: list[str]
+    changes: list[AccessChangeOut]
+    previous_at: datetime | None
+
+
+# --- migration checks (0.6) ------------------------------------------------------------------
+
+
+class NewMigrationCheck(BaseModel):
+    ignore_columns: list[str] = Field(default_factory=list, max_length=200)
+    trim_strings: bool = True
+
+
+class TableCheckOut(BaseModel):
+    left: str
+    right: str
+    key: list[str]
+    columns: list[str]
+    rows_left: int
+    rows_right: int
+    matched: int
+    missing: int
+    extra: int
+    changed: int
+    sample_missing: list[str]
+    sample_extra: list[str]
+    sample_changed: list[str]
+    note: str | None
+    complete: bool
+    identical: bool
+
+
+class MigrationCheckOut(BaseModel):
+    id: uuid.UUID
+    started_at: datetime
+    finished_at: datetime | None
+    status: str
+    requested_by: str
+    safe: bool
+    error: str | None
+    tables: list[TableCheckOut]
+
+
+class PairOut(BaseModel):
+    name: str
+    left: str
+    right: str
+    settings: dict[str, Any]
+    last_check: MigrationCheckOut | None
+
+
+# --- plain-English questions (0.6) -----------------------------------------------------------
+
+
+class NewQuestion(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
+    ai: bool = True  # False = search only, even when AI is on
+
+
+class CiteOut(BaseModel):
+    kind: str
+    ref: str
+    label: str
+
+
+class QuestionAnswerOut(BaseModel):
+    question: str
+    text: str
+    cites: list[CiteOut]
+    by: str

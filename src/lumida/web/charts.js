@@ -229,3 +229,117 @@ export function linkMap(center, links, { width = 640 } = {}) {
   svg.append(box(cx, cy, center, "map__box--center"));
   return svg;
 }
+
+// The whole database: tables in layers by their longest chain of parents (parents left,
+// the tables that point at them right), ordered within a layer to cut crossings, drawn
+// with pan (drag) and zoom (wheel). nodes: [{table, rows, health, problems, in_source}],
+// edges: [{child, parent, kind, status, child_columns}]. onPick(kind, item) on a click.
+export const MAP_MAX_TABLES = 150;
+
+export function layoutMap(nodes, edges) {
+  const names = nodes.map((n) => n.table);
+  const parentsOf = new Map(names.map((n) => [n, []]));
+  for (const e of edges) if (parentsOf.has(e.child) && parentsOf.has(e.parent) && e.child !== e.parent) parentsOf.get(e.child).push(e.parent);
+  // Longest path from a table with no parents; a cycle can't push a layer past the count.
+  const layer = new Map(names.map((n) => [n, 0]));
+  for (let pass = 0; pass < names.length; pass++) {
+    let moved = false;
+    for (const n of names) {
+      const want = Math.min(names.length - 1, Math.max(0, ...parentsOf.get(n).map((p) => layer.get(p) + 1)));
+      if (want > layer.get(n)) { layer.set(n, want); moved = true; }
+    }
+    if (!moved) break;
+  }
+  const layers = [];
+  for (const n of [...names].sort()) (layers[layer.get(n)] ||= []).push(n);
+  const filled = layers.filter(Boolean);
+  // Barycenter ordering: each table near the average position of its parents.
+  const pos = new Map();
+  filled.forEach((l) => l.forEach((n, i) => pos.set(n, i)));
+  for (let sweep = 0; sweep < 4; sweep++) {
+    for (const l of filled.slice(1)) {
+      const bary = (n) => { const ps = parentsOf.get(n); return ps.length ? ps.reduce((a, p) => a + pos.get(p), 0) / ps.length : pos.get(n); };
+      l.sort((a, b) => bary(a) - bary(b) || a.localeCompare(b));
+      l.forEach((n, i) => pos.set(n, i));
+    }
+  }
+  return filled;
+}
+
+export function graphMap(nodes, edges, onPick, { boxW = 190, boxH = 44, gapX = 90, gapY = 18 } = {}) {
+  if (!nodes.length) return null;
+  const layers = layoutMap(nodes, edges);
+  const tallest = Math.max(...layers.map((l) => l.length));
+  const width = layers.length * (boxW + gapX) - gapX + 40;
+  const height = tallest * (boxH + gapY) - gapY + 40;
+  const at = new Map();
+  layers.forEach((l, li) => {
+    const offset = ((tallest - l.length) * (boxH + gapY)) / 2;
+    l.forEach((n, i) => at.set(n, { x: 20 + li * (boxW + gapX), y: 20 + offset + i * (boxH + gapY) }));
+  });
+  const svg = s("svg", { viewBox: `0 0 ${width} ${height}`, class: "chart graph", role: "img",
+    "aria-label": `map of ${nodes.length} tables and ${edges.length} links` });
+  const view = { x: 0, y: 0, w: width, h: height };
+  const apply = () => svg.setAttribute("viewBox", `${view.x} ${view.y} ${view.w} ${view.h}`);
+  svg.addEventListener("wheel", (ev) => {
+    ev.preventDefault();
+    const k = ev.deltaY > 0 ? 1.15 : 1 / 1.15;
+    const r = svg.getBoundingClientRect();
+    const fx = (ev.clientX - r.left) / r.width;
+    const fy = (ev.clientY - r.top) / r.height;
+    const w = Math.min(width * 3, Math.max(width / 12, view.w * k));
+    const hh = (w / view.w) * view.h;
+    view.x += (view.w - w) * fx; view.y += (view.h - hh) * fy; view.w = w; view.h = hh;
+    apply();
+  }, { passive: false });
+  let drag = null;
+  svg.addEventListener("pointerdown", (ev) => { drag = { x: ev.clientX, y: ev.clientY, moved: false }; });
+  svg.addEventListener("pointermove", (ev) => {
+    if (!drag) return;
+    const r = svg.getBoundingClientRect();
+    const dx = ((ev.clientX - drag.x) * view.w) / r.width;
+    const dy = ((ev.clientY - drag.y) * view.h) / r.height;
+    if (Math.abs(ev.clientX - drag.x) + Math.abs(ev.clientY - drag.y) > 3) drag.moved = true;
+    view.x -= dx; view.y -= dy; drag.x = ev.clientX; drag.y = ev.clientY;
+    apply();
+  });
+  const stop = () => { setTimeout(() => { drag = null; }, 0); };
+  svg.addEventListener("pointerup", stop);
+  svg.addEventListener("pointerleave", stop);
+  const click = (kind, item) => (ev) => { if (drag?.moved) return; ev.stopPropagation(); onPick(kind, item); };
+
+  for (const e of edges) {
+    const p = at.get(e.parent);
+    const c = at.get(e.child);
+    if (!p || !c) continue;
+    const x1 = p.x + boxW; const y1 = p.y + boxH / 2; const x2 = c.x; const y2 = c.y + boxH / 2;
+    const back = x2 <= x1; // same layer or a cycle: loop around
+    const d = back ? `M${x1},${y1} C${x1 + 60},${y1} ${x2 - 60},${y2} ${x2},${y2}`
+      : `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`;
+    const cls = `map__edge${e.kind === "declared" ? "" : " map__edge--inferred"}${e.status === "proposed" ? " map__edge--proposed" : ""}`;
+    svg.append(s("g", { class: "graph__link", onclick: null },
+      s("path", { d, class: "graph__hit" }), s("path", { d, class: cls }),
+      tip(`${e.child}(${e.child_columns.join(", ")}) → ${e.parent} · ${e.kind === "declared" ? "foreign key" : `found, ${e.status}`}`)));
+    svg.lastChild.addEventListener("click", click("edge", e));
+  }
+  for (const n of nodes) {
+    const { x, y } = at.get(n.table);
+    const open = Object.values(n.problems || {}).reduce((a, b) => a + b, 0);
+    const worst = SEVERITIES.find((sv) => n.problems?.[sv]);
+    const name = n.table.length > 26 ? `${n.table.slice(0, 25)}…` : n.table;
+    const g = s("g", { class: `graph__node${n.in_source ? "" : " graph__node--outside"}`, tabindex: 0, role: "button",
+      "aria-label": n.table },
+    s("rect", { x, y, width: boxW, height: boxH, rx: 7, class: `map__box${n.health === null || n.health === undefined ? ""
+      : n.health >= 85 ? " graph__box--good" : n.health >= 60 ? " graph__box--fair" : " graph__box--bad"}` }),
+    s("text", { x: x + 10, y: y + 18, class: "map__text" }, name),
+    s("text", { x: x + 10, y: y + 34, class: "chart__axis" },
+      n.in_source ? `${compact(n.rows)} rows${n.health === null || n.health === undefined ? "" : ` · health ${Math.round(n.health)}`}` : "another database"),
+    open ? s("g", {}, s("circle", { cx: x + boxW - 14, cy: y + 14, r: 8, fill: SEV_COLOR[worst] }),
+      s("text", { x: x + boxW - 14, y: y + 17.5, "text-anchor": "middle", class: "graph__count" }, open > 99 ? "99+" : open)) : null,
+    tip(`${n.table}${open ? ` · ${open} open problem${open === 1 ? "" : "s"}` : ""}`));
+    g.addEventListener("click", click("node", n));
+    g.addEventListener("keydown", (ev) => { if (ev.key === "Enter") onPick("node", n); });
+    svg.append(g);
+  }
+  return svg;
+}

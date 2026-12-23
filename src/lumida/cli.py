@@ -3,7 +3,8 @@
 Everyday use is ``lumida run <source>`` (the whole nightly job). The individual steps are
 also available: ``source``/``scan`` (1.3), ``discover``/``relationships``/``docs`` (1.4),
 ``detect``/``findings``/``finding`` (1.5-1.6), ``health`` (1.6), ``rules``/``rule``
-(Stage 2: AI-proposed, human-approved business rules), and ``lab`` (test lab).
+(Stage 2: AI-proposed, human-approved business rules), ``audit``, ``incidents``/``incident``
+and ``changes``/``change`` (0.5), and ``lab`` (test lab).
 """
 
 import argparse
@@ -17,6 +18,8 @@ from lumida import __version__
 from lumida.accounts.cli import add_user_parsers, run_user_command
 from lumida.accounts.passwords import WeakPasswordError
 from lumida.accounts.store import AccountError
+from lumida.audit.cli import add_audit_parser, run_audit_command
+from lumida.changes.store import ChangeError
 from lumida.context.cli import (
     add_context_parsers,
     run_answer_command,
@@ -38,10 +41,23 @@ from lumida.detection.cli import (
 from lumida.detection.recording import InvalidTransitionError
 from lumida.discovery.cli import (
     add_discovery_parsers,
+    run_column_command,
     run_discover_command,
     run_docs_command,
+    run_map_command,
+    run_question_command,
     run_relationships_command,
 )
+from lumida.discovery.map import TableNotFoundError
+from lumida.incidents.cli import (
+    add_incident_parsers,
+    run_change_command,
+    run_changes_command,
+    run_incident_command,
+    run_incidents_command,
+)
+from lumida.incidents.store import IncidentError, IncidentNotFoundError
+from lumida.incidents.tickets import TicketError
 from lumida.ingestion.cli import (
     add_ingestion_parsers,
     run_scan_command,
@@ -50,11 +66,14 @@ from lumida.ingestion.cli import (
 from lumida.ingestion.connections import ConnectionRefError
 from lumida.ingestion.scan import UnsupportedSourceError
 from lumida.ingestion.sources import SourceExistsError, SourceNotFoundError
+from lumida.ingestion.sql.hashing import HashingNotSupportedError
+from lumida.migration.cli import add_migration_parser, run_migration_command
 from lumida.pipeline_cli import (
     add_pipeline_parsers,
     run_health_command,
     run_run_command,
 )
+from lumida.reasoning.answers import QuestionError
 from lumida.reasoning.llm import LLMError
 from lumida.reconcile.cli import add_reconcile_parser, run_reconcile_command
 from lumida.reconcile.run import PairConfigError, PairNotFoundError
@@ -90,8 +109,15 @@ USER_ERRORS = (
     InvalidTransitionError,
     InvalidRuleError,
     InvalidSemanticChangeError,
+    IncidentError,
+    IncidentNotFoundError,
+    TicketError,
+    ChangeError,
+    TableNotFoundError,
+    QuestionError,
     LLMError,
     PairNotFoundError,
+    HashingNotSupportedError,
     PairConfigError,
     ContextError,
     AnswerError,
@@ -143,6 +169,9 @@ _COMMANDS: dict[str, Callable[[argparse.Namespace], int]] = {
     "discover": run_discover_command,
     "relationships": run_relationships_command,
     "docs": run_docs_command,
+    "map": run_map_command,
+    "column": run_column_command,
+    "question": run_question_command,
     "detect": run_detect_command,
     "findings": run_findings_command,
     "finding": run_finding_command,
@@ -163,6 +192,12 @@ _COMMANDS: dict[str, Callable[[argparse.Namespace], int]] = {
     "api": run_api_command,
     "user": run_user_command,
     "check": run_check_command,
+    "audit": run_audit_command,
+    "migration": run_migration_command,
+    "incidents": run_incidents_command,
+    "incident": run_incident_command,
+    "changes": run_changes_command,
+    "change": run_change_command,
     "setup": run_setup_command,
     "lab": _run_lab,
 }
@@ -176,6 +211,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     add_ingestion_parsers(subcommands)
     add_discovery_parsers(subcommands)
     add_detection_parsers(subcommands)
+    add_incident_parsers(subcommands)
+    add_migration_parser(subcommands)
+    add_audit_parser(subcommands)
     add_rule_parsers(subcommands)
     add_reconcile_parser(subcommands)
     add_semantic_parser(subcommands)
