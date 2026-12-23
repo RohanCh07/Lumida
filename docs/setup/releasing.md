@@ -35,11 +35,11 @@ Apache 2.0 (`LICENSE`, and `license = "Apache-2.0"` in `pyproject.toml`). Contri
 
 ## Each release
 0. Refresh the image's pinned dependencies and check them: `make lock`, then `make audit` (needs `pip install pip-tools`). Commit `deploy/requirements.lock` if it changed. The image installs exactly these versions, so this is how a release picks up security fixes; Dependabot's weekly pull requests do the same between releases.
-1. Set the version in `src/lumida/__init__.py` (e.g. `0.4.1`), commit and push. The workflow refuses a tag that doesn't match it.
+1. Set the version in `src/lumida/__init__.py` (e.g. `0.6.0`), commit and push. The workflow refuses a tag that doesn't match it.
 2. Tag and push:
    ```bash
-   git tag v0.4.1
-   git push origin v0.4.1
+   git tag v0.6.0
+   git push origin v0.6.0
    ```
 3. Watch *Actions → Release*: it checks the version, then builds and smoke-tests the image, publishes it for Intel/AMD and ARM to Docker Hub and ghcr.io (with an SBOM and build provenance), starts the published ARM image once as a check, and publishes the package (about 15 minutes; the ARM build runs under emulation).
 4. Test it like a customer, from an empty folder with no repository (next section).
@@ -57,7 +57,7 @@ Then open http://127.0.0.1:8000.
 
 **Docker:** check both architectures are there, then run it from an empty folder:
 ```bash
-docker buildx imagetools inspect rohanch07/lumida:0.4.1    # lists linux/amd64 and linux/arm64
+docker buildx imagetools inspect rohanch07/lumida:0.6.0    # lists linux/amd64 and linux/arm64
 curl -fsSLO https://raw.githubusercontent.com/RohanCh07/Lumida/main/deploy/docker-compose.yml
 curl -fsSL https://raw.githubusercontent.com/RohanCh07/Lumida/main/deploy/.env.example -o .env
 # set POSTGRES_PASSWORD in .env
@@ -68,7 +68,7 @@ Then open http://127.0.0.1:8000 and create the first admin with that code.
 
 **No internet at the customer (air-gapped):**
 ```bash
-docker pull rohanch07/lumida:0.4.1
-docker save rohanch07/lumida:0.4.1 -o lumida-0.4.1.tar
+docker pull rohanch07/lumida:0.6.0
+docker save rohanch07/lumida:0.6.0 -o lumida-0.6.0.tar
 ```
-They copy the file over and run `docker load -i lumida-0.4.1.tar`, then `docker compose up -d`.
+They copy the file over and run `docker load -i lumida-0.6.0.tar`, then `docker compose up -d`.

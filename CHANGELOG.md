@@ -3,7 +3,9 @@
 What changed in each version of Lumida, newest first. Upgrade notes say what to check
 before you upgrade an install that's already running.
 
-## Unreleased
+## 0.6.0 (2026-12-23)
+
+The first release since 0.4.1 on PyPI: it includes 0.4.2 below, and is the first one on Docker Hub.
 
 Upgrade note: migration 0009 adds the `incident` and `change_event` tables and
 `finding.incident_id`, migration 0010 adds `access_snapshot` and migration 0011 adds

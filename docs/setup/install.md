@@ -31,7 +31,7 @@ Edit `.env`:
   Across a network, add `?sslmode=require` (always encrypted) or `?sslmode=verify-full` (also checks the server's certificate). Other databases: [`databases.md`](databases.md).
 - Optional: **where alerts go**, a webhook URL from Slack, Microsoft Teams (Workflows), Discord, Google Chat or any https endpoint. `LUMIDA_ALERT_WEBHOOK_URL=...` is the default for every database; for a channel per database, add more under names of your own (`SLACK_DATA_ALERTS=https://hooks.slack.com/...`).
 - Optional: **AI features with your own provider and key** (section 11).
-- Optional: `LUMIDA_VERSION=0.4.2` to pin a version instead of `latest`. The image comes from Docker Hub (`rohanch07/lumida`) for Intel/AMD and ARM servers alike; the same image is on GitHub's registry if you prefer it: `LUMIDA_IMAGE=ghcr.io/rohanch07/lumida`.
+- Optional: `LUMIDA_VERSION=0.6.0` to pin a version instead of `latest`. The image comes from Docker Hub (`rohanch07/lumida`) for Intel/AMD and ARM servers alike; the same image is on GitHub's registry if you prefer it: `LUMIDA_IMAGE=ghcr.io/rohanch07/lumida`.
 
 `.env` holds secrets. Keep it on the server, out of version control, readable by you only (`chmod 600 .env`; Lumida writes it that way itself and warns at start if others can read it).
 
@@ -118,8 +118,8 @@ docker compose down -v     # also deletes everything Lumida learned
 
 ## Notes
 - **SQL Server:** build the image with Microsoft's ODBC driver from a copy of the repository; this accepts Microsoft's licence (https://aka.ms/odbc18eula): `docker build -t lumida:sqlserver --build-arg MSSQL=yes --build-arg ACCEPT_MSSQL_EULA=yes .`, then set `LUMIDA_IMAGE=lumida` and `LUMIDA_VERSION=sqlserver` in `.env`.
-- **Lumida without the bundled Postgres:** if you already run a Postgres for Lumida, the container alone is enough: `docker run -d -e LUMIDA_DATABASE_URL=postgresql+psycopg://lumida:<password>@pg-host:5432/lumida -e SHOP_DB_URL=... -p 127.0.0.1:8000:8000 rohanch07/lumida:0.4.2`.
-- **No internet on the server (air-gapped):** on a connected machine run `docker pull --platform linux/amd64 rohanch07/lumida:0.4.2` (or `linux/arm64`), then `docker save rohanch07/lumida:0.4.2 -o lumida.tar`; copy the file over and run `docker load -i lumida.tar`, then `docker compose up -d`.
+- **Lumida without the bundled Postgres:** if you already run a Postgres for Lumida, the container alone is enough: `docker run -d -e LUMIDA_DATABASE_URL=postgresql+psycopg://lumida:<password>@pg-host:5432/lumida -e SHOP_DB_URL=... -p 127.0.0.1:8000:8000 rohanch07/lumida:0.6.0`.
+- **No internet on the server (air-gapped):** on a connected machine run `docker pull --platform linux/amd64 rohanch07/lumida:0.6.0` (or `linux/arm64`), then `docker save rohanch07/lumida:0.6.0 -o lumida.tar`; copy the file over and run `docker load -i lumida.tar`, then `docker compose up -d`.
 - **Changing or removing a database:** in the web app, the database's *Settings* tab (admins).
 - **Rules in git and CI:** *Rules → Download as YAML*, and `lumida check` in your pipeline ([`rules_as_code.md`](../design/rules_as_code.md)).
 - **Included drivers:** Postgres, MySQL, Oracle, Snowflake (SQL Server: see above).

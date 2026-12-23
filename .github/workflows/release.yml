@@ -4,7 +4,7 @@ name: Release
 #   git tag v0.4.0 && git push origin v0.4.0
 # 1. checks the tag matches the package version (src/lumida/__init__.py)
 # 2. the Docker image, for Intel/AMD (linux/amd64) and ARM (linux/arm64: Apple silicon,
-#    Graviton, Raspberry Pi 4/5), tagged 0.4.0, 0.4 and latest, to
+#    Graviton, Raspberry Pi 4/5), tagged 0.6.0, 0.6 and latest, to
 #      - Docker Hub: docker.io/<DOCKERHUB_USERNAME>/lumida   (docker pull <user>/lumida)
 #      - GitHub:     ghcr.io/<owner>/lumida
 #    Docker Hub needs two repository secrets, DOCKERHUB_USERNAME and DOCKERHUB_TOKEN; without

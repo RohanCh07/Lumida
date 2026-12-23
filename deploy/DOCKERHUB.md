@@ -35,8 +35,8 @@ Lumida keeps everything it learns in that Postgres (it creates its tables on sta
 ## Tags
 | Tag | |
 |---|---|
-| `0.4.2` | one exact release (recommended in production) |
-| `0.4` | the newest patch of 0.4 |
+| `0.6.0` | one exact release (recommended in production) |
+| `0.6` | the newest patch of 0.6 |
 | `latest` | the newest release |
 
 ## Other commands

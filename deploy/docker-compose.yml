@@ -29,7 +29,7 @@ services:
     restart: unless-stopped
 
   lumida:
-    # From Docker Hub, for Intel/AMD and ARM machines. A specific version (e.g. 0.4.2) is
+    # From Docker Hub, for Intel/AMD and ARM machines. A specific version (e.g. 0.6.0) is
     # safer than latest: set LUMIDA_VERSION in .env. The same image is on GitHub's registry:
     # LUMIDA_IMAGE=ghcr.io/rohanch07/lumida
     image: ${LUMIDA_IMAGE:-docker.io/rohanch07/lumida}:${LUMIDA_VERSION:-latest}
