@@ -15,7 +15,7 @@ jobs:
   checks:
     runs-on: ubuntu-latest  # has Docker, so testcontainers integration tests run here
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-python@v7
         with:
@@ -66,7 +66,7 @@ jobs:
     # The self-hosted image must always build (Stage 4.1). Published only by release.yml.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build the image
         run: docker build -t lumida:ci .
       - name: Smoke test
@@ -86,7 +86,7 @@ jobs:
     if: vars.MSSQL_EULA_ACCEPTED == 'yes'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build the SQL Server variant
         run: docker build --build-arg MSSQL=yes --build-arg ACCEPT_MSSQL_EULA=yes -t lumida:ci-sqlserver .
       - name: Smoke test
