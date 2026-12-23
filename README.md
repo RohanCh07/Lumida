@@ -27,7 +27,7 @@ Works with **PostgreSQL, MySQL / MariaDB, SQL Server, Oracle and Snowflake**. Op
 pip install "lumida[all]" && lumida serve     # then open http://127.0.0.1:8000
 ```
 
-![Lumida's overview: health score, open problems by severity, and the problems that need you today](docs/assets/overview.png)
+![Lumida's overview: health score, open problems by severity, and what waits for your answer](docs/assets/overview.png)
 
 <sub>Screenshots come from Lumida's built-in test lab (a simulated shop database with planted problems), not customer data.</sub>
 
@@ -42,8 +42,8 @@ pip install "lumida[all]" && lumida serve     # then open http://127.0.0.1:8000
 - **Data checks in CI.** Keep approved rules in git and fail the build when data breaks them.
 - **A semantic layer, drafted.** Lumida turns the keys, joins and column profiles it found into entities, dimensions and metrics. You approve each one, and it writes them as dbt files.
 
-## Every problem comes with its evidence
-![A problem page: the measured numbers, the threshold, and the tables the problem touches](docs/assets/problem.png)
+## Every problem is explained
+![A problem page: what it means, what to do first, and buttons to say whether it's a real problem](docs/assets/problem.png)
 
 ## What it finds
 | Kind | Examples |
