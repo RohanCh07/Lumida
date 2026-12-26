@@ -81,7 +81,7 @@ jobs:
       - uses: docker/setup-qemu-action@v3
         with:
           platforms: arm64
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
 
       # One platform loaded locally first, so the release stops before anything is pushed
       # if the image doesn't start.
