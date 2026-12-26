@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=77", "wheel"]  # 77+: SPDX licence expressions
+requires = ["setuptools>=84.2.1", "wheel"]  # 77+: SPDX licence expressions
 build-backend = "setuptools.build_meta"
 
 [project]
