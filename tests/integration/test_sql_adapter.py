@@ -9,7 +9,7 @@
 import os
 import random
 from collections.abc import Callable, Iterator
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -32,6 +32,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from lumida.db import create_db_engine
+from lumida.detection.column_types import TEXT_PATTERNS, check_column_types
 from lumida.detection.rows import ROW_OUTLIER, check_row_outliers
 from lumida.detection.runner import detect
 from lumida.discovery.catalog import load_catalog
@@ -258,3 +259,17 @@ def test_the_engine_works_end_to_end_on_mysql(
         )
     ).all()
     assert [f.evidence["outlier_rows"] for f in found] == [FAT_FINGERS]  # quantity only
+
+    # The wrong-type check and rows per day also speak MySQL.
+    with factory(source) as adapter:
+        mails = adapter.scan_formats(
+            KeyRef(schema, "customers", ("email", "id")), TEXT_PATTERNS, sample_rows=1000
+        )
+        assert mails.matches["id"]["whole_number"] == mails.non_null["id"] == 200
+        assert not any(mails.matches["email"].values())
+        days = adapter.rows_per_day(
+            KeyRef(schema, "orders", ("shipped_at",)), "order_date", date(2026, 1, 1), None
+        )
+    assert days[0].day == date(2026, 1, 1)
+    assert sum(d.rows for d in days) == 1000
+    assert check_column_types(session, source, adapter_factory=factory).errors == {}

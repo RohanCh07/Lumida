@@ -24,7 +24,7 @@ A condition is only resolved if its subject was actually **evaluated** this run.
 
 ## 2. Learning "normal"
 - **Baseline:** the last **14** scans (`baseline_scans`).
-- **Cold start:** with fewer than **7** earlier scans (`min_history_scans`), statistical checks report *"still learning"* instead of guessing. `lumida detect` prints how many measurements are still learning.
+- **Cold start:** with fewer than **7** earlier scans (`min_history_scans`), statistical checks report *"still learning"* instead of guessing. `lumida detect` prints how many measurements are still learning. Tables with a usable date column get an early estimate from their own dates meanwhile: [`new_tables`](new_tables.md).
 - **Robust statistics:** median and MAD (median absolute deviation) instead of mean and standard deviation, so one odd day in the history doesn't distort "normal":
   ```
   robust_z = (value − median(history)) / max(1.4826 × MAD(history), min_spread)
@@ -43,6 +43,9 @@ A condition is only resolved if its subject was actually **evaluated** this run.
 | `primary_key_removed` | event | a table lost its primary key | high |
 | `missing_primary_key` | condition | a table has *never* had a primary key | medium |
 | `unindexed_foreign_key` | condition | a relationship's child columns (declared or discovered) aren't the leading columns of any index, so joins and parent deletes scan the whole table | low |
+
+### Column types (no learning needed)
+`wrong_type`: text holding dates, numbers, yes/no, IDs or JSON; whole numbers holding dates; money in floating point. Low, or medium when some values already can't be read. See [`new_tables`](new_tables.md).
 
 ### Column values (each column against its own history)
 | Check | Fires when | Severity |

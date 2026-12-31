@@ -66,6 +66,10 @@ These combine into a **confidence**:
 - Counts like `lifetime_orders` are measures, not links.
 - A table's own primary key never "points" at another column of the same table.
 
+**Columns stored as the wrong type** ([design](../design/new_tables.md)): the database counts how many values of a column can be read as a date, a number, yes/no and so on. *"Dates in shop.bookings.booked_on are stored as text, and 25 of 1,565 can't be read"*, with the type to use instead. No history needed.
+
+**New tables:** when one appears, Lumida suggests rules for it (borrowed from approved rules on same-named columns, dates in the right order, amounts not below zero) and puts up to three questions about it first. A rule runs only after a person approves it.
+
 **Result on ShopCo:** **15 of 15** relationships found, **0 wrong**.
 
 **People decide:**
@@ -89,12 +93,12 @@ tonight:                                  8.0%
 ```
 - **Median and "typical spread"** are used rather than averages, so one odd night in the history doesn't distort "normal".
 - A change must be **statistically unusual *and* big enough to matter**, e.g. at least +2 points of NULLs.
-- With fewer than **7** nights of history, a check says *"still learning"* rather than guessing.
+- With fewer than **7** nights of history, a check says *"still learning"* rather than guessing. Until then, tables with a date column get a careful **early estimate** from the dates already in the data ([design](../design/new_tables.md)): *"public.orders got 8 new rows on 2026-06-10; usually about 50"*.
 - **Weekly rhythm:** volume is compared with **the same weekday**. A quiet Monday is compared with last Monday, not with a busy Friday.
 - **Small numbers are noisy:** a table that usually gets 9 rows a night can easily get 3 (counts naturally wobble by about √9 = 3). A drop only counts when it's far bigger than that wobble, or when nothing arrives at all.
 - **Batch vs trickle:** a table filled by a nightly job (its newest timestamp is always about 02:00) that gets nothing new means the job didn't run. A table that users fill all day (newest timestamp 09:00 one day, 17:00 the next) is only judged if it usually gets at least **5** new rows a night. Below that, a quiet day is just chance.
 
-### What it catches (12 checks)
+### What it catches (13 checks)
 | Kind | ShopCo examples |
 |---|---|
 | **Structure** | *"Column shop.products.weight_grams was removed"* · *"Type of shop.orders.channel changed: varchar(20) → varchar(50)"* · *"legacy.INV_LINE lost its primary key"* · tables with no PK · relationship columns without an index |

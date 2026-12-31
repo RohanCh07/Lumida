@@ -42,6 +42,7 @@ Logins, people and the audit log: [`accounts.md`](accounts.md).
 | `GET /sources/{name}/relationships?include_rejected=` | discovered links between tables (declared or inferred, confidence, signals, AI opinion) |
 | `POST /relationships/{id}/review` | `{action: confirm/reject}` |
 | `GET /sources/{name}/questions?limit=` | the most useful unanswered questions, best first, each with a suggested answer |
+| `GET /sources/{name}/new-tables` | tables that appeared in the last two weeks: checks done and needed, the date column used meanwhile, open questions, suggested rules, problems |
 | `POST /sources/{name}/answers` | `{key, value}`: the answer becomes a check, a deadline, a closed day or an importance level |
 
 Example:

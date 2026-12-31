@@ -46,6 +46,13 @@ PLAIN: dict[str, PlainWords] = {
         "looking it up. The data isn't wrong, but pages and reports can get slow.",
         "Not urgent. Mention it to your database team, especially if something feels slow.",
     ),
+    "wrong_type": PlainWords(
+        "This field holds one kind of information but is stored as another, like a date kept "
+        "as plain text. It then sorts and adds up wrongly, and nothing stops someone from "
+        "saving a value that makes no sense.",
+        "Show this to your database team. They can change how the field is stored, after "
+        "fixing any values that can't be read.",
+    ),
     # Links between tables
     "orphan_rows": PlainWords(
         "Some records belong to something that doesn't exist, like an order whose customer "

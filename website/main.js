@@ -113,7 +113,7 @@
   tabset(document.getElementById("steps"));
   tabset(document.getElementById("app-tabs"));
 
-  // What it finds: eight glass cards on a ring. Scrolling with the mouse on or near the cards turns
+  // What it finds: nine glass cards on a ring. Scrolling with the mouse on or near the cards turns
   // them, and so do a drag, a click and the arrows. On phones it's a plain row you swipe.
   const orbit = document.getElementById("orbit");
   const ring = orbit.querySelector(".orbit__ring");

@@ -33,6 +33,7 @@ pip install "lumida[all]" && lumida serve     # then open http://127.0.0.1:8000
 
 ## Why teams use it
 - **No rules to write first.** Lumida works out how your tables connect and learns what a normal day looks like for each one. Useful findings arrive after the first night.
+- **New tables and databases count too.** Lumida estimates a normal day from the dates already in your data, so it doesn't start from zero. For each new table it suggests rules and asks up to three short questions.
 - **Evidence, not alarms.** Every problem says what it means and what to do first, with the numbers and the IDs of the rows involved. Confirm or dismiss it, and Lumida remembers.
 - **Alerts where you already look.** Slack, Microsoft Teams, Discord, Google Chat or any webhook, one default or one per database, with a *Send a test alert* button.
 - **AI that proposes, people who approve.** Bring any OpenAI-compatible service, a local model (Ollama, LM Studio, vLLM) or Gemini, with your own key. It suggests business rules and explains problems; nothing takes effect without a reviewer. Or leave AI off.
@@ -53,6 +54,7 @@ pip install "lumida[all]" && lumida serve     # then open http://127.0.0.1:8000
 | **Strange values** | sudden blanks, out-of-range numbers, "USA" next to "US", near-duplicate emails |
 | **Business rules** | "shipped after ordered", "total = sum of lines" |
 | **Missing updates** | far fewer new rows than usual, tables that stopped updating, missed deadlines (it knows weekdays and closed days) |
+| **Wrong kind of column** | dates, numbers or yes/no kept as text, dates kept as whole numbers, money in rounded numbers, with the type to use instead |
 | **More** | unusual rows, copies that disagree (app database vs warehouse), personal data in unexpected places |
 
 ## Get started

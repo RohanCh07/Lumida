@@ -97,7 +97,7 @@
         </header>
         <div class="steps rise" id="steps" role="tablist" aria-label="How it works">
           <button class="step" type="button" role="tab" id="how-t1" aria-controls="how-p1" aria-selected="true"><span class="step__n">01</span><b>It connects the dots</b><span>It works out what belongs to what, like an order to its customer, even if nobody wrote it down.</span></button>
-          <button class="step" type="button" role="tab" id="how-t2" aria-controls="how-p2" aria-selected="false"><span class="step__n">02</span><b>It learns what’s normal</b><span>A quiet Sunday or a real problem? It learns the difference from your own history.</span></button>
+          <button class="step" type="button" role="tab" id="how-t2" aria-controls="how-p2" aria-selected="false"><span class="step__n">02</span><b>It learns what’s normal</b><span>A quiet Sunday or a real problem? It learns the difference from your own history, starting with the dates already in your data.</span></button>
           <button class="step" type="button" role="tab" id="how-t3" aria-controls="how-p3" aria-selected="false"><span class="step__n">03</span><b>It asks you</b><span>Some things only you know. It asks one short question at a time and suggests an answer.</span></button>
           <button class="step" type="button" role="tab" id="how-t4" aria-controls="how-p4" aria-selected="false"><span class="step__n">04</span><b>It tells you</b><span>One morning message with only what’s new, in Slack, Teams or another chat tool.</span></button>
         </div>
@@ -150,11 +150,11 @@
     <section class="sec sec--glow" id="checks" aria-labelledby="checks-title">
       <div class="wrap">
         <header class="head ">
-          <div><p class="label"><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg>What it finds</p><h2 id="checks-title">Eight kinds of problems, <span>checked every night.</span></h2></div>
+          <div><p class="label"><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg>What it finds</p><h2 id="checks-title">Nine kinds of problems, <span>checked every night.</span></h2></div>
           <p class="head__text">Each one says how serious it is. Together they give every database a health score out of 100.</p>
         </header>
       </div>
-      <div class="orbit" id="orbit" role="group" aria-label="Eight kinds of problems">
+      <div class="orbit" id="orbit" role="group" aria-label="Nine kinds of problems">
           <ul class="orbit__ring">
             <li class="glass"><h3>Broken links</h3><p>Records that belong to something that no longer exists.</p><p class="glass__eg"><i class="dot dot--high"></i>312 orders belong to customers that don’t exist</p></li>
             <li class="glass"><h3>Strange values</h3><p>Blanks that suddenly appear, impossible numbers, the same thing spelled two ways.</p><p class="glass__eg"><i class="dot dot--med"></i>“USA” in 41 places where it used to say “US”</p></li>
@@ -164,8 +164,9 @@
             <li class="glass"><h3>Copies that don’t match</h3><p>Your reports use a copy of the data, and the copy is incomplete.</p><p class="glass__eg"><i class="dot dot--high"></i>46 orders are missing from the reports’ copy</p></li>
             <li class="glass"><h3>Personal data in the wrong place</h3><p>Emails, phone or card numbers where nobody expects them.</p><p class="glass__eg"><i class="dot dot--crit"></i>Card numbers typed into support notes</p></li>
             <li class="glass"><h3>Changes to the database itself</h3><p>Someone removed or changed a part that other things rely on.</p><p class="glass__eg"><i class="dot dot--high"></i>The invoices table lost its unique ID</p></li>
+            <li class="glass"><h3>Information stored the wrong way</h3><p>Dates and amounts kept as plain text, so they sort and add up wrongly.</p><p class="glass__eg"><i class="dot dot--med"></i>25 booking dates that can’t be read as dates</p></li>
           </ul>
-          <div class="orbit__nav"><button type="button" data-turn="-1" aria-label="Previous">←</button><span id="orbit-n" aria-live="polite">01<i>/08</i></span><button type="button" data-turn="1" aria-label="Next">→</button></div>
+          <div class="orbit__nav"><button type="button" data-turn="-1" aria-label="Previous">←</button><span id="orbit-n" aria-live="polite">01<i>/09</i></span><button type="button" data-turn="1" aria-label="Next">→</button></div>
       </div>
     </section>
 
@@ -380,6 +381,7 @@ Lumida isn't set up yet. Finish in your browser:
           <details><summary>Do I need to be technical to use it?</summary><p>No, not to use it. Someone technical sets it up once and connects your database. After that you read the morning message and answer simple questions in your browser.</p></details>
           <details><summary>What is a database, and do we have one?</summary><p>It's where your software keeps its information: customers, orders, payments. If you have an online shop, an app or a booking system, there is almost certainly a database behind it.</p></details>
           <details><summary>Can Lumida break something or change our data?</summary><p>It isn't able to. Lumida uses a login that can only read, and it puts time limits on its checks.</p></details>
+          <details><summary>What if our database is new, or we add a new table?</summary><p>Some checks work from the first night, like broken links and dates kept as text. If the records carry a date, Lumida uses it to estimate what a normal day looks like. For each new table it suggests rules and asks you a few short questions. After about a week it knows the table from its own checks.</p></details>
           <details><summary>Does it fix the problems for us?</summary><p>No. It shows you what's wrong, which records are affected and what to look at first. A person decides what to do.</p></details>
           <details><summary>Do you see our data?</summary><p>No. Lumida runs on your own computers and sends nothing to us. The morning message goes to your own chat tool.</p></details>
           <details><summary>What does it cost?</summary><p>The software is free and open source, and early access is free during the beta.</p></details>

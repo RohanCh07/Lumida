@@ -32,6 +32,7 @@ SHOP_DB_URL=postgresql+psycopg://readonly_user:<password>@db-host:5432/shop
 - **Relationships:** links nobody declared, orphan rows, duplicates.
 - **Values:** sudden empties, out-of-range numbers, "USA" next to "US", near-duplicate emails.
 - **Business rules:** "shipped after ordered", "total = sum of lines". AI proposes, you approve.
+- **Column types:** dates, numbers or yes/no kept as text, dates kept as whole numbers, with the type to use instead.
 - **Loads:** volume drops, tables that stopped updating, missed deadlines; it knows weekdays and closed days.
 - **Unusual rows**, **copies that disagree** (app database vs warehouse) and **personal data in unexpected places**.
 

@@ -7,9 +7,13 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from itertools import pairwise
 from statistics import median
+from typing import Any
 
 from lumida.detection.context import DetectionContext, fingerprint
+from lumida.detection.early import DatedHistory, early_stale, early_volume
 from lumida.detection.framework import Check, CheckOutput, Observation
+from lumida.detection.stats import is_volume_drop, volume_noise
+from lumida.discovery.catalog import TableInfo
 from lumida.graph.models import AssetProfile, FindingCategory, TypeFamily
 from lumida.reconcile.compare import comparable
 
@@ -46,10 +50,12 @@ def volume_drop(ctx: DetectionContext) -> CheckOutput:
         deltas = _deltas(series)  # (profile, rows added since the previous scan)
         if len(deltas) < 2:
             out.learning += 1
+            _early_volume_drop(ctx, table, current, out)
             continue
         *past, (_, added) = deltas
         if not ctx.enough_history(past):
             out.learning += 1
+            _early_volume_drop(ctx, table, current, out)
             continue
         if any(d < 0 for _, d in past):
             continue  # tables that shrink (full refreshes, purges) aren't append-like
@@ -109,7 +115,7 @@ def stale_table(ctx: DetectionContext) -> CheckOutput:
         if this_scan is not None and ctx.is_closed_day(this_scan.measured_at):
             continue  # nothing new is expected on a closed day
         best: _Clock | None = None
-        enough = False
+        enough = moved = False
         for column in table.columns.values():
             if column.family not in TIME_FAMILIES:
                 continue
@@ -120,6 +126,7 @@ def stale_table(ctx: DetectionContext) -> CheckOutput:
             if not ctx.enough_history(values):
                 continue
             enough = True
+            moved = moved or current.max_repr > values[-1]
             advanced = sum(1 for a, b in pairwise(values) if b > a)
             regularity = advanced / (len(values) - 1)
             if regularity < s.freshness_min_regularity:
@@ -135,8 +142,11 @@ def stale_table(ctx: DetectionContext) -> CheckOutput:
                 )
         if not enough:
             out.learning += 1
+            _early_stale_table(ctx, table, this_scan, out)
             continue
         fp = fingerprint(STALE_TABLE, table.asset_key)
+        if moved:
+            out.evaluated.add(fp)  # something new arrived, so an earlier finding is over
         if best is None:
             continue  # no column that normally moves: freshness can't be judged
         trickle = not best.batch
@@ -172,6 +182,102 @@ def stale_table(ctx: DetectionContext) -> CheckOutput:
     return out
 
 
+def _early_volume_drop(
+    ctx: DetectionContext, table: TableInfo, current: AssetProfile, out: CheckOutput
+) -> None:
+    """Too few scans yet: judge the last complete day by the table's own dates (early.py)."""
+    s, history = ctx.settings, DatedHistory.of(current)
+    if history is None:
+        return
+    found = early_volume(history, ctx.people.closed_weekdays, s)
+    if found is None:
+        return
+    fp = fingerprint(VOLUME_DROP, table.asset_key)
+    out.evaluated.add(fp)
+    if not found.low:
+        return
+    out.observations.append(
+        Observation(
+            fingerprint=fp,
+            category=FindingCategory.TIME_SERIES,
+            severity=s.severity_early,
+            title=(
+                f"{table.ref} got {found.rows:,} new rows on {history.last_day}; "
+                f"usually about {found.usual:,.0f}"
+            ),
+            description=(
+                f"{found.rows:,} rows in {table.ref} have {history.column} on "
+                f"{history.last_day}, {found.rows / found.usual:.0%} of the usual "
+                f"{found.usual:,.0f} (median of {len(found.samples)} earlier days, same "
+                f"weekday). {_early_note(history)} A load may have failed or been partial."
+            ),
+            evidence={
+                "rows_added": found.rows,
+                "usual_rows_added": found.usual,
+                "ratio": round(found.rows / found.usual, 3),
+                "threshold_ratio": s.early_volume_drop_ratio,
+                "baseline_samples": found.samples,
+                **_early_evidence(history),
+            },
+            asset_key=table.asset_key,
+        )
+    )
+
+
+def _early_stale_table(
+    ctx: DetectionContext, table: TableInfo, current: AssetProfile | None, out: CheckOutput
+) -> None:
+    s, history = ctx.settings, DatedHistory.of(current)
+    if history is None:
+        return
+    found = early_stale(history, ctx.people.closed_weekdays, s)
+    if found is None:
+        return
+    fp = fingerprint(STALE_TABLE, table.asset_key)
+    out.evaluated.add(fp)
+    if not found.stale:
+        return
+    out.observations.append(
+        Observation(
+            fingerprint=fp,
+            category=FindingCategory.TIME_SERIES,
+            severity=s.severity_early,
+            title=f"{table.ref} got nothing new since {found.newest}",
+            description=(
+                f"The newest {table.ref}.{history.column} is on {found.newest}. Since then "
+                f"{found.missed} days passed that usually have new rows. "
+                f"{_early_note(history)} The process that fills {table.ref} probably stopped."
+            ),
+            evidence={
+                "column": history.column,
+                "latest_value": found.newest.isoformat(),
+                "days_missed": found.missed,
+                "threshold_days_missed": s.early_stale_days,
+                **_early_evidence(history),
+            },
+            asset_key=table.asset_key,
+            column_key=table.columns[history.column].column_key
+            if history.column in table.columns
+            else None,
+        )
+    )
+
+
+def _early_note(history: DatedHistory) -> str:
+    return (
+        "Lumida hasn't watched this table long enough yet, so “usual” is an early estimate "
+        f"from the dates in {history.column}."
+    )
+
+
+def _early_evidence(history: DatedHistory) -> dict[str, Any]:
+    return {
+        "early_estimate": True,
+        "learned_from_column": history.column,
+        "learned_from_days": len(history.days()),
+    }
+
+
 _TIME_OF_DAY = re.compile(r"[ T](\d{2}):(\d{2})")
 _MINUTES_PER_DAY = 24 * 60
 
@@ -203,23 +309,6 @@ def _usual_rows_added(ctx: DetectionContext, asset_key: uuid.UUID) -> float:
         return math.inf
     deltas = [added for _, added in _deltas(history)]
     return median(deltas) if deltas else math.inf
-
-
-def volume_noise(usual: float) -> float:
-    """Normal day-to-day variation in a count of independently arriving rows: about the
-    square root of the usual count (±3 for 9 rows a day, ±6.4 for 41)."""
-    return math.sqrt(usual)
-
-
-def is_volume_drop(added: int, usual: float, ratio: float, noise_sigmas: float) -> bool:
-    """Far fewer rows than usual: below ``ratio`` of the usual, and further below it than
-    ``noise_sigmas`` times the normal noise, so a slow day on a small table isn't a drop.
-    No new rows at all is always a drop (callers skip tables that usually gain < 5)."""
-    if usual <= 0:
-        return False
-    if added <= 0:
-        return True
-    return added < ratio * usual and usual - added > noise_sigmas * volume_noise(usual)
 
 
 def volume_baseline(

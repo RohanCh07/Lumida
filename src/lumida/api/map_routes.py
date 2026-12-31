@@ -1,25 +1,32 @@
 """The whole-database map, a table's page and a column's history (0.6), under ``/api/v1``.
 Read-only and viewer role: they show what earlier scans stored."""
 
+import uuid
 from dataclasses import asdict
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 
 from lumida.api.auth import DB, Viewer
 from lumida.api.onboarding_routes import JobOut, job_out
 from lumida.api.schemas import (
+    ByDateOut,
     ColumnHistoryOut,
     ColumnOut,
     ColumnPointOut,
+    DayRowsOut,
     MapEdgeOut,
     MapNodeOut,
     MapOut,
     NewQuestion,
+    NewTableOut,
     QuestionAnswerOut,
     TableOut,
 )
+from lumida.context.new_tables import describe_new_tables
+from lumida.detection.early import DatedHistory
 from lumida.discovery.catalog import load_catalog
 from lumida.discovery.map import (
     MapEdge,
@@ -29,6 +36,7 @@ from lumida.discovery.map import (
     database_map,
 )
 from lumida.graph.models import JobKind, utcnow
+from lumida.graph.queries import get_asset_profile_history
 from lumida.ingestion.sources import get_source
 from lumida.onboarding.jobs import enqueue
 from lumida.reasoning.answers import search
@@ -76,7 +84,24 @@ def table_page(name: str, table: str, session: DB, me: Viewer) -> TableOut:
         table=table, kind=info.kind, rows=node.rows, health=node.health, problems=node.problems,
         primary_key=list(info.primary_key), columns=columns,
         links=[_edge(e) for e in found.edges if table in (e.child, e.parent)],
+        by_date=_by_date(session, info.asset_key),
     )  # fmt: skip
+
+
+def _by_date(session: Session, asset_key: uuid.UUID) -> ByDateOut | None:
+    latest = get_asset_profile_history(session, asset_key, limit=1)
+    history = DatedHistory.of(latest[0]) if latest else None
+    if history is None or not history.rows:
+        return None
+    days = [DayRowsOut(day=d, rows=history.rows.get(d, 0)) for d in history.days()]
+    return ByDateOut(column=history.column, days=days)
+
+
+@router.get("/sources/{name}/new-tables")
+def new_tables_route(name: str, session: DB, me: Viewer) -> list[NewTableOut]:
+    """Tables that appeared in the last two weeks, and what Lumida can do for each already."""
+    src = get_source(session, name, me.tenant_id)
+    return [NewTableOut(**asdict(t)) for t in describe_new_tables(session, src, utcnow())]
 
 
 @router.get("/sources/{name}/tables/{table}/columns/{column}/history")

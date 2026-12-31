@@ -8,6 +8,7 @@ from the catalog; all measuring inside the database. What differs per database i
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import date
 from types import TracebackType
 from typing import Self
 
@@ -16,6 +17,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.pool import NullPool
 
 from lumida.ingestion.base import (
+    DayCounts,
     DiscoveredTable,
     GrantReading,
     HealthLimits,
@@ -30,7 +32,7 @@ from lumida.ingestion.base import (
     TableMeasurement,
 )
 from lumida.ingestion.settings import ScanSettings
-from lumida.ingestion.sql import catalog, hashing, pii, queries
+from lumida.ingestion.sql import by_date, catalog, hashing, pii, queries
 from lumida.ingestion.sql.dialects import call_timeout_hook, profile_for
 from lumida.rules.spec import RuleSpec
 
@@ -164,6 +166,22 @@ class SqlAdapter:
             raise pii.RegexNotSupportedError(f"no regular expressions on {self.dialect.name}")
         with self.read_only() as conn:
             return pii.count_pii(conn, table, patterns, sample_rows, self.dialect.name)
+
+    def scan_formats(self, table: KeyRef, patterns: dict[str, str], sample_rows: int) -> PiiCounts:
+        """How many values, read as text, match each pattern (the wrong-type check)."""
+        if self.dialect.name not in pii.REGEX_DIALECTS:
+            raise pii.RegexNotSupportedError(f"no regular expressions on {self.dialect.name}")
+        with self.read_only() as conn:
+            return pii.count_pii(
+                conn, table, patterns, sample_rows, self.dialect.name, as_text=True
+            )
+
+    def rows_per_day(
+        self, table: KeyRef, clock: str, since: date, timezone: str | None
+    ) -> list[DayCounts]:
+        """Rows per day of ``clock``, with the empty values of ``table.columns``."""
+        with self.read_only() as conn:
+            return by_date.rows_per_day(conn, table, clock, since, timezone, self.dialect.name)
 
     def bucket_hashes(
         self, table: hashing.HashTable, prefixes: list[str], width: int

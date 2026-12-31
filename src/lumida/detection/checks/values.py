@@ -5,6 +5,7 @@ import re
 from statistics import median
 
 from lumida.detection.context import DetectionContext, fingerprint
+from lumida.detection.early import DatedHistory, early_empty
 from lumida.detection.framework import Check, CheckOutput, Observation
 from lumida.detection.stats import robust_z
 from lumida.discovery.catalog import ColumnInfo, TableInfo
@@ -32,6 +33,7 @@ def null_rate_spike(ctx: DetectionContext) -> CheckOutput:
         past = [p.null_rate for p in history if p.null_rate is not None]
         if not ctx.enough_history(past):
             out.learning += 1
+            _early_empty_values(ctx, table, column, out)
             continue
         fp = fingerprint(NULL_RATE_SPIKE, column.column_key)
         out.evaluated.add(fp)
@@ -70,6 +72,57 @@ def null_rate_spike(ctx: DetectionContext) -> CheckOutput:
             )
         )
     return out
+
+
+def _early_empty_values(
+    ctx: DetectionContext, table: TableInfo, column: ColumnInfo, out: CheckOutput
+) -> None:
+    """Too few scans yet: compare recent days with earlier ones, by the date the rows were
+    created (early.py). Needs a second scan, to tell a problem from "filled in later"."""
+    s = ctx.settings
+    earlier, current = ctx.asset_series(table.asset_key)
+    now = DatedHistory.of(current)
+    if now is None:
+        return
+    before = DatedHistory.of(earlier[-1]) if earlier else None
+    found = early_empty(before, now, column.name, s)
+    if found is None:
+        return
+    fp = fingerprint(NULL_RATE_SPIKE, column.column_key)
+    out.evaluated.add(fp)
+    if found.since is None:
+        return
+    ref = f"{table.ref}.{column.name}"
+    out.observations.append(
+        Observation(
+            fingerprint=fp,
+            category=FindingCategory.COLUMN_VALUE,
+            severity=s.severity_early,
+            title=(
+                f"Empty values in {ref} jumped from {found.baseline:.1%} to "
+                f"{found.current:.1%} for rows since {found.since}"
+            ),
+            description=(
+                f"{found.empty_rows:,} of {found.rows:,} rows created since {found.since} have "
+                f"no {column.name}; before that it was {found.baseline:.1%} a day (median of "
+                f"{found.days} days). Lumida hasn't watched this table long enough yet, so "
+                f"“normal” is an early estimate from the dates in {now.column}."
+            ),
+            evidence={
+                "baseline_null_rate": round(found.baseline, 4),
+                "current_null_rate": round(found.current, 4),
+                "null_rows": found.empty_rows,
+                "rows": found.rows,
+                "since": found.since.isoformat(),
+                "min_increase": s.early_null_min_increase,
+                "early_estimate": True,
+                "learned_from_column": now.column,
+                "learned_from_days": found.days,
+            },
+            asset_key=table.asset_key,
+            column_key=column.column_key,
+        )
+    )
 
 
 def out_of_range(ctx: DetectionContext) -> CheckOutput:

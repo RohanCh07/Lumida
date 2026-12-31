@@ -137,6 +137,8 @@ body.bare::before { display: none; }
 .panel__more { font-size: 0.88rem; justify-self: start; color: var(--text); border-bottom: 1px solid var(--line-3); padding-bottom: 2px; }
 .panel__more:hover { color: var(--white); border-color: var(--champagne); text-decoration: none; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.todo { display: flex; gap: 4px 18px; flex-wrap: wrap; }
+.todo a { text-decoration: underline; text-underline-offset: 3px; }
 .row.between, .between { justify-content: space-between; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .stack { display: grid; gap: 12px; align-content: start; }

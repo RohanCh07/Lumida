@@ -13,6 +13,9 @@ each question pre-filled with its best guess:
 | How late is too late? | a table with a time column | a freshness deadline |
 | How important is this table? | the largest tables first | health and alert weighting |
 
+A table that appeared recently gets up to ``QUESTIONS_PER_NEW_TABLE`` of these first, one of
+each kind: it has no history yet, so an answer helps it most.
+
 Answered questions aren't asked again; "don't know" (``?`` or blank) comes back after
 ``REASK_AFTER_DAYS``. Expectations become rules (origin ``user``, active), so they run
 as plain SQL every night and are reviewed like every other rule.
@@ -20,7 +23,7 @@ as plain SQL every night and are reviewed like every other rule.
 
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -35,6 +38,7 @@ from lumida.context.store import (
     parse_weekdays,
     set_note,
 )
+from lumida.context.welcome import new_tables
 from lumida.discovery.catalog import Catalog, ColumnInfo, TableInfo, load_catalog
 from lumida.discovery.naming import KEY_WORDS, MEASURE_WORDS, tokens
 from lumida.discovery.settings import DEFAULT_DISCOVERY_SETTINGS
@@ -57,9 +61,10 @@ from lumida.rules.spec import (
     describe,
     signature,
 )
-from lumida.rules.store import known_links, rule_with_signature, save_rule
+from lumida.rules.store import known_links, rule_with_signature, rules_of, save_rule
 
 REASK_AFTER_DAYS = 30
+QUESTIONS_PER_NEW_TABLE = 3
 MIN_ROWS = 20  # tables smaller than this give too little evidence to ask about
 MAX_ALLOWED_VALUES = 20  # longer lists aren't "a list of allowed values"
 TIME_FAMILIES = (TypeFamily.TIMESTAMP, TypeFamily.DATE)
@@ -115,7 +120,45 @@ def generate(
                     {"asset_key": str(table.asset_key)},
                 )
             )  # fmt: skip
-    return [q for q in candidates if q.key not in answered][:limit]
+    appeared = new_tables(session, source, now)
+    fresh = sorted(
+        (t for t in tables if t.asset_key in appeared),
+        key=lambda t: (-(t.estimated_rows or 0), t.ref),
+    )
+    known = {str(r.definition.get("signature")) for r in rules_of(session, source)}
+    first: list[Question] = []
+    for table in fresh:
+        about = _about_new_table(table, keyed.get(table.ref, set()), context.freshness)
+        first += [
+            replace(q, data={**q.data, "new_table": table.ref})
+            for q in about
+            if q.key not in answered and not _has_rule(q, known)
+        ][:QUESTIONS_PER_NEW_TABLE]
+    asked = {q.key for q in first}
+    rest = [q for q in candidates if q.key not in answered and q.key not in asked]
+    return [*first, *(q for q in rest if not _has_rule(q, known))][:limit]
+
+
+def _about_new_table(
+    table: TableInfo, keyed: set[str], deadlines: dict[Any, tuple[str, float]]
+) -> list[Question]:
+    """One question of each kind, most useful first."""
+    groups = (
+        _freshness_questions([table], deadlines),
+        _unique_questions(table, keyed),
+        _required_questions(table, keyed),
+        _allowed_questions(table, keyed),
+    )
+    return [group[0] for group in groups if group]
+
+
+def _has_rule(q: Question, known: set[str]) -> bool:
+    """Already a rule (approved, waiting or rejected): asking again adds nothing."""
+    if q.kind == "unique":
+        return signature(Unique(table=q.data["table"], column=q.data["column"])) in known
+    if q.kind == "required":
+        return signature(NotNull(table=q.data["table"], column=q.data["column"])) in known
+    return False
 
 
 def answer(

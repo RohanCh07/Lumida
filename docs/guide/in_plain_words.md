@@ -19,9 +19,19 @@ Usually someone finds out weeks later, from a customer or a wrong report. Lumida
 
 ## How does it know what's wrong?
 1. **It gets to know your data.** On the first night it learns how your lists fit together. For example, every order belongs to a customer.
-2. **It learns what's normal.** How many orders come in on a Tuesday? How often is a phone number left blank? It needs about a week to learn this well.
+2. **It learns what's normal.** How many orders come in on a Tuesday? How often is a phone number left blank? It needs about a week to learn this well. Until then it makes a careful estimate from the dates already in your data.
 3. **It notices what's different.** When something is clearly not normal, it tells you and shows the numbers.
 4. **It asks you.** Some things only you know, like which days you're closed. It asks short questions, and most of them are yes or no.
+
+## What about a new list or a brand-new database?
+There is no "before" to compare with yet, so Lumida does four other things:
+
+- **It looks for things that are wrong in themselves**, like an order for a customer that doesn't exist.
+- **It checks how things are stored.** A date kept as plain text sorts wrongly, and someone can type "tomorrow" into it. Lumida says which column it is and how to store it instead.
+- **It reads the dates already there.** If every order has a date, Lumida can count the orders of each past day and see what's usual.
+- **It asks you.** Each new list gets up to three short questions and a few suggested rules. You say yes or no.
+
+An empty list can't tell it much. That starts when records arrive.
 
 ## What do I have to do?
 Each morning:

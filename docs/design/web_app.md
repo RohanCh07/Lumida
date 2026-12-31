@@ -27,6 +27,7 @@ People work with Lumida in a browser instead of a terminal. They see how healthy
 | `#/s/<name>/rules` | rules, proposed first: approve, reject, disable, enable, reconsider; the definition and the AI's reasoning |
 | `#/s/<name>/relationships` | links between tables (declared or inferred, confidence, AI opinion): confirm or reject |
 | `#/s/<name>/questions` | Lumida's questions with a suggested answer: answer or "don't know" |
+| `#/s/<name>` *New tables* panel | tables from the last two weeks: how far learning is, and what people can do now. The table page shows *Records per day* while Lumida uses the dates in the data |
 | `#/s/<name>/runs` | the last 30 nightly runs |
 | `#/f/<id>` | one problem: description, evidence, AI explanation, history, and the review buttons with a note |
 | `#/people` | admins: add people, change roles, disable or enable, reset passwords |

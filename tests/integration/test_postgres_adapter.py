@@ -27,6 +27,7 @@ from lumida.graph.models import (
 )
 from lumida.graph.queries import get_current_structure
 from lumida.ingestion.base import (
+    DayCounts,
     DiscoveredTable,
     HealthLimits,
     HealthReading,
@@ -333,6 +334,14 @@ class _FailOn:
 
     def scan_pii(self, table: KeyRef, patterns: dict[str, str], sample_rows: int) -> PiiCounts:
         return self.inner.scan_pii(table, patterns, sample_rows)
+
+    def scan_formats(self, table: KeyRef, patterns: dict[str, str], sample_rows: int) -> PiiCounts:
+        return self.inner.scan_formats(table, patterns, sample_rows)
+
+    def rows_per_day(
+        self, table: KeyRef, clock: str, since: date, timezone: str | None
+    ) -> list[DayCounts]:
+        return self.inner.rows_per_day(table, clock, since, timezone)
 
     def profile(self, table: DiscoveredTable) -> TableMeasurement:
         if table.ref == self.ref:

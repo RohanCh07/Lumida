@@ -265,7 +265,8 @@ def questions(
     """The most useful unanswered questions about this database, best first."""
     asked = generate(session, get_source(session, name, me.tenant_id), now=utcnow(), limit=limit)
     return [QuestionOut(key=q.key, kind=q.kind, prompt=q.prompt, hint=q.hint,
-                        suggested=q.default) for q in asked]  # fmt: skip
+                        suggested=q.default, new_table=q.data.get("new_table"))
+            for q in asked]  # fmt: skip
 
 
 @router.post("/sources/{name}/answers")

@@ -47,6 +47,29 @@ class DetectionSettings:
     # covers yesterday). Used with the closed weekdays people tell us about (2.7).
     closed_day_offset_hours: float = 12.0
 
+    # --- normal from the dates in the data (before there are enough scans) ---------------
+    # Rows counted per day by a "when it happened" column (see detection/early.py). An
+    # estimate (rows may have been changed or deleted since), so it takes a bigger change.
+    early_window_days: int = 60  # how far back to count
+    early_min_days: int = 14  # days of data needed before anything is judged
+    early_min_same_weekday: int = 2  # earlier days of that weekday to compare with
+    early_weekday_regularity: float = 0.8  # a weekday counts as "usually has rows" from here
+    early_volume_drop_ratio: float = 0.4  # below 40% of the usual (60% with real history)
+    early_stale_days: int = 2  # expected days without rows; 1 could be a load that runs later
+    early_null_recent_days: int = 7  # a jump in empty values must have started this recently
+    early_null_min_increase: float = 0.1  # and be at least 10 points
+    early_null_min_spread: float = 0.02
+    early_null_min_rows: int = 20  # days with fewer rows have no meaningful share
+    early_null_min_empty: int = 5
+    early_null_max_columns: int = 60  # per table
+
+    # --- columns stored as the wrong type (detection/column_types.py) ---------------------
+    wrong_type_sample_rows: int = 10_000  # rows read per table (inside the database)
+    wrong_type_min_values: int = 20  # filled values needed to judge a column
+    wrong_type_min_share: float = 0.95  # of them, how many must look like the better type
+    wrong_type_min_numbers: int = 10  # fewer different numbers in a text column are codes
+    wrong_type_mixed_share: float = 0.01  # a second way of writing counts from this share
+
     # --- row-level outliers (Stage 2.5, computed inside the customer database) -----------
     # A row is an outlier if its value is far above the column's median on a log scale:
     # more than `outlier_sigmas` robust spreads AND at least `outlier_min_ratio` x the median.
@@ -71,6 +94,9 @@ class DetectionSettings:
     severity_stale: Severity = Severity.HIGH
     severity_row_outlier: Severity = Severity.MEDIUM
     severity_freshness_deadline: Severity = Severity.HIGH
+    severity_early: Severity = Severity.MEDIUM  # an estimate from the dates in the data
+    severity_wrong_type: Severity = Severity.LOW  # stored oddly, but every value is readable
+    severity_wrong_type_broken: Severity = Severity.MEDIUM  # some values already can't be read
 
 
 DEFAULT_DETECTION_SETTINGS = DetectionSettings()

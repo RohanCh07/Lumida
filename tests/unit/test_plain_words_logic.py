@@ -3,6 +3,7 @@
 import re
 
 from lumida.detection.checks import structural, timeseries, values
+from lumida.detection.column_types import WRONG_TYPE
 from lumida.detection.dbhealth import CHECK_PREFIX as DB_PREFIX
 from lumida.detection.rows import ROW_OUTLIER
 from lumida.discovery.checks import ORPHAN_CHECK, PARENT_UNIQUE_CHECK
@@ -28,7 +29,7 @@ COPY_METRICS = (
 
 def test_every_check_is_explained_and_nothing_else_is() -> None:
     checks = {c.name for m in (structural, timeseries, values) for c in m.CHECKS}
-    checks |= {ROW_OUTLIER, ORPHAN_CHECK, PARENT_UNIQUE_CHECK, RULE_CHECK}
+    checks |= {WRONG_TYPE, ROW_OUTLIER, ORPHAN_CHECK, PARENT_UNIQUE_CHECK, RULE_CHECK}
     checks |= {PII_UNEXPECTED, PII_PUBLIC_ACCESS, PII_WIDE_ACCESS}
     checks |= {DB_PREFIX + kind for kind in DB_KINDS}
     checks |= {RECONCILE_PREFIX + metric for metric in COPY_METRICS}

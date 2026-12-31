@@ -154,7 +154,7 @@ def test_loads_in_batches(maxima: list[str], batch: bool) -> None:
     ],
 )
 def test_volume_drop_allows_for_count_noise(added: int, usual: float, drop: bool) -> None:
-    from lumida.detection.checks.timeseries import is_volume_drop
+    from lumida.detection.stats import is_volume_drop
 
     assert is_volume_drop(added, usual, ratio=0.6, noise_sigmas=3.0) is drop
 

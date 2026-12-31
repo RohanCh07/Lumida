@@ -767,9 +767,10 @@ function duration(start, end) {
 
 async function sourceOverview(source) {
   const n = enc(source.name);
-  const [history, health] = await Promise.all([
+  const [history, health, newTables] = await Promise.all([
     api(`/sources/${n}/history`, { params: { tables: 30 } }),
     maybe(api(`/sources/${n}/health`)),
+    api(`/sources/${n}/new-tables`),
   ]);
   const points = history.health.map((p) => ({ at: new Date(p.at), y: p.score }));
   const scores = points.map((p) => p.y);
@@ -818,7 +819,7 @@ async function sourceOverview(source) {
       h("div", { class: "row between muted small" }, h("span", {}, `${plural(sum(sc.open_findings), "open problem")}`),
         sc.worst_table !== null && sc.worst_table !== undefined ? h("span", {}, `worst table ${Math.round(sc.worst_table)}`) : null))))
       : h("div", { class: "empty" }, "No score yet."));
-  return h("div", { class: "stack-lg" }, askBox(source),
+  return h("div", { class: "stack-lg" }, askBox(source), newTablesPanel(source, newTables),
     h("div", { class: "grid2" }, healthPanel, problemsPanel),
     h("section", {}, h("div", { class: "section-head" }, h("div", {}, h("div", { class: "kicker" }, "How much data"),
       h("h2", {}, "The biggest tables")), h("p", { class: "muted small" }, "How many records each table has. The shaded area is what Lumida expected. Orange means the latest change was unusual.")),
@@ -1159,6 +1160,7 @@ const RULE_ACTIONS = {
   disabled: [["enable", "Enable"]],
   rejected: [["reconsider", "Reconsider"]],
 };
+const SUGGESTED_BY = { system: "Lumida", user: "a person", ai: "AI" };
 const RULE_ORDER = { proposed: 0, active: 1, disabled: 2, rejected: 3 };
 
 async function rulesTab(source) {
@@ -1169,7 +1171,7 @@ async function rulesTab(source) {
     h("details", { class: "rule" }, h("summary", {}, r.name),
       r.rationale ? h("p", { class: "muted small" }, r.rationale) : null,
       h("pre", { class: "code" }, JSON.stringify(r.spec, null, 2))),
-    h("span", { class: "small" }, r.origin, r.confidence === null ? "" : h("span", { class: "mono muted" }, ` · ${r.confidence.toFixed(2)}`)),
+    h("span", { class: "small" }, SUGGESTED_BY[r.origin] || r.origin, r.confidence === null ? "" : h("span", { class: "mono muted" }, ` · ${r.confidence.toFixed(2)}`)),
     can("reviewer") ? h("div", { class: "row" }, (RULE_ACTIONS[r.status] || []).map(([action, label]) => {
       const button = h("button", { type: "button", class: `btn btn--small${action === "approve" ? " btn--primary" : ""}`,
         onclick: () => act(button, () => api(`/rules/${r.id}/review`, { method: "POST", body: { action } }), `${label}: done`) }, label);
@@ -1188,7 +1190,7 @@ async function rulesTab(source) {
       h("div", { class: "row" },
         h("a", { class: "btn btn--small", href: `${API}/sources/${enc(source.name)}/rules/export`, download: `lumida-rules-${source.name}.yaml` }, "Download (YAML)"),
         h("span", { class: "muted small" }, "For developers: keep the rules with your code, and ", h("code", {}, "lumida check"), " tests them.")),
-      table(["Status", "Rule", "Suggested by", ""], rows, "No rules yet. Answer a few questions, or let AI suggest some.")));
+      table(["Status", "Rule", "Suggested by", ""], rows, "No rules yet. Answer a few questions, and Lumida suggests some for new tables by itself.")));
 }
 
 async function relationshipsTab(source, query) {
@@ -1327,6 +1329,9 @@ async function tablePage(name, ref, query) {
   panel("Fields", "From the last check. Click a field to see its history", h("div", { class: "table-wrap" }, h("table", {},
     h("thead", {}, h("tr", {}, ["Field", "Type", "May be empty", "Empty now", "Different values", "Smallest", "Largest"].map((c) => h("th", {}, c)))),
     h("tbody", {}, rows)))),
+  t.by_date ? panel("Records per day", ["Read from the dates in ", h("code", {}, t.by_date.column), ", so Lumida knows what's usual before it has watched this table for a week"],
+    lineChart([{ name: "records", color: SERIES[0], points: t.by_date.days.map((d) => ({ at: new Date(`${d.day}T12:00:00`), y: d.rows })) }],
+      { width: 1080, height: 200, yMax: Math.max(5, ...t.by_date.days.map((d) => d.rows)) * 1.15, label: `records per day in ${ref}`, area: true })) : null,
   panel("History", "", chartBox),
   links.length ? panel("Links", plural(links.length, "link"), linkMap(ref, links)) : null);
   if (picked) drawColumn(picked);
@@ -1431,6 +1436,26 @@ async function migrationsPage() {
   show(head, ...cards);
 }
 
+// Tables that appeared in the last two weeks: how far learning is, and what people can do now.
+function newTablesPanel(source, list) {
+  if (!list.length) return null;
+  const n = enc(source.name);
+  const todo = (count, word, href) => (count ? h("a", { href }, plural(count, word)) : null);
+  return panel("New tables", "They appeared recently, so Lumida is still getting to know them. Your answers help most here",
+    table(["Table", "Records", "Learning", "What you can do now"], list.map((t) => {
+      const done = Math.min(t.checks_done, t.checks_needed);
+      return [
+        h("div", {}, h("a", { href: `#/s/${n}/t/${enc(t.table)}` }, h("code", {}, t.table)), h("div", { class: "muted small" }, `first seen ${ago(t.first_seen_at)}`)),
+        h("span", { class: "mono" }, compact(t.rows)),
+        h("div", {}, h("span", { class: "small" }, done < t.checks_needed ? `${done} of ${t.checks_needed} checks` : "done"),
+          t.learned_from && done < t.checks_needed ? h("div", { class: "muted small" }, "already using the dates in ", h("code", {}, t.learned_from)) : null),
+        h("div", { class: "todo small" }, todo(t.problems, "problem", `#/s/${n}/problems?q=${enc(t.table)}`),
+          todo(t.open_questions, "question", `#/s/${n}/questions`), todo(t.suggested_rules, "suggested rule", `#/s/${n}/rules`),
+          t.problems + t.open_questions + t.suggested_rules ? null : h("span", { class: "muted small" }, "nothing for now")),
+      ];
+    })));
+}
+
 const QUESTION_KIND = { closed_weekdays: "Days off", link: "Connection", unique: "No doubles", required: "Always filled in",
   allowed: "Allowed values", freshness: "Deadline", criticality: "Importance" };
 
@@ -1451,7 +1476,7 @@ async function questionsTab(source) {
         return choice;
       });
       const skip = h("button", { type: "button", class: "btn btn--small", onclick: () => send("?", skip) }, "Don't know");
-      return h("section", { class: "panel question" }, h("span", { class: "kicker" }, QUESTION_KIND[q.kind] || sentence(q.kind.replaceAll("_", " "))), h("h3", {}, q.prompt),
+      return h("section", { class: "panel question" }, h("span", { class: "kicker" }, QUESTION_KIND[q.kind] || sentence(q.kind.replaceAll("_", " ")), q.new_table ? " · new table" : ""), h("h3", {}, q.prompt),
         yesNo ? null : h("p", { class: "muted small" }, q.hint),
         can("reviewer") ? h("div", { class: "row" }, yesNo ? choices : [input, answer], skip) : h("p", { class: "muted small" }, "Answering needs the reviewer role."));
     })));

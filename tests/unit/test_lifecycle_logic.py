@@ -105,8 +105,8 @@ def test_pipeline_result_reports_skipped_steps() -> None:
     result = PipelineResult("shopco", [StepOutcome("scan", False, "boom")])
     assert not result.ok
     skipped = (
-        "skipped: discover, rules, rows, semantic, dbhealth, detect, reconcile, incidents, "
-        "health, alert"
+        "skipped: discover, rules, rows, semantic, types, dbhealth, history, detect, reconcile, "
+        "incidents, health, welcome, alert"
     )
     assert skipped in result.summary()
     full = PipelineResult(

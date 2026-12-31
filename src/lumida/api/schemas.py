@@ -5,7 +5,7 @@ same as ``lumida finding show`` prints (raw values only where the customer opted
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -231,6 +231,7 @@ class QuestionOut(BaseModel):
     prompt: str
     hint: str
     suggested: str
+    new_table: str | None = Field(None, description="the table it is about, if that table is new")
 
 
 # --- requests ------------------------------------------------------------------------------
@@ -395,6 +396,30 @@ class ColumnOut(BaseModel):
     max: str | None
 
 
+class DayRowsOut(BaseModel):
+    day: date
+    rows: int
+
+
+class ByDateOut(BaseModel):
+    """Rows per day, read from a date column in the data (while there are few scans)."""
+
+    column: str
+    days: list[DayRowsOut]
+
+
+class NewTableOut(BaseModel):
+    table: str
+    first_seen_at: datetime
+    rows: int | None
+    checks_done: int  # scans of this table so far
+    checks_needed: int  # after this many, it is judged by its own history
+    learned_from: str | None  # the date column its past was read from
+    open_questions: int
+    suggested_rules: int
+    problems: int
+
+
 class TableOut(BaseModel):
     table: str
     kind: str
@@ -404,6 +429,7 @@ class TableOut(BaseModel):
     primary_key: list[str]
     columns: list[ColumnOut]
     links: list[MapEdgeOut]
+    by_date: ByDateOut | None = None
 
 
 class ColumnPointOut(BaseModel):

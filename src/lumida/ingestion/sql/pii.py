@@ -11,7 +11,7 @@ is wrapped in ``.*``). SQL Server has no regular expressions: not supported ther
 
 from typing import Any
 
-from sqlalchemy import Boolean, ColumnElement, Connection, case, func, literal, select
+from sqlalchemy import Boolean, ColumnElement, Connection, String, case, cast, func, literal, select
 
 from lumida.ingestion.base import KeyRef, PiiCounts
 from lumida.ingestion.sql.queries import sql_table
@@ -41,13 +41,16 @@ def count_pii(
     patterns: dict[str, str],
     sample_rows: int,
     dialect: str,
+    *,
+    as_text: bool = False,
 ) -> PiiCounts:
-    """``table.columns`` are the text columns to look at; ``patterns`` is kind -> regex."""
+    """``table.columns`` are the columns to look at (text, unless ``as_text`` turns other
+    types into text first); ``patterns`` is kind -> regex."""
     t = sql_table(table.schema, table.table, table.columns)
     src = select(*[t.c[c] for c in table.columns]).limit(sample_rows).subquery("s")
     exprs: list[Any] = [func.count().label("rows")]
     for i, name in enumerate(table.columns):
-        col = src.c[name]
+        col = cast(src.c[name], String(4000)) if as_text else src.c[name]
         exprs.append(func.count(col).label(f"n{i}"))
         for j, pattern in enumerate(patterns.values()):
             hit = matches(col, pattern, dialect)

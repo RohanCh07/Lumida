@@ -1,7 +1,7 @@
 """``lumida run``: the whole nightly job for one source, in order:
 
-    scan -> discover -> rules -> rows -> semantic -> dbhealth -> detect -> reconcile
-    -> incidents -> health -> alert
+    scan -> discover -> rules -> rows -> semantic -> types -> dbhealth -> history -> detect
+    -> reconcile -> incidents -> health -> welcome -> alert
 
 Each step commits on its own, so a later failure never loses earlier work. If the scan
 fails, the remaining steps are skipped (they would only re-judge yesterday's data). Every
@@ -16,7 +16,10 @@ from sqlalchemy.orm import Session
 
 from lumida.alerting.notifier import Notifier, notifier_for
 from lumida.alerting.router import send_alerts
+from lumida.context.welcome import welcome
+from lumida.detection.column_types import check_column_types
 from lumida.detection.dbhealth import check_db_health
+from lumida.detection.early import learn_from_dates
 from lumida.detection.rows import check_row_outliers
 from lumida.detection.runner import detect
 from lumida.discovery.discover import discover
@@ -35,11 +38,14 @@ STEPS = (
     "rules",
     "rows",
     "semantic",
+    "types",
     "dbhealth",
+    "history",
     "detect",
     "reconcile",
     "incidents",
     "health",
+    "welcome",
     "alert",
 )
 
@@ -129,9 +135,21 @@ def run_pipeline(
         ),
     ):
         return result
+    # Columns stored as the wrong type: dates kept as text, money as a rounded number.
+    if not step(
+        "types",
+        lambda: check_column_types(session, source, adapter_factory=adapter_factory).summary(),
+    ):
+        return result
     if not step(
         "dbhealth",
         lambda: check_db_health(session, source, adapter_factory=adapter_factory).summary(),
+    ):
+        return result
+    # While a table has too few scans, count its rows per day from the dates in the data.
+    if not step(
+        "history",
+        lambda: learn_from_dates(session, source, adapter_factory=adapter_factory).summary(),
     ):
         return result
     if not step("detect", lambda: detect(session, source).summary()):
@@ -149,6 +167,11 @@ def run_pipeline(
     if not step("incidents", lambda: group_findings(session, source, now).summary()):
         return result
     if not step("health", lambda: compute_health(session, source, now).summary().splitlines()[0]):
+        return result
+    # New tables: suggest rules for people to approve (their questions come first, too).
+    if not step(
+        "welcome", lambda: welcome(session, source, adapter_factory=adapter_factory).summary()
+    ):
         return result
     if alert:
         step(

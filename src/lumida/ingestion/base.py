@@ -7,6 +7,7 @@ Snowflake implement the same contract later.
 """
 
 from dataclasses import dataclass, field
+from datetime import date
 from types import TracebackType
 from typing import TYPE_CHECKING, Any, Protocol, Self
 
@@ -131,6 +132,16 @@ class PiiCounts:
 
 
 @dataclass(frozen=True)
+class DayCounts:
+    """One day of a table's rows, by a date column: how many, and how many of them have
+    each of the asked-about columns empty."""
+
+    day: date
+    rows: int
+    empty: dict[str, int]
+
+
+@dataclass(frozen=True)
 class HealthLimits:
     """Thresholds for database-health readings (see ``detection.dbhealth``)."""
 
@@ -204,6 +215,15 @@ class SourceAdapter(Protocol):
 
     # --- personal data (Stage 2.6): counts of values matching each pattern ------------
     def scan_pii(self, table: KeyRef, patterns: dict[str, str], sample_rows: int) -> PiiCounts: ...
+
+    # --- new tables: the type values look like, and rows per day ------------------------
+    def scan_formats(
+        self, table: KeyRef, patterns: dict[str, str], sample_rows: int
+    ) -> PiiCounts: ...
+
+    def rows_per_day(
+        self, table: KeyRef, clock: str, since: date, timezone: str | None
+    ) -> list[DayCounts]: ...
 
     # --- database health (Stage 3 add-on; adapters without it return an empty reading) ---
     def db_health(self, limits: HealthLimits) -> HealthReading: ...

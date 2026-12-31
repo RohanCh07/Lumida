@@ -239,8 +239,8 @@ def test_pipeline_stops_after_a_failed_scan(session: Session, source: DataSource
     assert not result.ok
     assert [s.step for s in result.steps] == ["scan"]
     skipped = (
-        "skipped: discover, rules, rows, semantic, dbhealth, detect, reconcile, incidents, "
-        "health, alert"
+        "skipped: discover, rules, rows, semantic, types, dbhealth, history, detect, reconcile, "
+        "incidents, health, welcome, alert"
     )
     assert skipped in result.summary()
     run = session.scalars(

@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from lumida.changes.timeline import changes_before
+from lumida.detection.column_types import check_column_types
 from lumida.detection.dbhealth import check_db_health
 from lumida.detection.recording import change_status
 from lumida.detection.rows import check_row_outliers
@@ -41,6 +42,10 @@ def add_detection_parsers(
     p.add_argument("name", help="data source name")
     p = subcommands.add_parser(
         "outliers", help="find individual rows far above normal (computed in the database)"
+    )
+    p.add_argument("name", help="data source name")
+    p = subcommands.add_parser(
+        "types", help="find columns stored as the wrong type, such as dates kept as text"
     )
     p.add_argument("name", help="data source name")
     p = subcommands.add_parser(
@@ -84,6 +89,15 @@ def run_outliers_command(args: argparse.Namespace) -> int:
     with store_session() as session:
         result = check_row_outliers(session, get_source(session, args.name))
         print(f"row outliers in {args.name}: {result.summary()}")
+        for ref, error in result.errors.items():
+            print(f"  could not check {ref}: {error}")
+    return 0
+
+
+def run_types_command(args: argparse.Namespace) -> int:
+    with store_session() as session:
+        result = check_column_types(session, get_source(session, args.name))
+        print(f"column types in {args.name}: {result.summary()}")
         for ref, error in result.errors.items():
             print(f"  could not check {ref}: {error}")
     return 0

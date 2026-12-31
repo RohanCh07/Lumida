@@ -37,6 +37,7 @@ from lumida.detection.cli import (
     run_finding_command,
     run_findings_command,
     run_outliers_command,
+    run_types_command,
 )
 from lumida.detection.recording import InvalidTransitionError
 from lumida.discovery.cli import (
@@ -177,6 +178,7 @@ _COMMANDS: dict[str, Callable[[argparse.Namespace], int]] = {
     "finding": run_finding_command,
     "explain": run_explain_command,
     "outliers": run_outliers_command,
+    "types": run_types_command,
     "dbhealth": run_dbhealth_command,
     "rules": run_rules_command,
     "rule": run_rule_command,
