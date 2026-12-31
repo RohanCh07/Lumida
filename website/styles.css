@@ -367,7 +367,8 @@ h2 span { color: var(--second); }
 .glass { display: flex; flex-direction: column; border: 1px solid rgba(255, 255, 255, 0.13); border-radius: 22px; background: linear-gradient(150deg, #28323b 0%, #18191e 58%, #141417 100%); }
 .orbit { position: relative; }
 .orbit__ring { position: relative; height: 400px; perspective: 1300px; touch-action: pan-y; cursor: grab; }
-.orbit .glass { position: absolute; left: 50%; top: 20px; width: 380px; height: 340px; margin-left: -190px; padding: 28px; transition: transform 0.8s var(--ease), opacity 0.8s var(--ease), filter 0.8s var(--ease); user-select: none; -webkit-user-select: none; }
+.orbit__ring:active { cursor: grabbing; }
+.orbit .glass { position: absolute; left: 50%; top: 20px; width: 380px; height: 340px; margin-left: -190px; padding: 28px; will-change: transform; user-select: none; -webkit-user-select: none; }
 .orbit .glass.is-front { background: linear-gradient(165deg, #3d5262 0%, #283642 48%, #1c242c 100%); border-color: rgba(190, 215, 235, 0.4); }
 .glass h3 { font-size: 1.7rem; line-height: 1.1; letter-spacing: -0.04em; margin-bottom: 14px; }
 .glass p { color: var(--text); }
@@ -517,5 +518,4 @@ html.no-js .orbit__nav { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .band__track { animation: none; }
   .view--map .edge--found, .how__panel, .screen { animation: none; }
-  .orbit .glass { transition: none; }
 }

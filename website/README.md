@@ -50,7 +50,7 @@ To change a colour or a font, change `tokens.css`, copy it to `src/lumida/web/to
 Modelled on the panel designs of the oneDynamics website, which Rohan chose (shown in melon.studio's case study), with Lumida's own words, pictures and code. The case study page itself (orange type, colour floods, paper background) is **not** the reference.
 - **Dark from top to bottom.** Sections alternate between `#09090B` and `#111114`. No white sections and no colour floods.
 - **Titles in two tones:** white, then grey `#85858F`. Over each one a small star and a wide-set mono label; the explanation sits on the right.
-- **Panels:** cells divided by hairlines; four outlined step cards joined by arrows with a line leading back; glass cards with a cool sheen on a ring you can turn; pill tabs over the app screens; before → after rows; a fan of result cards; a numbered path; one glass panel for sign-up.
+- **Panels:** cells divided by hairlines; four outlined step cards joined by arrows with a line leading back; glass cards with a cool sheen on a ring that turns as you scroll over it (the page moves on at the first and last card); pill tabs over the app screens; before → after rows; a fan of result cards; a numbered path; one glass panel for sign-up.
 - **Colour means something:** coral `#FF6A4D` for a problem Lumida found (and the star), blue `#7D9BFF` for a link or step it made. The only warm light is the lighthouse's.
 - **Buttons:** white or dark pills with a small arrow.
 - **Type:** Geist at regular weight, large and tight; no italics or serifs. JetBrains Mono for labels and code.

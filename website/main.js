@@ -113,63 +113,124 @@
   tabset(document.getElementById("steps"));
   tabset(document.getElementById("app-tabs"));
 
-  // What it finds: eight glass cards on a ring, turned with the arrows, a click or a drag.
-  // On phones it's a plain row you swipe.
+  // What it finds: eight glass cards on a ring. Scrolling with the mouse over the section turns
+  // them, and so do a drag, a click and the arrows. On phones it's a plain row you swipe.
   const orbit = document.getElementById("orbit");
   const ring = orbit.querySelector(".orbit__ring");
   const cards = [...ring.children];
   const counter = document.getElementById("orbit-n");
   const narrow = window.matchMedia("(max-width: 760px)");
-  let front = 0;
-  const countTo = (i) => { counter.firstChild.data = String(i + 1).padStart(2, "0"); };
-  const turn = () => {
-    const n = cards.length;
+  const many = cards.length;
+  const wrap = (v) => ((v % many) + many) % many;
+  let at = 0; // where the ring is now, in cards; may be between two
+  let goal = 0; // where it is heading
+  let turning = 0;
+  let shown = 0;
+  const countTo = (i) => {
+    if (i === shown) return;
+    shown = i;
+    counter.firstChild.data = String(i + 1).padStart(2, "0");
+  };
+  const draw = () => {
     cards.forEach((card, i) => {
-      let o = (((i - front) % n) + n) % n;
-      if (o > n / 2) o -= n;
+      let o = wrap(i - at);
+      if (o > many / 2) o -= many;
       const far = Math.abs(o);
       // Seen from inside the ring: the further to the side, the more a card turns to face you
-      const x = Math.sign(o) * (far === 0 ? 0 : 390 + (far - 1) * 330);
-      card.style.transform = `translateX(${x}px) translateZ(${far ? -60 : 0}px) rotateY(${-o * 24}deg)`;
-      card.style.opacity = far > 2 ? "0" : "1";
-      card.style.filter = `brightness(${[1, 0.72, 0.45, 0.3, 0.3][far]})`;
-      card.style.visibility = far > 3 ? "hidden" : "visible";
-      card.style.zIndex = String(10 - far);
-      card.classList.toggle("is-front", o === 0);
+      const x = Math.sign(o) * (far < 1 ? far * 390 : 390 + (far - 1) * 330);
+      card.style.transform = `translateX(${x.toFixed(1)}px) translateZ(${(Math.min(far, 1) * -60).toFixed(1)}px) rotateY(${(-o * 24).toFixed(2)}deg)`;
+      card.style.filter = `brightness(${Math.max(0.3, 1 - far * 0.28).toFixed(3)})`;
+      card.style.opacity = Math.min(1, Math.max(0, 3 - far)).toFixed(3);
+      card.style.visibility = far >= 3 ? "hidden" : "visible";
+      card.style.zIndex = String(100 - Math.round(far * 10));
+      card.classList.toggle("is-front", far < 0.5);
     });
-    countTo(front);
+    countTo(wrap(Math.round(at)));
+  };
+  let last = 0;
+  const step = (now) => {
+    const dt = Math.min(50, now - last);
+    last = now;
+    at += (goal - at) * (1 - Math.exp(-dt / 110));
+    if (Math.abs(goal - at) < 0.001) at = goal;
+    draw();
+    turning = at === goal ? 0 : requestAnimationFrame(step);
+  };
+  const turnTo = (value) => {
+    goal = value;
+    if (reduceMotion) { at = goal; draw(); return; }
+    if (!turning) { last = performance.now(); turning = requestAnimationFrame(step); }
   };
   const go = (by) => {
     if (narrow.matches) {
       ring.scrollBy({ left: by * (cards[0].offsetWidth + 14), behavior: reduceMotion ? "auto" : "smooth" });
       return;
     }
-    front = (front + by + cards.length) % cards.length;
-    turn();
+    turnTo(Math.round(goal) + by);
   };
-  const shape = () => { orbit.classList.toggle("is-row", narrow.matches); turn(); };
+  const shape = () => { orbit.classList.toggle("is-row", narrow.matches); draw(); };
   narrow.addEventListener("change", shape);
   shape();
   orbit.querySelectorAll("[data-turn]").forEach((b) => b.addEventListener("click", () => go(Number(b.dataset.turn))));
-  let grabbed = null;
+
+  // Scrolling: down (or right) goes to the next card, up (or left) to the one before. At the
+  // first and the last card the page scrolls on as usual, so nobody gets stuck here.
+  const PIXELS_PER_CARD = 200;
+  let settle = 0;
+  let endedAt = 0;
+  document.getElementById("checks").addEventListener("wheel", (event) => {
+    if (narrow.matches || event.ctrlKey) return;
+    const sideways = event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY);
+    const raw = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+    if (!raw) return;
+    const box = ring.getBoundingClientRect();
+    if (!sideways && (box.top < 40 || box.bottom > window.innerHeight + 40)) return; // cards not in view yet
+    const pixels = raw * (event.deltaMode === 1 ? 33 : event.deltaMode === 2 ? 400 : 1);
+    const turns = Math.floor(Math.round(goal * 1000) / 1000 / many) * many;
+    const here = goal - turns;
+    const next = Math.min(many - 1, Math.max(0, here + Math.max(-1, Math.min(1, pixels / PIXELS_PER_CARD))));
+    const atEnd = next === here;
+    if (atEnd && !sideways) {
+      // Let the same push of the wheel run out before the page moves on
+      if (performance.now() - endedAt > 450) return;
+      event.preventDefault();
+      return;
+    }
+    event.preventDefault();
+    if (next === 0 || next === many - 1) endedAt = performance.now();
+    turnTo(turns + next);
+    clearTimeout(settle);
+    // One notch of a mouse wheel is enough for one card: come to rest in the direction of travel
+    settle = setTimeout(() => turnTo(raw > 0 ? Math.ceil(goal - 0.2) : Math.floor(goal + 0.2)), 160);
+  }, { passive: false });
+
+  let grab = null;
   let dragged = false;
-  ring.addEventListener("pointerdown", (event) => { grabbed = event.clientX; dragged = false; });
-  window.addEventListener("pointerup", (event) => {
-    if (grabbed === null) return;
-    const moved = event.clientX - grabbed;
-    grabbed = null;
-    if (narrow.matches || Math.abs(moved) < 40) return;
-    dragged = true;
-    go(moved < 0 ? 1 : -1);
+  ring.addEventListener("pointerdown", (event) => {
+    dragged = false;
+    if (!narrow.matches && event.button === 0) grab = { x: event.clientX, goal };
   });
-  window.addEventListener("pointercancel", () => { grabbed = null; });
+  window.addEventListener("pointermove", (event) => {
+    if (!grab) return;
+    const moved = event.clientX - grab.x;
+    if (Math.abs(moved) > 6) dragged = true;
+    if (dragged) turnTo(grab.goal - moved / 390);
+  });
+  const release = () => {
+    if (!grab) return;
+    grab = null;
+    if (dragged) turnTo(Math.round(goal));
+  };
+  window.addEventListener("pointerup", release);
+  window.addEventListener("pointercancel", release);
   cards.forEach((card, i) => card.addEventListener("click", () => {
-    if (narrow.matches || dragged || i === front) return;
-    front = i;
-    turn();
+    if (narrow.matches || dragged) return;
+    let o = wrap(i - Math.round(goal));
+    if (o > many / 2) o -= many;
+    if (o) turnTo(Math.round(goal) + o);
   }));
   ring.addEventListener("scroll", () => {
-    if (narrow.matches) countTo(Math.min(cards.length - 1, Math.round(ring.scrollLeft / (cards[0].offsetWidth + 14))));
+    if (narrow.matches) countTo(Math.min(many - 1, Math.round(ring.scrollLeft / (cards[0].offsetWidth + 14))));
   }, { passive: true });
 
   // For your team: a soft light follows the pointer across the panel

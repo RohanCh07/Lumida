@@ -5,7 +5,7 @@ before you upgrade an install that's already running.
 
 ## Unreleased
 
-- **The website has a new look:** black panels from top to bottom, two-tone titles, four connected steps you can open, a ring of glass cards for the eight kinds of problems, and real screens of the web app. The text is shorter. The web app hasn't changed.
+- **The website has a new look:** black panels from top to bottom, two-tone titles, four connected steps you can open, a ring of glass cards for the eight kinds of problems that turns as you scroll over it, and real screens of the web app. The text is shorter. The web app hasn't changed.
 
 ## 0.6.0 (2026-12-23)
 
