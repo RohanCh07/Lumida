@@ -6,19 +6,22 @@
   const canObserve = "IntersectionObserver" in window;
   document.documentElement.classList.remove("no-js");
 
-  // The menu: covers the page, closes on a link, Escape or the pill ------------------------
-  const pill = document.getElementById("menu-open");
-  const menu = document.getElementById("menu");
-  const setMenu = (open) => {
-    menu.classList.toggle("is-open", open);
-    document.body.classList.toggle("is-locked", open);
-    pill.setAttribute("aria-expanded", String(open));
-    pill.querySelector("span").textContent = open ? "Close" : "Menu";
-  };
-  pill.addEventListener("click", () => setMenu(!menu.classList.contains("is-open")));
-  menu.addEventListener("click", (event) => { if (event.target.closest("a")) setMenu(false); });
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && menu.classList.contains("is-open")) { setMenu(false); pill.focus(); }
+  // Navigation: background on scroll, mobile menu ---------------------------------------
+  const nav = document.querySelector(".nav");
+  const toggle = document.querySelector(".nav__toggle");
+  const links = document.getElementById("nav-links");
+  const onScroll = () => nav.classList.toggle("is-scrolled", window.scrollY > 8);
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+  toggle.addEventListener("click", () => {
+    const open = links.classList.toggle("is-open");
+    toggle.setAttribute("aria-expanded", String(open));
+  });
+  links.addEventListener("click", (event) => {
+    if (event.target.closest("a")) {
+      links.classList.remove("is-open");
+      toggle.setAttribute("aria-expanded", "false");
+    }
   });
 
   // Hero ------------------------------------------------------------------------------------
@@ -76,18 +79,6 @@
     }, 8000));
   }
 
-  // The finding under the hero: confirm it, or mark it normal ------------------------------
-  const shot = document.getElementById("finding-shot");
-  const shotAsk = document.getElementById("fs-ask");
-  shot.addEventListener("click", (event) => {
-    const action = event.target.closest("[data-act]");
-    if (!action) return;
-    shot.classList.add("is-done");
-    shotAsk.textContent = action.dataset.act === "confirm"
-      ? "Thanks. It stays on your list until it's fixed, and you won't get the same message twice."
-      : "Got it, this is normal here. Lumida won't mention it again.";
-  });
-
   // Scroll-driven pieces share one frame loop -----------------------------------------------
   const onFrame = [];
   let framePending = false;
@@ -96,65 +87,110 @@
   window.addEventListener("scroll", queueFrame, { passive: true });
   window.addEventListener("resize", queueFrame, { passive: true });
 
-  // The sheet turns from dark to paper, and back, with the section in the middle of the screen
-  const sheet = document.getElementById("sheet");
-  const toned = [...sheet.querySelectorAll("[data-tone]")];
-  onFrame.push(() => {
-    const view = window.innerHeight;
-    const atEnd = window.scrollY + view >= document.documentElement.scrollHeight - 8;
-    let tone = "night";
-    for (const section of toned) {
-      // Paper comes early, so nobody reads dark on dark; night waits until the last section leads
-      const line = view * (section.dataset.tone === "day" ? 0.6 : 0.45);
-      if (atEnd || section.getBoundingClientRect().top < line) tone = section.dataset.tone;
+  // Tabs: a row of buttons, one panel each. Arrow keys move between them.
+  const tabset = (list) => {
+    const tabs = [...list.querySelectorAll("[role=tab]")];
+    const show = (i, focus) => {
+      const current = (i + tabs.length) % tabs.length;
+      tabs.forEach((tab, k) => {
+        tab.setAttribute("aria-selected", String(k === current));
+        tab.tabIndex = k === current ? 0 : -1;
+        document.getElementById(tab.getAttribute("aria-controls")).hidden = k !== current;
+      });
+      if (focus) tabs[current].focus();
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener("click", () => show(i));
+      tab.addEventListener("keydown", (event) => {
+        const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+        if (!step) return;
+        event.preventDefault();
+        show(i + step, true);
+      });
+    });
+    show(0);
+  };
+  tabset(document.getElementById("steps"));
+  tabset(document.getElementById("app-tabs"));
+
+  // What it finds: eight glass cards on a ring, turned with the arrows, a click or a drag.
+  // On phones it's a plain row you swipe.
+  const orbit = document.getElementById("orbit");
+  const ring = orbit.querySelector(".orbit__ring");
+  const cards = [...ring.children];
+  const counter = document.getElementById("orbit-n");
+  const narrow = window.matchMedia("(max-width: 760px)");
+  let front = 0;
+  const countTo = (i) => { counter.firstChild.data = String(i + 1).padStart(2, "0"); };
+  const turn = () => {
+    const n = cards.length;
+    cards.forEach((card, i) => {
+      let o = (((i - front) % n) + n) % n;
+      if (o > n / 2) o -= n;
+      const far = Math.abs(o);
+      // Seen from inside the ring: the further to the side, the more a card turns to face you
+      const x = Math.sign(o) * (far === 0 ? 0 : 390 + (far - 1) * 330);
+      card.style.transform = `translateX(${x}px) translateZ(${far ? -60 : 0}px) rotateY(${-o * 24}deg)`;
+      card.style.opacity = far > 2 ? "0" : "1";
+      card.style.filter = `brightness(${[1, 0.72, 0.45, 0.3, 0.3][far]})`;
+      card.style.visibility = far > 3 ? "hidden" : "visible";
+      card.style.zIndex = String(10 - far);
+      card.classList.toggle("is-front", o === 0);
+    });
+    countTo(front);
+  };
+  const go = (by) => {
+    if (narrow.matches) {
+      ring.scrollBy({ left: by * (cards[0].offsetWidth + 14), behavior: reduceMotion ? "auto" : "smooth" });
+      return;
     }
-    sheet.classList.toggle("is-paper", tone === "day");
-    // The menu pill sits at the top, so it follows what is under it
-    document.body.classList.toggle("on-paper", tone === "day" && sheet.getBoundingClientRect().top < 40);
+    front = (front + by + cards.length) % cards.length;
+    turn();
+  };
+  const shape = () => { orbit.classList.toggle("is-row", narrow.matches); turn(); };
+  narrow.addEventListener("change", shape);
+  shape();
+  orbit.querySelectorAll("[data-turn]").forEach((b) => b.addEventListener("click", () => go(Number(b.dataset.turn))));
+  let grabbed = null;
+  let dragged = false;
+  ring.addEventListener("pointerdown", (event) => { grabbed = event.clientX; dragged = false; });
+  window.addEventListener("pointerup", (event) => {
+    if (grabbed === null) return;
+    const moved = event.clientX - grabbed;
+    grabbed = null;
+    if (narrow.matches || Math.abs(moved) < 40) return;
+    dragged = true;
+    go(moved < 0 ? 1 : -1);
+  });
+  window.addEventListener("pointercancel", () => { grabbed = null; });
+  cards.forEach((card, i) => card.addEventListener("click", () => {
+    if (narrow.matches || dragged || i === front) return;
+    front = i;
+    turn();
+  }));
+  ring.addEventListener("scroll", () => {
+    if (narrow.matches) countTo(Math.min(cards.length - 1, Math.round(ring.scrollLeft / (cards[0].offsetWidth + 14))));
+  }, { passive: true });
+
+  // For your team: a soft light follows the pointer across the panel
+  document.querySelectorAll(".cells--lamp").forEach((panel) => {
+    panel.addEventListener("pointermove", (event) => {
+      if (event.pointerType === "touch") return;
+      const box = panel.getBoundingClientRect();
+      panel.style.setProperty("--x", `${Math.round(event.clientX - box.left)}px`);
+      panel.style.setProperty("--y", `${Math.round(event.clientY - box.top)}px`);
+      panel.classList.add("is-lit");
+    });
+    panel.addEventListener("pointerleave", () => panel.classList.remove("is-lit"));
   });
 
-  // Titles and leads: each word arrives in ember and cools to the colour of the text
-  const inked = [...document.querySelectorAll(".ink")];
-  if (!reduceMotion && canObserve) {
-    const wrapWords = (node, count) => {
-      [...node.childNodes].forEach((child) => {
-        if (child.nodeType === Node.ELEMENT_NODE) { count = wrapWords(child, count); return; }
-        if (child.nodeType !== Node.TEXT_NODE) return;
-        const parts = child.textContent.split(/([ \n]+)/).filter(Boolean).map((part) => {
-          if (!part.trim()) return document.createTextNode(" ");
-          const span = document.createElement("span");
-          span.className = "w";
-          span.textContent = part;
-          span.style.setProperty("--d", `${Math.min(count, 40) * 0.018}s`);
-          count += 1;
-          return span;
-        });
-        child.replaceWith(...parts);
-      });
-      return count;
-    };
-    inked.forEach((el) => wrapWords(el, 0));
-    document.documentElement.classList.add("js-ink");
-    const dryer = new IntersectionObserver((entries) => entries.forEach((entry) => {
-      if (!entry.isIntersecting && entry.boundingClientRect.top > 0) return;
-      entry.target.classList.add("is-dry");
-      dryer.unobserve(entry.target);
-    }), { rootMargin: "0px 0px -12% 0px" });
-    inked.forEach((el) => dryer.observe(el));
-  }
-
-  // How it works: the step in the middle of the screen picks the picture beside it
-  const chapters = document.getElementById("chapters");
-  if (chapters) {
-    const items = [...chapters.querySelectorAll(".chapter")];
-    document.documentElement.classList.add("js-chapters");
+  // Does it work: the fan of cards straightens as it rises into view
+  const fan = document.getElementById("fan");
+  if (!reduceMotion) {
     onFrame.push(() => {
       const view = window.innerHeight;
-      const middle = view * 0.5;
-      let active = items[0];
-      // The copy decides: on wide screens .chapter is display: contents and has no box of its own.
-      for (const item of items) if (item.querySelector(".chapter__copy").getBoundingClientRect().top < middle) active = item;
-      items.forEach((item) => item.classList.toggle("is-active", item === active));
+      const p = Math.min(1, Math.max(0, (view - fan.getBoundingClientRect().top) / (view * 0.6)));
+      fan.style.setProperty("--t", (1 - Math.pow(1 - p, 2)).toFixed(3));
     });
   }
 
@@ -219,91 +255,19 @@
     show(0);
   }
 
-  // Pictures are flooded with lamp light, which then drains away and leaves the picture.
-  // The light is a small canvas of soft noise, cut at a level that rises and falls.
-  const NOISE_W = 200;
-  const washNoise = (w, h) => {
-    const field = new Float32Array(w * h);
-    [[34, 0.5], [15, 0.3], [6, 0.12]].forEach(([size, weight]) => {
-      const gw = Math.ceil(w / size) + 2;
-      const grid = Float32Array.from({ length: gw * (Math.ceil(h / size) + 2) }, Math.random);
-      for (let y = 0; y < h; y += 1) {
-        const gy = Math.floor(y / size);
-        let fy = y / size - gy;
-        fy = fy * fy * (3 - 2 * fy);
-        for (let x = 0; x < w; x += 1) {
-          const gx = Math.floor(x / size);
-          let fx = x / size - gx;
-          fx = fx * fx * (3 - 2 * fx);
-          const i = gy * gw + gx;
-          const top = grid[i] + (grid[i + 1] - grid[i]) * fx;
-          const low = grid[i + gw] + (grid[i + gw + 1] - grid[i + gw]) * fx;
-          field[y * w + x] += (top + (low - top) * fy) * weight;
-        }
-      }
-    });
-    return field;
-  };
-  const wash = (el, canvas) => {
-    const box = el.getBoundingClientRect();
-    const w = NOISE_W;
-    const h = Math.max(20, Math.min(320, Math.round((w * box.height) / box.width)));
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext("2d");
-    const image = ctx.createImageData(w, h);
-    const field = washNoise(w, h);
-    for (let i = 0; i < w * h; i += 1) {
-      field[i] = field[i] * 0.55 + (1 - Math.floor(i / w) / h) * 0.5; // rises from the bottom edge
-      image.data[i * 4] = 255;
-    }
-    const RISE = 620;
-    const FALL = 900;
-    const start = performance.now();
-    const frame = (now) => {
-      const t = now - start;
-      const falling = t > RISE;
-      const p = Math.min(1, falling ? (t - RISE) / FALL : t / RISE);
-      const cut = p * 1.12 - 0.06;
-      if (falling) el.classList.remove("is-waiting");
-      for (let i = 0; i < w * h; i += 1) {
-        const covered = Math.min(1, Math.max(0, (cut - field[i]) * 26));
-        image.data[i * 4 + 1] = 118 + 40 * field[i];
-        image.data[i * 4 + 2] = 22;
-        image.data[i * 4 + 3] = 255 * (falling ? 1 - covered : covered);
-      }
-      ctx.putImageData(image, 0, 0);
-      if (falling && p >= 1) canvas.remove();
-      else requestAnimationFrame(frame);
-    };
-    requestAnimationFrame(frame);
-  };
-  const washed = [...document.querySelectorAll(".wash")];
-  if (!reduceMotion && canObserve) {
-    const washer = new IntersectionObserver((entries) => entries.forEach((entry) => {
-      const el = entry.target;
-      const canvas = el.querySelector(".wash__ink");
-      if (entry.isIntersecting) {
-        washer.unobserve(el);
-        wash(el, canvas);
-      } else if (entry.boundingClientRect.bottom < 0) {
-        // Already scrolled past: just show it
-        washer.unobserve(el);
-        el.classList.remove("is-waiting");
-        canvas.remove();
-      }
-    }), { rootMargin: "0px 0px -22% 0px" });
-    washed.forEach((el) => {
-      const canvas = document.createElement("canvas");
-      canvas.className = "wash__ink";
-      canvas.setAttribute("aria-hidden", "true");
-      el.append(canvas);
-      el.classList.add("is-waiting");
-      washer.observe(el);
-    });
-  }
-
   queueFrame();
+
+  // Panels rise a little as they come into view, once
+  const rising = [...document.querySelectorAll(".rise")];
+  if (!reduceMotion && canObserve) {
+    document.documentElement.classList.add("js-rise");
+    const riser = new IntersectionObserver((entries) => entries.forEach((entry) => {
+      if (!entry.isIntersecting && entry.boundingClientRect.top > 0) return;
+      entry.target.classList.add("is-up");
+      riser.unobserve(entry.target);
+    }), { rootMargin: "0px 0px -10% 0px" });
+    rising.forEach((el) => riser.observe(el));
+  }
 
   // Early access ------------------------------------------------------------------------
   // On Netlify, the form is collected by Netlify Forms (the form tag has data-netlify):

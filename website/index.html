@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Lumida: light on your data</title>
   <meta name="description" content="Lumida checks the information inside your company's databases every night and tells you each morning what looks wrong, in plain words. Free, open source, and it runs on your own computers.">
+  <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#09090b">
   <meta property="og:title" content="Lumida: light on your data">
   <meta property="og:description" content="A nightly check-up for your company's data. It tells you what looks wrong, in plain words.">
@@ -19,24 +20,22 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
 
-  <header class="top" id="top">
-    <a class="top__brand" href="#top" aria-label="Lumida home"><img src="assets/logo.svg" alt="" width="94" height="30"></a>
-    <button class="pill" id="menu-open" type="button" aria-expanded="false" aria-controls="menu"><i aria-hidden="true"></i><span>Menu</span></button>
+  <header class="nav" id="top">
+    <div class="wrap nav__inner">
+      <a class="nav__brand" href="#top" aria-label="Lumida home"><img src="assets/logo.svg" alt="" width="94" height="30"></a>
+      <nav id="nav-links" class="nav__links" aria-label="Main">
+        <a href="#how">How it works</a>
+        <a href="#checks">What it finds</a>
+        <a href="#app">The app</a>
+        <a href="#team">For your team</a>
+        <a href="#security">Is it safe?</a>
+        <a href="#faq">Questions</a>
+        <a href="https://github.com/RohanCh07/Lumida" rel="noopener">GitHub</a>
+      </nav>
+      <a class="btn btn--light btn--small nav__cta" href="#early-access">Get early access</a>
+      <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Menu"><span></span><span></span></button>
+    </div>
   </header>
-
-  <!-- The menu covers the page: big links, nothing else -->
-  <nav class="menu" id="menu" aria-label="Main">
-    <ul>
-      <li><a href="#how">How it works</a></li>
-      <li><a href="#checks">What it finds</a></li>
-      <li><a href="#app">The app</a></li>
-      <li><a href="#team">For your team</a></li>
-      <li><a href="#security">Is it safe?</a></li>
-      <li><a href="#install">Get started</a></li>
-      <li><a href="#faq">Questions</a></li>
-    </ul>
-    <p><a href="#early-access">Get early access</a><a href="https://github.com/RohanCh07/Lumida" rel="noopener">GitHub</a></p>
-  </nav>
 
   <main id="main">
     <!-- Hero: a lighthouse on a sea of data values (hero3d.js, WebGL). Its beam finds three wrong
@@ -46,13 +45,14 @@
       <div class="hero__stage" id="hero-stage" aria-hidden="true"></div>
       <canvas class="hero__sea" id="sea" aria-hidden="true"></canvas>
       <div class="hero__copy wrap" id="hero-copy">
-        <h1 id="hero-title">Light on your&nbsp;data.</h1>
+        <p class="badge"><img src="assets/favicon.svg" alt="" width="20" height="20">Free and open source</p>
+        <h1 id="hero-title">Light on <span>your&nbsp;data.</span></h1>
         <p class="hero__lede">Lumida checks the information your business runs on every night. Each morning it tells you what looks wrong, in plain words.</p>
         <div class="hero__actions">
           <a class="btn btn--light" href="#early-access">Get early access</a>
-          <a class="btn btn--quiet" href="#how">See how it works</a>
+          <a class="btn btn--dark" href="#how">See how it works</a>
         </div>
-        <p class="hero__fine">Free and open source. It runs on your own computers and never changes your data.</p>
+        <p class="hero__fine">It runs on your own computers and never changes your data.</p>
       </div>
       <div class="hero__cards" aria-hidden="true">
         <div class="hreport">
@@ -69,91 +69,41 @@
       <p class="hero__found" id="found" aria-hidden="true">32 customers signed up twice<span>Same email, typed with different capitals.</span></p>
     </section>
 
-    <!-- The sheet: one page on the night. It starts dark, turns to paper as you read, and goes
-         dark again at the end (main.js switches it, by the data-tone of what is on screen). -->
-    <div class="sheet" id="sheet">
+    <!-- What it works with, passing by. The second copy only fills the loop. -->
+    <div class="band" aria-label="Works with PostgreSQL, MySQL, SQL Server, Oracle and Snowflake. Sends messages to Slack, Microsoft Teams, Discord and Google Chat.">
+      <div class="band__track" aria-hidden="true"><div><span>PostgreSQL</span><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg><span>MySQL</span><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg><span>SQL Server</span><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg><span>Oracle</span><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg><span>Snowflake</span><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg><span>Slack</span><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg><span>Microsoft Teams</span><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg><span>Discord</span><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg><span>Google Chat</span><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg></div><div><span>PostgreSQL</span><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg><span>MySQL</span><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg><span>SQL Server</span><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg><span>Oracle</span><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg><span>Snowflake</span><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg><span>Slack</span><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg><span>Microsoft Teams</span><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg><span>Discord</span><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg><span>Google Chat</span><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg></div></div>
+    </div>
 
-    <section class="intro" id="what" data-tone="night" aria-labelledby="what-title">
-      <div class="intro__title">
-        <h2 class="huge ink" id="what-title">A nightly check&#8209;up for your&nbsp;data</h2>
-      </div>
-      <div class="intro__body">
-        <p class="ink">Your customers, orders and payments live in databases. Lumida looks through them every night, spots what doesn't look right, and tells you in the morning, before it ends up in a report or an invoice.</p>
-        <dl class="meta">
-          <div><dt>Private</dt><dd>It runs on your own computers. Nothing is sent to us.</dd></div>
-          <div><dt>Safe</dt><dd>It can only read. It can't change or delete anything.</dd></div>
-          <div><dt>Automatic</dt><dd>It learns what's normal from your own history.</dd></div>
-          <div><dt>You decide</dt><dd>You say what's a real problem. Lumida remembers.</dd></div>
-          <div><dt>Works with</dt><dd>PostgreSQL<br>MySQL<br>SQL Server<br>Oracle<br>Snowflake</dd></div>
-          <div><dt>Price</dt><dd>Free and open source</dd></div>
-        </dl>
-        <a class="go" href="#install">See how to start</a>
+    <section class="sec" id="what" aria-labelledby="what-title">
+      <div class="wrap">
+        <header class="head ">
+          <div><p class="label"><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg>The problem</p><h2 id="what-title">Bad data makes no noise. <span>You find out when a customer calls.</span></h2></div>
+          <p class="head__text">Your customers, orders and payments live in databases. When something in there goes wrong, every system still says it’s working.</p>
+        </header>
+        <ul class="cells cells--4 rise">
+          <li><span class="num">01</span><h3>A copy stops halfway</h3><p>The nightly update ends early. The report still opens, with half the orders missing.</p></li>
+          <li><span class="num">02</span><h3>A form stops saving</h3><p>Postal codes come in blank for weeks. The first person to notice is the driver.</p></li>
+          <li><span class="num">03</span><h3>One customer, two records</h3><p>Same email, different capitals. They get two invoices, or none.</p></li>
+          <li><span class="num">04</span><h3>Two reports, two answers</h3><p>Sales says one number, finance another. Nobody knows which is right.</p></li>
+        </ul>
       </div>
     </section>
 
-    <section class="sec" id="why" data-tone="day" aria-labelledby="why-title">
-        <header class="sec__head">
-          <p class="sec__label"><span>01</span> — The problem</p>
-          <h2 class="sec__title ink" id="why-title">Bad data makes no noise</h2>
-          <p class="sec__text ink">A nightly copy stops halfway. A form stops saving postal codes. Every system says it’s working, and nobody tells you the numbers are wrong. You find out weeks later, from a customer or an angry colleague.</p>
+    <section class="sec sec--raised" id="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <header class="head ">
+          <div><p class="label"><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg>How it works</p><h2 id="how-title">It gets to know your data. <span>Then it keeps watch.</span></h2></div>
+          <p class="head__text">Four steps, every night. Pick one to see what it looks like.</p>
         </header>
-        <figure class="plate plate--wide">
-          <div class="wash"><article class="finding-shot" id="finding-shot">
-          <nav class="fs__crumb" aria-label="Where this finding is"><span>Problems</span><span>shop</span><span>customers.email</span></nav>
-          <div class="fs__grid">
-            <div class="fs__main">
-              <p class="fs__sev"><i class="dot dot--high" aria-hidden="true"></i>Important, new last night</p>
-              <h2 class="fs__title">32 customers seem to be signed up twice.</h2>
-              <p class="fs__why">For 14 nights every email was different. Last night, 32 matched another one except for capital letters. <span class="mono">ana@shop.example</span> and <span class="mono">Ana@shop.example</span> are probably the same person.</p>
-              <dl class="fs__nums">
-                <div><dt>Emails on file</dt><dd>1,100</dd></div>
-                <div><dt>Different as typed</dt><dd>1,100</dd></div>
-                <div><dt>Ignoring capitals</dt><dd class="hot">1,068</dd></div>
-              </dl>
-            </div>
-            <figure class="fs__chart">
-              <figcaption>Different emails, ignoring capitals, last 15 nights</figcaption>
-              <svg viewBox="0 0 300 140" role="img" aria-label="Flat for 14 nights at 1,100, then down to 1,068 tonight">
-                <defs>
-                  <linearGradient id="fsfill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f5d0a9" stop-opacity=".22"/><stop offset="1" stop-color="#f5d0a9" stop-opacity="0"/></linearGradient>
-                </defs>
-                <rect class="band" x="0" y="26" width="300" height="20" rx="4"/>
-                <path class="area" d="M0,36 L260,36 L280,36 L300,108 L300,140 L0,140 Z"/>
-                <path class="line" d="M0,36 L280,36 L300,108"/>
-                <circle class="hit" cx="300" cy="108" r="5"/>
-                <text x="0" y="18">1,100 every night</text>
-                <text x="296" y="130" text-anchor="end">1,068</text>
-              </svg>
-            </figure>
-          </div>
-          <div class="fs__foot">
-            <p class="fs__ask" id="fs-ask">Is this a real problem? Lumida remembers your answer.</p>
-            <div class="fs__actions">
-              <button class="btn btn--light btn--small" type="button" data-act="confirm">Yes, it's real</button>
-              <button class="btn btn--quiet btn--small" type="button" data-act="dismiss">Not a problem</button>
-            </div>
-          </div>
-        </article></div>
-          <figcaption>One problem from our test database. Every problem comes with the numbers behind it, so you can check it yourself. Try the buttons.</figcaption>
-        </figure>
-        <p class="quote ink">You should hear it from Lumida first, not from a&nbsp;customer.</p>
-    </section>
-
-    <section class="sec" id="how" data-tone="day" aria-labelledby="how-title">
-        <header class="sec__head">
-          <p class="sec__label"><span>02</span> — How it works</p>
-          <h2 class="sec__title ink" id="how-title">It gets to know your data, then keeps watch</h2>
-          <p class="sec__text ink">There are four steps. Lumida does most of them by itself, and asks you only when it can’t work something out.</p>
-        </header>
-        <div class="chapters" id="chapters">
-
-          <div class="chapter" data-step="map">
-            <div class="chapter__copy">
-              <p class="chapter__n">Step 1</p>
-              <h3>It works out how things connect.</h3>
-              <p>An order belongs to a customer. A shipment belongs to an order. Often nobody wrote those links down, so Lumida finds them, tells you how sure it is, and lets you decide which ones are right.</p>
-            </div>
-            <figure class="view view--map" aria-label="Example: Lumida found that each shipment belongs to a customer; 98 percent of the numbers match">
+        <div class="steps rise" id="steps" role="tablist" aria-label="How it works">
+          <button class="step" type="button" role="tab" id="how-t1" aria-controls="how-p1" aria-selected="true"><span class="step__n">01</span><b>It connects the dots</b><span>It works out what belongs to what, like an order to its customer, even if nobody wrote it down.</span></button>
+          <button class="step" type="button" role="tab" id="how-t2" aria-controls="how-p2" aria-selected="false"><span class="step__n">02</span><b>It learns what’s normal</b><span>A quiet Sunday or a real problem? It learns the difference from your own history.</span></button>
+          <button class="step" type="button" role="tab" id="how-t3" aria-controls="how-p3" aria-selected="false"><span class="step__n">03</span><b>It asks you</b><span>Some things only you know. It asks one short question at a time and suggests an answer.</span></button>
+          <button class="step" type="button" role="tab" id="how-t4" aria-controls="how-p4" aria-selected="false"><span class="step__n">04</span><b>It tells you</b><span>One morning message with only what’s new, in Slack, Teams or another chat tool.</span></button>
+        </div>
+        <p class="loop" aria-hidden="true"><span>Your answers make the next night smarter</span></p>
+        <div class="how__stage rise">
+<div class="how__panel" role="tabpanel" id="how-p1" aria-labelledby="how-t1"><figure class="view view--map" aria-label="Example: Lumida found that each shipment belongs to a customer; 98 percent of the numbers match">
               <p class="view__label">3 of the 15 lists (tables) in “shop”</p>
               <svg viewBox="0 0 560 400" aria-hidden="true">
                 <path class="edge" d="M220,111 C290,111 290,181 360,181"/>
@@ -164,32 +114,16 @@
                 <g class="table table--lit"><rect x="360" y="130" width="180" height="126" rx="14"/><text class="table__name" x="378" y="154">customers</text><line x1="360" x2="540" y1="166" y2="166"/><rect class="row-hot" x="366" y="171" width="168" height="26" rx="7"/><text class="hot" x="378" y="189">id</text><text x="378" y="219">email</text><text x="378" y="249">created_at</text></g>
                 <g class="found"><text class="found__a" x="318" y="318">Found: shipment → customer</text><text class="found__b" x="318" y="340">98% of the numbers match.</text></g>
               </svg>
-            </figure>
-          </div>
-
-          <div class="chapter" data-step="learn">
-            <div class="chapter__copy">
-              <p class="chapter__n">Step 2</p>
-              <h3>It learns what normal looks like.</h3>
-              <p>How many orders come in on a normal Tuesday? How often is a postal code left blank? Lumida learns the answers from your own history, so it can tell a quiet day from a real problem.</p>
-            </div>
-            <figure class="view view--learn" aria-label="Example: empty postal codes stayed at zero for 14 nights, then jumped to 8 percent">
+            </figure></div>
+<div class="how__panel" role="tabpanel" id="how-p2" aria-labelledby="how-t2" hidden><figure class="view view--learn" aria-label="Example: empty postal codes stayed at zero for 14 nights, then jumped to 8 percent">
               <p class="view__label">Addresses with no postal code</p>
               <p class="view__big">8.0%<span>it was 0% for 14 nights</span></p>
               <div class="bars" role="img" aria-label="14 nights near zero, then 8 percent tonight">
                 <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="tall"></i>
               </div>
               <p class="view__note">154 of 1,925 addresses. That's not normal here, so Lumida tells you.</p>
-            </figure>
-          </div>
-
-          <div class="chapter" data-step="ask">
-            <div class="chapter__copy">
-              <p class="chapter__n">Step 3</p>
-              <h3>It asks you a few short questions.</h3>
-              <p>Some things only you know. Lumida asks one short question at a time and suggests an answer. From the next night, it checks what you told it. Try one.</p>
-            </div>
-            <figure class="view view--ask" id="ask">
+            </figure></div>
+<div class="how__panel" role="tabpanel" id="how-p3" aria-labelledby="how-t3" hidden><figure class="view view--ask" id="ask">
               <p class="view__label">Question 2 of 6, about addresses</p>
               <p class="ask__q">Every address has had a postal code for 14 nights. Should there always be one?</p>
               <div class="ask__answers">
@@ -198,16 +132,8 @@
                 <button class="btn btn--quiet btn--small" type="button" data-answer="skip">Don't know</button>
               </div>
               <p class="ask__result" aria-live="polite"></p>
-            </figure>
-          </div>
-
-          <div class="chapter" data-step="tell">
-            <div class="chapter__copy">
-              <p class="chapter__n">Step 4</p>
-              <h3>It sends you one morning message.</h3>
-              <p>Only what's new, and only once. Open a problem to see what it means, what it affects and which records to look at. The message arrives in Slack, Microsoft Teams or another chat tool.</p>
-            </div>
-            <figure class="view view--tell" aria-label="Example morning message">
+            </figure></div>
+<div class="how__panel" role="tabpanel" id="how-p4" aria-labelledby="how-t4" hidden><figure class="view view--tell" aria-label="Example morning message">
               <div class="digest__head"><img src="assets/favicon.svg" alt="" width="28" height="28"><div><b>Lumida</b><span>shop, this morning at 03:00</span></div></div>
               <p class="digest__lead">3 new problems in shop. Health is 73 out of 100, down from 96.</p>
               <ul class="digest__list">
@@ -216,109 +142,125 @@
                 <li><i class="dot dot--med"></i>8% of addresses have no postal code</li>
               </ul>
               <p class="digest__more">Open in Lumida</p>
-            </figure>
-          </div>
+            </figure></div>
         </div>
+      </div>
     </section>
 
-    <section class="sec" id="checks" data-tone="day" aria-labelledby="checks-title">
-        <header class="sec__head">
-          <p class="sec__label"><span>03</span> — What it finds</p>
-          <h2 class="sec__title ink" id="checks-title">Eight kinds of problems, every night</h2>
-          <p class="sec__text ink">Each problem says how serious it is. Together they give every database a health score out of 100, so you can see at a glance how things are going.</p>
+    <section class="sec sec--glow" id="checks" aria-labelledby="checks-title">
+      <div class="wrap">
+        <header class="head ">
+          <div><p class="label"><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg>What it finds</p><h2 id="checks-title">Eight kinds of problems, <span>checked every night.</span></h2></div>
+          <p class="head__text">Each one says how serious it is. Together they give every database a health score out of 100.</p>
         </header>
-        <ul class="index">
-          <li><b>Broken links</b><span class="index__what">Records that belong to something that no longer exists.</span><span class="index__eg"><i class="dot dot--high"></i>312 orders belong to customers that don't exist</span></li>
-          <li><b>Strange values</b><span class="index__what">Blanks that suddenly appear, impossible numbers, the same thing spelled two ways.</span><span class="index__eg"><i class="dot dot--med"></i>“USA” in 41 places where it used to say “US”</span></li>
-          <li><b>Missing updates</b><span class="index__what">A nightly update that didn't run, or stopped halfway. It knows which weekdays you're closed.</span><span class="index__eg"><i class="dot dot--crit"></i>No new orders last night, on a Tuesday</span></li>
-          <li><b>Broken business rules</b><span class="index__what">Things that should always be true in your business, and suddenly aren't.</span><span class="index__eg"><i class="dot dot--high"></i>18 orders shipped before they were placed</span></li>
-          <li><b>Unusual records</b><span class="index__what">One record that looks nothing like the others.</span><span class="index__eg"><i class="dot dot--med"></i>3 orders for 250 times the usual quantity</span></li>
-          <li><b>Copies that don't match</b><span class="index__what">Your reports use a copy of the data, and the copy is incomplete.</span><span class="index__eg"><i class="dot dot--high"></i>46 orders are missing from the reports' copy</span></li>
-          <li><b>Personal data in the wrong place</b><span class="index__what">Emails, phone or card numbers where nobody expects them.</span><span class="index__eg"><i class="dot dot--crit"></i>Card numbers typed into support notes</span></li>
-          <li><b>Changes to the database itself</b><span class="index__what">Someone removed or changed a part that other things rely on.</span><span class="index__eg"><i class="dot dot--high"></i>The invoices table lost its unique ID</span></li>
+      </div>
+      <div class="orbit" id="orbit" role="group" aria-label="Eight kinds of problems">
+          <ul class="orbit__ring">
+            <li class="glass"><h3>Broken links</h3><p>Records that belong to something that no longer exists.</p><p class="glass__eg"><i class="dot dot--high"></i>312 orders belong to customers that don’t exist</p></li>
+            <li class="glass"><h3>Strange values</h3><p>Blanks that suddenly appear, impossible numbers, the same thing spelled two ways.</p><p class="glass__eg"><i class="dot dot--med"></i>“USA” in 41 places where it used to say “US”</p></li>
+            <li class="glass"><h3>Missing updates</h3><p>A nightly update that didn’t run, or stopped halfway. It knows which weekdays you’re closed.</p><p class="glass__eg"><i class="dot dot--crit"></i>No new orders last night, on a Tuesday</p></li>
+            <li class="glass"><h3>Broken business rules</h3><p>Things that should always be true in your business, and suddenly aren’t.</p><p class="glass__eg"><i class="dot dot--high"></i>18 orders shipped before they were placed</p></li>
+            <li class="glass"><h3>Unusual records</h3><p>One record that looks nothing like the others.</p><p class="glass__eg"><i class="dot dot--med"></i>3 orders for 250 times the usual quantity</p></li>
+            <li class="glass"><h3>Copies that don’t match</h3><p>Your reports use a copy of the data, and the copy is incomplete.</p><p class="glass__eg"><i class="dot dot--high"></i>46 orders are missing from the reports’ copy</p></li>
+            <li class="glass"><h3>Personal data in the wrong place</h3><p>Emails, phone or card numbers where nobody expects them.</p><p class="glass__eg"><i class="dot dot--crit"></i>Card numbers typed into support notes</p></li>
+            <li class="glass"><h3>Changes to the database itself</h3><p>Someone removed or changed a part that other things rely on.</p><p class="glass__eg"><i class="dot dot--high"></i>The invoices table lost its unique ID</p></li>
+          </ul>
+          <div class="orbit__nav"><button type="button" data-turn="-1" aria-label="Previous">←</button><span id="orbit-n" aria-live="polite">01<i>/08</i></span><button type="button" data-turn="1" aria-label="Next">→</button></div>
+      </div>
+    </section>
+
+    <section class="sec sec--raised" id="app" aria-labelledby="app-title">
+      <div class="wrap">
+        <header class="head ">
+          <div><p class="label"><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg>The app</p><h2 id="app-title">What needs you today, <span>on one screen.</span></h2></div>
+          <p class="head__text">Open Lumida in your browser. These are real screens, showing our made-up test shop.</p>
+        </header>
+        <div class="chips" id="app-tabs" role="tablist" aria-label="Screens of the app"><button class="chip" type="button" role="tab" id="app-t1" aria-controls="app-p1" aria-selected="true">Today</button><button class="chip" type="button" role="tab" id="app-t2" aria-controls="app-p2" aria-selected="false">A problem</button><button class="chip" type="button" role="tab" id="app-t3" aria-controls="app-p3" aria-selected="false">Questions</button><button class="chip" type="button" role="tab" id="app-t4" aria-controls="app-p4" aria-selected="false">The map</button></div>
+        <div class="screens rise">
+          <figure class="screen" role="tabpanel" id="app-p1" aria-labelledby="app-t1"><div class="screen__pic"><img src="assets/app/overview.webp" alt="The Lumida overview: a health score, the open problems and what is waiting for an answer" width="2000" height="1250" loading="lazy" decoding="async"></div><figcaption>Every morning starts here: how healthy your data is, and what needs you.</figcaption></figure>
+          <figure class="screen" role="tabpanel" id="app-p2" aria-labelledby="app-t2" hidden><div class="screen__pic"><img src="assets/app/problem.webp" alt="A problem page with the sections What this means and What to do" width="1280" height="1600" loading="lazy" decoding="async"></div><figcaption>What it means, what to do, and the numbers behind it.</figcaption></figure>
+          <figure class="screen" role="tabpanel" id="app-p3" aria-labelledby="app-t3" hidden><div class="screen__pic"><img src="assets/app/questions.webp" alt="A page of short questions with yes and no buttons" width="1280" height="1600" loading="lazy" decoding="async"></div><figcaption>Lumida asks what only you know, and suggests an answer.</figcaption></figure>
+          <figure class="screen" role="tabpanel" id="app-p4" aria-labelledby="app-t4" hidden><div class="screen__pic"><img src="assets/app/map.webp" alt="A map of tables and the lines that connect them" width="2000" height="1250" loading="lazy" decoding="async"></div><figcaption>How your data fits together, with links nobody wrote down.</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="changes" aria-labelledby="changes-title">
+      <div class="wrap">
+        <header class="head head--center">
+          <div><p class="label"><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg>What changes</p><h2 id="changes-title">You hear it first.</h2></div>
+          <p class="head__text">What’s different once Lumida keeps watch.</p>
+        </header>
+        <ul class="swap rise">
+          <li><span>You find out from a customer</span><i aria-hidden="true">→</i><b>You find out the next morning</b></li>
+          <li><span>Someone checks the numbers by hand</span><i aria-hidden="true">→</i><b>Every table is checked every night</b></li>
+          <li><span>“Is this normal?” Nobody knows</span><i aria-hidden="true">→</i><b>You see how it looked on the nights before</b></li>
+          <li><span>Five people get the same alarm</span><i aria-hidden="true">→</i><b>One person is in charge of it</b></li>
         </ul>
+      </div>
     </section>
 
-    <section class="sec" id="app" data-tone="day" aria-labelledby="app-title">
-        <header class="sec__head">
-          <p class="sec__label"><span>04</span> — The app</p>
-          <h2 class="sec__title ink" id="app-title">What needs you today, on one screen</h2>
-          <p class="sec__text ink">Open Lumida in your browser. It starts with the problems that matter most, and explains each one in plain words: what it means, and what to do.</p>
+    <section class="sec sec--raised" id="team" aria-labelledby="team-title">
+      <div class="wrap">
+        <header class="head ">
+          <div><p class="label"><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg>For your team</p><h2 id="team-title">Ten problems, one cause. <span>One person on it.</span></h2></div>
+          <p class="head__text">Lumida groups what belongs together and puts everything your team needs next to it.</p>
         </header>
-        <figure class="plate plate--wide">
-            <div class="plate__pic wash"><img src="assets/app/overview.webp" alt="The Lumida overview: a health score, the open problems and what is waiting for an answer" width="2000" height="1250" loading="lazy" decoding="async"></div>
-            <figcaption>Overview: how healthy your data is, and what needs you today</figcaption>
-          </figure>
-        <div class="pair">
-          <figure class="plate ">
-            <div class="plate__pic wash"><img src="assets/app/problem.webp" alt="A problem page with the sections What this means and What to do" width="1280" height="1600" loading="lazy" decoding="async"></div>
-            <figcaption>A problem: what it means, what to do, and the numbers behind it</figcaption>
-          </figure>
-          <figure class="plate plate--drop">
-            <div class="plate__pic wash"><img src="assets/app/questions.webp" alt="A page of short questions with yes and no buttons" width="1280" height="1600" loading="lazy" decoding="async"></div>
-            <figcaption>Questions: Lumida asks what only you know, and suggests an answer</figcaption>
-          </figure>
+        <ul class="cells cells--4 cells--lamp rise">
+          <li id="incidents"><h3>Grouped problems</h3><p>Ten problems with one cause become one incident. When they’re all fixed, it closes by itself.</p></li>
+          <li><h3>What changed</h3><p>Did someone change the database? Did a new version of your app go live? You see it next to the problem.</p></li>
+          <li><h3>Tickets</h3><p>One click creates a task in GitHub or Jira, if your team uses them.</p></li>
+          <li><h3>A report to share</h3><p>One page with the health score and the biggest problems. Save it as a PDF and send it to anyone.</p></li>
+          <li id="semantic"><h3>Shared definitions</h3><p>Lumida drafts what “total sales” means, you approve it, and everyone uses the same number. (Today this step uses typed commands.)</p></li>
+          <li id="more"><h3>Personal data</h3><p>Where emails, phone numbers and card numbers are kept, and who can read them.</p></li>
+          <li><h3>Moving to a new system</h3><p>It compares the old and the new database row by row, and tells you when it’s safe to switch.</p></li>
+          <li><h3>Ask a question</h3><p>Type “What’s wrong with orders?” and get an answer, with links to where it came from.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="sec" id="proof" aria-labelledby="proof-title">
+      <div class="wrap">
+        <header class="head ">
+          <div><p class="label"><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg>Does it work?</p><h2 id="proof-title">We hid problems <span>to see what it would find.</span></h2></div>
+          <p class="head__text">The test database is a made-up online shop, messy on purpose. These aren’t results from real customers yet. That’s what the early access is for.</p>
+        </header>
+        <ul class="fan" id="fan">
+          <li class="glass"><p class="tag">Problems</p><p class="big">13<span> of 13</span></p><p>hidden problems found</p></li>
+          <li class="glass"><p class="tag">Links</p><p class="big">15<span> of 15</span></p><p>hidden links found</p></li>
+          <li class="glass"><p class="tag">Rules</p><p class="big">12<span> of 13</span></p><p>hidden business rules suggested</p></li>
+          <li class="glass"><p class="tag">Quiet nights</p><p class="big">0</p><p>false alarms on 13 quiet nights</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="sec sec--raised" id="security" aria-labelledby="security-title">
+      <div class="wrap">
+        <div class="split">
+        <header class="head head--stack">
+          <div><p class="label"><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg>Is it safe?</p><h2 id="security-title">Your records never leave <span>your company.</span></h2></div>
+          <p class="head__text">Everything happens on your own computers. This is the path your data takes.</p>
+        </header>
+        <ol class="line rise">
+          <li><span>1</span><div><h3>Your databases</h3><p>Lumida can look, but never change anything. Its login can only read.</p></div></li>
+          <li><span>2</span><div><h3>Lumida</h3><p>It runs on your own computers and compares last night with what’s normal.</p></div></li>
+          <li><span>3</span><div><h3>Its own memory</h3><p>What’s normal, what it found and who decided what. Also on your computers.</p></div></li>
+          <li><span>4</span><div><h3>Your chat tool</h3><p>Only a short message leaves: what’s wrong, and how many.</p></div></li>
+        </ol>
         </div>
-        <figure class="plate plate--wide">
-            <div class="plate__pic wash"><img src="assets/app/map.webp" alt="A map of tables and the lines that connect them" width="2000" height="1250" loading="lazy" decoding="async"></div>
-            <figcaption>The map: how your data fits together, with links nobody wrote down</figcaption>
-          </figure>
-        <p class="plate__note">Real screens, showing our made-up test shop.</p>
+        <ul class="cells cells--3 rise">
+          <li><h3>AI is optional</h3><p>Lumida works without it. If you turn it on, it sees names of tables and totals, never your records, and only makes suggestions.</p></li>
+          <li><h3>Everyone has their own login</h3><p>You choose who can look, who can decide and who can change settings. Lumida records who did what.</p></li>
+          <li><h3>Anyone can check</h3><p>The code is <a href="https://github.com/RohanCh07/Lumida" rel="noopener">public</a>. We can’t see your data, and we don’t even know you’re using it.</p></li>
+        </ul>
+      </div>
     </section>
 
-    <section class="sec" id="team" data-tone="day" aria-labelledby="team-title">
-        <header class="sec__head">
-          <p class="sec__label"><span>05</span> — For your team</p>
-          <h2 class="sec__title ink" id="team-title">Ten problems, one cause, one person on it</h2>
-          <p class="sec__text ink">When something breaks, it often shows up in many places at once. Lumida groups those problems together, shows what changed just before, and lets you put one person in charge.</p>
-        </header>
-        <dl class="rows">
-          <div id="incidents"><dt>Grouped problems</dt><dd>Problems that belong together become one incident. When they’re all fixed, it closes by itself.</dd></div>
-          <div><dt>What changed</dt><dd>Did someone change the database? Did a new version of your app go live? You see it next to the problem.</dd></div>
-          <div><dt>Tickets</dt><dd>One click creates a task in GitHub or Jira, if your team uses them.</dd></div>
-          <div><dt>A report to share</dt><dd>One page with the health score and the biggest problems. Save it as a PDF and send it to anyone.</dd></div>
-          <div id="semantic"><dt>Shared definitions</dt><dd>Two reports often show two different sales numbers. Lumida drafts what each number means, you approve it, and everyone uses the same one. (Today your data team does this step with typed commands.)</dd></div>
-          <div id="more"><dt>Personal data</dt><dd>Where emails, phone numbers and card numbers are kept, and who can read them.</dd></div>
-          <div><dt>Moving to a new system</dt><dd>Lumida compares the old and the new database row by row, and tells you when it’s safe to switch.</dd></div>
-          <div><dt>Ask a question</dt><dd>Type “What’s wrong with orders?” and get an answer, with links to where it came from.</dd></div>
-          <div><dt>Easy sign-in</dt><dd>Use your Google or company account.</dd></div>
-        </dl>
-    </section>
-
-    <section class="sec" id="security" data-tone="day" aria-labelledby="security-title">
-        <header class="sec__head">
-          <p class="sec__label"><span>06</span> — Is it safe?</p>
-          <h2 class="sec__title ink" id="security-title">Your records never leave your company</h2>
-          <p class="sec__text ink">Lumida runs on your own computers. We can’t see your data, and we don’t even know you’re using it. The code is <a href="https://github.com/RohanCh07/Lumida" rel="noopener">public</a>, so anyone can check that this is true.</p>
-        </header>
-        <div class="plate plate--wide"><div class="slab wash"><figure class="flow" aria-label="Where data goes: inside your company, Lumida reads your databases and keeps what it learns in its own storage. Only short messages leave, to your chat tool and, if you turn it on, your AI service.">
-          <div class="flow__inside">
-            <p class="flow__tag">Inside your company</p>
-            <div class="flow__row">
-              <div class="flow__node"><b>Your databases</b><span>Lumida can look, but never change anything</span></div>
-              <div class="flow__link"><span>only counts, averages and record numbers</span></div>
-              <div class="flow__node flow__node--lumida"><img src="assets/mark.svg" alt="" width="36" height="36"><b>Lumida</b><span>Compares last night with what's normal</span></div>
-              <div class="flow__link"><span>what it learned</span></div>
-              <div class="flow__node"><b>Its own memory</b><span>What's normal, what it found, and who decided what</span></div>
-            </div>
-          </div>
-          <div class="flow__outside">
-            <div class="flow__out"><b>Your chat tool</b><span>The morning message: what's wrong and how many</span></div>
-            <div class="flow__out"><b>Your AI service, only if you turn it on</b><span>Names of tables and totals, never your records</span></div>
-          </div>
-        </figure></div></div>
-        <dl class="rows">
-          <div><dt>It never changes your data</dt><dd>Lumida uses a login that can only read. Its checks have time limits, so they don’t slow your systems down for long.</dd></div>
-          <div><dt>AI is optional</dt><dd>Lumida works without it. If you turn it on, AI only makes suggestions, and nothing happens until a person says yes.</dd></div>
-          <div><dt>Everyone has their own login</dt><dd>You choose who can look, who can decide and who can change settings. Lumida keeps a record of who did what.</dd></div>
-        </dl>
-    </section>
-
-    <section class="sec" id="install" data-tone="day" aria-labelledby="install-title">
-        <header class="sec__head">
-          <p class="sec__label"><span>07</span> — Get started</p>
-          <h2 class="sec__title ink" id="install-title">Set it up once</h2>
-          <p class="sec__text ink">Someone technical starts it and connects your database. After that, everything happens in the browser and anyone can use it. Here is each step, up to your first morning message.</p>
+    <section class="sec" id="install" aria-labelledby="install-title">
+      <div class="wrap">
+        <header class="head ">
+          <div><p class="label"><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg>Get started</p><h2 id="install-title">Set it up once. <span>Then just read the message.</span></h2></div>
+          <p class="head__text">Someone technical starts it and connects your database. After that, everything happens in the browser and anyone can use it.</p>
         </header>
         <div class="demo" id="demo">
           <ol class="demo__steps" role="tablist" aria-label="From install to the first morning">
@@ -425,27 +367,14 @@ Lumida isn't set up yet. Finish in your browser:
             </div>
           </div>
         </div>
-        <p class="sec__after"><a class="go" href="https://github.com/RohanCh07/Lumida/blob/main/docs/setup/install.md" rel="noopener">Full install guide, for your IT team</a></p>
+        <p class="after"><a class="btn btn--dark" href="https://github.com/RohanCh07/Lumida/blob/main/docs/setup/install.md" rel="noopener">Full install guide, for your IT team</a></p>
+      </div>
     </section>
 
-    <section class="sec" id="proof" data-tone="day" aria-labelledby="proof-title">
-        <header class="sec__head">
-          <p class="sec__label"><span>08</span> — Does it work?</p>
-          <h2 class="sec__title ink" id="proof-title">We hid problems to see what it would find</h2>
-          <p class="sec__text ink">The test database is a made-up online shop, messy on purpose. These aren’t results from real customers yet. That’s what the early access is for.</p>
-        </header>
-        <dl class="nums">
-          <div><dt>hidden problems found</dt><dd>13<span> of 13</span></dd></div>
-          <div><dt>hidden links found</dt><dd>15<span> of 15</span></dd></div>
-          <div><dt>hidden business rules suggested</dt><dd>12<span> of 13</span></dd></div>
-          <div><dt>false alarms on 13 quiet nights</dt><dd>0</dd></div>
-        </dl>
-    </section>
-
-    <section class="sec sec--last" id="faq" data-tone="day" aria-labelledby="faq-title">
-        <header class="sec__head">
-          <p class="sec__label"><span>09</span> — Questions</p>
-          <h2 class="sec__title ink" id="faq-title">Good to know</h2>
+    <section class="sec sec--raised" id="faq" aria-labelledby="faq-title">
+      <div class="wrap split">
+        <header class="head head--stack">
+          <div><p class="label"><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg>Questions</p><h2 id="faq-title">Good to know.</h2></div>
         </header>
         <div class="faq__list">
           <details><summary>Do I need to be technical to use it?</summary><p>No, not to use it. Someone technical sets it up once and connects your database. After that you read the morning message and answer simple questions in your browser.</p></details>
@@ -456,13 +385,19 @@ Lumida isn't set up yet. Finish in your browser:
           <details><summary>What does it cost?</summary><p>The software is free and open source, and early access is free during the beta.</p></details>
           <details><summary>Which databases does it work with?</summary><p>PostgreSQL, MySQL, SQL Server, Oracle and Snowflake. If you don't know which one you have, your IT person will.</p></details>
         </div>
+      </div>
     </section>
 
-    <section class="close" id="early-access" data-tone="night" aria-labelledby="cta-title">
-        <h2 class="huge ink" id="cta-title">See what’s hiding in your&nbsp;data</h2>
-        <div class="close__body">
-          <p>We’re looking for a few companies to try Lumida first. It’s free during the beta, and messy data is welcome.</p>
-          <!-- Netlify Forms collects these when the site is hosted on Netlify (no backend). -->
+    <section class="sec end" id="early-access" aria-labelledby="cta-title">
+      <div class="wrap">
+        <div class="end__panel">
+          <div>
+            <p class="label"><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c.9 4.6 3.4 7.1 8 8-4.6.9-7.1 3.4-8 8-.9-4.6-3.4-7.1-8-8 4.6-.9 7.1-3.4 8-8z"/></svg>Early access</p>
+            <h2 id="cta-title">See what’s hiding <span>in your&nbsp;data.</span></h2>
+          </div>
+          <div class="end__form">
+            <p>We’re looking for a few companies to try Lumida first. It’s free during the beta, and messy data is welcome.</p>
+            <!-- Netlify Forms collects these when the site is hosted on Netlify (no backend). -->
         <form class="signup" id="signup" name="early-access" method="POST" data-netlify="true" netlify-honeypot="company_url" novalidate>
           <input type="hidden" name="form-name" value="early-access">
           <p class="visually-hidden"><label>Leave this empty: <input name="company_url" tabindex="-1" autocomplete="off"></label></p>
@@ -471,20 +406,24 @@ Lumida isn't set up yet. Finish in your browser:
           <button class="btn btn--light" type="submit">Request early access</button>
         </form>
         <p class="signup__msg" id="signup-msg" aria-live="polite"></p>
-          <p class="close__alt">For IT teams: try it now with <span class="mono">pip install lumida</span> or <span class="mono">docker pull rohanch07/lumida</span>.</p>
+            <p class="end__alt">For IT teams: try it now with <span class="mono">pip install lumida</span> or <span class="mono">docker pull rohanch07/lumida</span>.</p>
+          </div>
         </div>
+      </div>
     </section>
-    </div>
   </main>
 
   <footer class="footer">
-    <img src="assets/logo.svg" alt="Lumida" width="88" height="28">
-    <nav aria-label="Footer">
-      <a href="https://github.com/RohanCh07/Lumida/blob/main/docs/setup/install.md" rel="noopener">Install guide</a>
-      <a href="https://github.com/RohanCh07/Lumida" rel="noopener">GitHub</a>
-      <a href="https://hub.docker.com/r/rohanch07/lumida" rel="noopener">Docker Hub</a>
-    </nav>
-    <p>© <span id="year">2026</span> Lumida. Free and open source (Apache 2.0).</p>
+    <div class="wrap footer__inner">
+      <img src="assets/logo.svg" alt="Lumida" width="88" height="28">
+      <nav aria-label="Footer">
+        <a href="#install">Get started</a>
+        <a href="https://github.com/RohanCh07/Lumida/blob/main/docs/setup/install.md" rel="noopener">Install guide</a>
+        <a href="https://github.com/RohanCh07/Lumida" rel="noopener">GitHub</a>
+        <a href="https://hub.docker.com/r/rohanch07/lumida" rel="noopener">Docker Hub</a>
+      </nav>
+      <p>© <span id="year">2026</span> Lumida. Free and open source (Apache 2.0).</p>
+    </div>
   </footer>
 
   <script src="beacon.js" defer></script>
