@@ -3,6 +3,10 @@
 What changed in each version of Lumida, newest first. Upgrade notes say what to check
 before you upgrade an install that's already running.
 
+## Unreleased
+
+- **The website has a new look:** one large sheet that turns from dark to paper as you read, numbered sections, lamp-orange type, real screens of the web app, and a full-page menu. The text is shorter, with nine sections instead of eleven. The web app hasn't changed.
+
 ## 0.6.0 (2026-12-23)
 
 The first release since 0.4.1 on PyPI: it includes 0.4.2 below, and is the first one on Docker Hub.

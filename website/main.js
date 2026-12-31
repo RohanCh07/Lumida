@@ -6,22 +6,19 @@
   const canObserve = "IntersectionObserver" in window;
   document.documentElement.classList.remove("no-js");
 
-  // Navigation: background on scroll, mobile menu ---------------------------------------
-  const nav = document.querySelector(".nav");
-  const toggle = document.querySelector(".nav__toggle");
-  const links = document.getElementById("nav-links");
-  const onScroll = () => nav.classList.toggle("is-scrolled", window.scrollY > 8);
-  window.addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
-  toggle.addEventListener("click", () => {
-    const open = links.classList.toggle("is-open");
-    toggle.setAttribute("aria-expanded", String(open));
-  });
-  links.addEventListener("click", (event) => {
-    if (event.target.closest("a")) {
-      links.classList.remove("is-open");
-      toggle.setAttribute("aria-expanded", "false");
-    }
+  // The menu: covers the page, closes on a link, Escape or the pill ------------------------
+  const pill = document.getElementById("menu-open");
+  const menu = document.getElementById("menu");
+  const setMenu = (open) => {
+    menu.classList.toggle("is-open", open);
+    document.body.classList.toggle("is-locked", open);
+    pill.setAttribute("aria-expanded", String(open));
+    pill.querySelector("span").textContent = open ? "Close" : "Menu";
+  };
+  pill.addEventListener("click", () => setMenu(!menu.classList.contains("is-open")));
+  menu.addEventListener("click", (event) => { if (event.target.closest("a")) setMenu(false); });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && menu.classList.contains("is-open")) { setMenu(false); pill.focus(); }
   });
 
   // Hero ------------------------------------------------------------------------------------
@@ -99,32 +96,55 @@
   window.addEventListener("scroll", queueFrame, { passive: true });
   window.addEventListener("resize", queueFrame, { passive: true });
 
-  // The statement lights up word by word as it passes the middle of the screen
-  const lit = document.getElementById("lit");
-  if (lit && !reduceMotion) {
-    const words = lit.textContent.trim().split(/\s+/);
-    lit.replaceChildren(...words.flatMap((word, i) => {
-      const span = document.createElement("span");
-      span.className = "w";
-      span.textContent = word;
-      return i ? [document.createTextNode(" "), span] : [span];
-    }));
-    const spans = [...lit.querySelectorAll(".w")];
-    document.documentElement.classList.add("js-lit");
-    onFrame.push(() => {
-      const box = lit.getBoundingClientRect();
-      const view = window.innerHeight;
-      // 0 when the text's top reaches 85% of the screen, 1 when its bottom reaches 45%
-      const progress = (view * 0.85 - box.top) / (box.height + view * 0.4);
-      const count = Math.round(Math.min(1, Math.max(0, progress)) * spans.length);
-      spans.forEach((span, i) => span.classList.toggle("on", i < count));
-    });
+  // The sheet turns from dark to paper, and back, with the section in the middle of the screen
+  const sheet = document.getElementById("sheet");
+  const toned = [...sheet.querySelectorAll("[data-tone]")];
+  onFrame.push(() => {
+    const view = window.innerHeight;
+    const atEnd = window.scrollY + view >= document.documentElement.scrollHeight - 8;
+    let tone = "night";
+    for (const section of toned) {
+      // Paper comes early, so nobody reads dark on dark; night waits until the last section leads
+      const line = view * (section.dataset.tone === "day" ? 0.6 : 0.45);
+      if (atEnd || section.getBoundingClientRect().top < line) tone = section.dataset.tone;
+    }
+    sheet.classList.toggle("is-paper", tone === "day");
+    // The menu pill sits at the top, so it follows what is under it
+    document.body.classList.toggle("on-paper", tone === "day" && sheet.getBoundingClientRect().top < 40);
+  });
+
+  // Titles and leads: each word arrives in ember and cools to the colour of the text
+  const inked = [...document.querySelectorAll(".ink")];
+  if (!reduceMotion && canObserve) {
+    const wrapWords = (node, count) => {
+      [...node.childNodes].forEach((child) => {
+        if (child.nodeType === Node.ELEMENT_NODE) { count = wrapWords(child, count); return; }
+        if (child.nodeType !== Node.TEXT_NODE) return;
+        const parts = child.textContent.split(/([ \n]+)/).filter(Boolean).map((part) => {
+          if (!part.trim()) return document.createTextNode(" ");
+          const span = document.createElement("span");
+          span.className = "w";
+          span.textContent = part;
+          span.style.setProperty("--d", `${Math.min(count, 40) * 0.018}s`);
+          count += 1;
+          return span;
+        });
+        child.replaceWith(...parts);
+      });
+      return count;
+    };
+    inked.forEach((el) => wrapWords(el, 0));
+    document.documentElement.classList.add("js-ink");
+    const dryer = new IntersectionObserver((entries) => entries.forEach((entry) => {
+      if (!entry.isIntersecting && entry.boundingClientRect.top > 0) return;
+      entry.target.classList.add("is-dry");
+      dryer.unobserve(entry.target);
+    }), { rootMargin: "0px 0px -12% 0px" });
+    inked.forEach((el) => dryer.observe(el));
   }
 
-  // How it works: the chapter in the middle of the screen is lit, and a light runs down the
-  // rail beside them
+  // How it works: the step in the middle of the screen picks the picture beside it
   const chapters = document.getElementById("chapters");
-  const railLight = document.getElementById("rail-light");
   if (chapters) {
     const items = [...chapters.querySelectorAll(".chapter")];
     document.documentElement.classList.add("js-chapters");
@@ -135,11 +155,6 @@
       // The copy decides: on wide screens .chapter is display: contents and has no box of its own.
       for (const item of items) if (item.querySelector(".chapter__copy").getBoundingClientRect().top < middle) active = item;
       items.forEach((item) => item.classList.toggle("is-active", item === active));
-      if (railLight && !reduceMotion) {
-        const box = chapters.getBoundingClientRect();
-        const y = Math.max(0, Math.min(box.height - 11, middle - box.top));
-        railLight.style.transform = `translateY(${y.toFixed(1)}px)`;
-      }
     });
   }
 
@@ -204,82 +219,91 @@
     show(0);
   }
 
-  // One night: sections and product pictures are lit as they come into view (styles.css,
-  // "One night, top to bottom"), and the eight checks are read one row at a time by a beam
-  // that sits a little below the middle of the screen.
-  const litTargets = [...document.querySelectorAll(".section, .reveal-shot, .finding-shot, .shot, .term")];
-  if (reduceMotion || !canObserve) {
-    litTargets.forEach((el) => el.classList.add("is-lit"));
-  } else {
-    const lighter = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        entry.target.classList.add("is-lit");
-        lighter.unobserve(entry.target);
-      });
-    }, { threshold: 0.18, rootMargin: "0px 0px -12% 0px" });
-    litTargets.forEach((el) => lighter.observe(el));
-  }
-  const rows = [...document.querySelectorAll(".index li")];
-  if (rows.length) {
-    onFrame.push(() => {
-      const beam = window.innerHeight * 0.56;
-      let read = null;
-      let best = Infinity;
-      for (const row of rows) {
-        const box = row.getBoundingClientRect();
-        const d = Math.abs(box.top + box.height / 2 - beam);
-        if (d < best) { best = d; read = row; }
+  // Pictures are flooded with lamp light, which then drains away and leaves the picture.
+  // The light is a small canvas of soft noise, cut at a level that rises and falls.
+  const NOISE_W = 200;
+  const washNoise = (w, h) => {
+    const field = new Float32Array(w * h);
+    [[34, 0.5], [15, 0.3], [6, 0.12]].forEach(([size, weight]) => {
+      const gw = Math.ceil(w / size) + 2;
+      const grid = Float32Array.from({ length: gw * (Math.ceil(h / size) + 2) }, Math.random);
+      for (let y = 0; y < h; y += 1) {
+        const gy = Math.floor(y / size);
+        let fy = y / size - gy;
+        fy = fy * fy * (3 - 2 * fy);
+        for (let x = 0; x < w; x += 1) {
+          const gx = Math.floor(x / size);
+          let fx = x / size - gx;
+          fx = fx * fx * (3 - 2 * fx);
+          const i = gy * gw + gx;
+          const top = grid[i] + (grid[i + 1] - grid[i]) * fx;
+          const low = grid[i + gw] + (grid[i + gw + 1] - grid[i + gw]) * fx;
+          field[y * w + x] += (top + (low - top) * fy) * weight;
+        }
       }
-      if (best > window.innerHeight * 0.3) read = null;
-      rows.forEach((row) => row.classList.toggle("is-read", row === read));
     });
-  }
-
-  // Depth: product pictures straighten as they rise into view
-  const tilted = [...document.querySelectorAll(".tilt")];
-  if (tilted.length && !reduceMotion) {
-    document.documentElement.classList.add("js-tilt");
-    onFrame.push(() => {
-      const view = window.innerHeight;
-      tilted.forEach((el) => {
-        const top = el.getBoundingClientRect().top;
-        // 0 when the top is at the bottom of the screen, 1 once it has risen 55% of the way up
-        const p = Math.min(1, Math.max(0, (view - top) / (view * 0.55)));
-        el.style.setProperty("--tilt", (1 - Math.pow(1 - p, 3)).toFixed(3));
-      });
+    return field;
+  };
+  const wash = (el, canvas) => {
+    const box = el.getBoundingClientRect();
+    const w = NOISE_W;
+    const h = Math.max(20, Math.min(320, Math.round((w * box.height) / box.width)));
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    const image = ctx.createImageData(w, h);
+    const field = washNoise(w, h);
+    for (let i = 0; i < w * h; i += 1) {
+      field[i] = field[i] * 0.55 + (1 - Math.floor(i / w) / h) * 0.5; // rises from the bottom edge
+      image.data[i * 4] = 255;
+    }
+    const RISE = 620;
+    const FALL = 900;
+    const start = performance.now();
+    const frame = (now) => {
+      const t = now - start;
+      const falling = t > RISE;
+      const p = Math.min(1, falling ? (t - RISE) / FALL : t / RISE);
+      const cut = p * 1.12 - 0.06;
+      if (falling) el.classList.remove("is-waiting");
+      for (let i = 0; i < w * h; i += 1) {
+        const covered = Math.min(1, Math.max(0, (cut - field[i]) * 26));
+        image.data[i * 4 + 1] = 118 + 40 * field[i];
+        image.data[i * 4 + 2] = 22;
+        image.data[i * 4 + 3] = 255 * (falling ? 1 - covered : covered);
+      }
+      ctx.putImageData(image, 0, 0);
+      if (falling && p >= 1) canvas.remove();
+      else requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  };
+  const washed = [...document.querySelectorAll(".wash")];
+  if (!reduceMotion && canObserve) {
+    const washer = new IntersectionObserver((entries) => entries.forEach((entry) => {
+      const el = entry.target;
+      const canvas = el.querySelector(".wash__ink");
+      if (entry.isIntersecting) {
+        washer.unobserve(el);
+        wash(el, canvas);
+      } else if (entry.boundingClientRect.bottom < 0) {
+        // Already scrolled past: just show it
+        washer.unobserve(el);
+        el.classList.remove("is-waiting");
+        canvas.remove();
+      }
+    }), { rootMargin: "0px 0px -22% 0px" });
+    washed.forEach((el) => {
+      const canvas = document.createElement("canvas");
+      canvas.className = "wash__ink";
+      canvas.setAttribute("aria-hidden", "true");
+      el.append(canvas);
+      el.classList.add("is-waiting");
+      washer.observe(el);
     });
   }
 
   queueFrame();
-
-  // Reveal sections as they scroll in ---------------------------------------------------
-  // Anything that has come into view, or was scrolled past quickly, is shown.
-  let hidden = [...document.querySelectorAll(".reveal")];
-  if (reduceMotion) {
-    hidden.forEach((el) => el.classList.add("is-visible"));
-  } else {
-    let queued = false;
-    const revealSeen = () => {
-      queued = false;
-      const fold = window.innerHeight * 0.92;
-      hidden = hidden.filter((el) => {
-        if (el.getBoundingClientRect().top > fold) return true;
-        el.classList.add("is-visible");
-        return false;
-      });
-      if (!hidden.length) window.removeEventListener("scroll", onReveal);
-    };
-    const onReveal = () => {
-      if (!queued) {
-        queued = true;
-        requestAnimationFrame(revealSeen);
-      }
-    };
-    window.addEventListener("scroll", onReveal, { passive: true });
-    window.addEventListener("resize", onReveal, { passive: true });
-    revealSeen();
-  }
 
   // Early access ------------------------------------------------------------------------
   // On Netlify, the form is collected by Netlify Forms (the form tag has data-netlify):
