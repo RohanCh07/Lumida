@@ -113,7 +113,7 @@
   tabset(document.getElementById("steps"));
   tabset(document.getElementById("app-tabs"));
 
-  // What it finds: eight glass cards on a ring. Scrolling with the mouse over the section turns
+  // What it finds: eight glass cards on a ring. Scrolling with the mouse on or near the cards turns
   // them, and so do a drag, a click and the arrows. On phones it's a plain row you swipe.
   const orbit = document.getElementById("orbit");
   const ring = orbit.querySelector(".orbit__ring");
@@ -173,13 +173,20 @@
   shape();
   orbit.querySelectorAll("[data-turn]").forEach((b) => b.addEventListener("click", () => go(Number(b.dataset.turn))));
 
-  // Scrolling: down (or right) goes to the next card, up (or left) to the one before. At the
-  // first and the last card the page scrolls on as usual, so nobody gets stuck here.
+  // Scrolling: down (or right) goes to the next card, up (or left) to the one before. Once
+  // the last card (or, going up, the first) is in front, the page scrolls on as usual.
   const PIXELS_PER_CARD = 200;
+  const NEAR = 40; // how close to the cards the pointer has to be, in pixels
+  const nearCards = (event) => cards.some((card) => {
+    if (card.style.visibility === "hidden") return false;
+    const box = card.getBoundingClientRect();
+    return event.clientX > box.left - NEAR && event.clientX < box.right + NEAR
+      && event.clientY > box.top - NEAR && event.clientY < box.bottom + NEAR;
+  });
   let settle = 0;
   let endedAt = 0;
   document.getElementById("checks").addEventListener("wheel", (event) => {
-    if (narrow.matches || event.ctrlKey) return;
+    if (narrow.matches || event.ctrlKey || !nearCards(event)) return;
     const sideways = event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY);
     const raw = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
     if (!raw) return;
@@ -192,7 +199,7 @@
     const atEnd = next === here;
     if (atEnd && !sideways) {
       // Let the same push of the wheel run out before the page moves on
-      if (performance.now() - endedAt > 450) return;
+      if (performance.now() - endedAt > 250) return;
       event.preventDefault();
       return;
     }
